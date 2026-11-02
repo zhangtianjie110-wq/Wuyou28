@@ -1,0 +1,51 @@
+{
+  "captured_at": "2026-09-24T20:12:23.264279+00:00",
+  "window": {
+    "handle": 5505868,
+    "process_id": 22752,
+    "process_path": "C:\\Users\\Administrator\\AppData\\Local\\乐28\\Le28.exe",
+    "le28_root_process_ids": [
+      22752
+    ],
+    "title": "乐28",
+    "class_name": "Tauri Window",
+    "bounds": {
+      "Left": 240,
+      "Top": 70,
+      "Width": 1456,
+      "Height": 908
+    },
+    "matched_by": "process",
+    "visible": true
+  },
+  "canonical_sha256": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd",
+  "algorithm_count": 100,
+  "algorithm_ids_unique": true,
+  "formulaText_unique": true,
+  "page_classification": "C",
+  "parse_error": "",
+  "visible_summary_row_count": 96,
+  "visible_total_text_count": 1,
+  "current_forecast_rows": [
+    [
+      "3486090",
+      "10",
+      "小 双"
+    ]
+  ],
+  "history_output_row_count": 20,
+  "active_formula": "[17]+[19]+[15]+[1]|[13]+[21]+[1]|[4]+[6]+[10]+[16]+[16]",
+  "active_algorithm_matches": [
+    {
+      "id": "1790079844307-6hnst9",
+      "name": "11",
+      "formulaText": "[17]+[19]+[15]+[1]|[13]+[21]+[1]|[4]+[6]+[10]+[16]+[16]",
+      "createdAt": 1790079844307
+    }
+  ],
+  "reliable_algorithm_mapping_count": 1,
+  "independent_output_count_for_current_issue": 1,
+  "mapping_limit": "summary rows contain statistics but no algorithm_id or formulaText; only the separately displayed current formula maps reliably",
+  "leveldb_write": false,
+  "production_integration": false
+}

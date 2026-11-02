@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#17324d" flood-opacity=".08"/>
+    </filter>
+    <filter id="smallShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="7" flood-color="#17324d" flood-opacity=".07"/>
+    </filter>
+  </defs>
+  <rect width="1440" height="900" fill="#f4f7fb"/>
+  <rect x="0" y="0" width="252" height="900" fill="#ffffff"/>
+  <rect x="251" y="0" width="1" height="900" fill="#e7edf4"/>
+
+  <g font-family="Microsoft YaHei, Segoe UI, sans-serif">
+    <text x="42" y="52" fill="#14243a" font-size="22" font-weight="700">无忧28</text>
+    <text x="42" y="76" fill="#8290a3" font-size="12">数据研究平台</text>
+    <rect x="32" y="111" width="188" height="42" rx="11" fill="#eaf3ff"/>
+    <circle cx="55" cy="132" r="5" fill="#2477d4"/>
+    <text x="73" y="137" fill="#1466be" font-size="14" font-weight="600">总览</text>
+    <g fill="#7a8799" font-size="14">
+      <circle cx="55" cy="194" r="5" fill="#a8b4c3"/><text x="73" y="199">历史数据</text>
+      <circle cx="55" cy="248" r="5" fill="#a8b4c3"/><text x="73" y="253">走势图</text>
+      <circle cx="55" cy="302" r="5" fill="#a8b4c3"/><text x="73" y="307">遗漏图</text>
+      <circle cx="55" cy="356" r="5" fill="#a8b4c3"/><text x="73" y="361">VIP100</text>
+      <circle cx="55" cy="410" r="5" fill="#a8b4c3"/><text x="73" y="415">策略实验室</text>
+    </g>
+    <rect x="32" y="448" width="188" height="38" rx="10" fill="#f5f8fc"/>
+    <circle cx="55" cy="467" r="5" fill="#2477d4"/>
+    <text x="73" y="472" fill="#53657a" font-size="13">自动生成条件</text>
+    <g fill="#9aa6b5" font-size="13">
+      <text x="73" y="520">回测中心</text><text x="73" y="560">条件库</text><text x="73" y="600">实验历史</text><text x="73" y="640">模拟测试</text>
+    </g>
+    <rect x="32" y="817" width="188" height="48" rx="12" fill="#f7f9fc"/>
+    <circle cx="56" cy="841" r="10" fill="#e4edf8"/><path d="M52 841h8M56 837v8" stroke="#56708e" stroke-width="1.5"/>
+    <text x="78" y="846" fill="#6e7c8f" font-size="13">设置</text>
+
+    <text x="296" y="54" fill="#15263c" font-size="27" font-weight="700">运行总览</text>
+    <text x="296" y="82" fill="#7a899b" font-size="13">稳定、清晰、适合长期观察的研究工作台</text>
+    <rect x="1214" y="32" width="174" height="40" rx="20" fill="#ffffff" filter="url(#smallShadow)"/>
+    <circle cx="1240" cy="52" r="6" fill="#2eb579"/><text x="1255" y="57" fill="#4a5d70" font-size="13">系统运行正常</text>
+
+    <g filter="url(#shadow)">
+      <rect x="296" y="119" width="250" height="132" rx="16" fill="#ffffff"/>
+      <rect x="567" y="119" width="250" height="132" rx="16" fill="#ffffff"/>
+      <rect x="838" y="119" width="250" height="132" rx="16" fill="#ffffff"/>
+      <rect x="1109" y="119" width="279" height="132" rx="16" fill="#ffffff"/>
+    </g>
+    <g fill="#8290a3" font-size="13"><text x="321" y="151">当前期号</text><text x="592" y="151">数据状态</text><text x="863" y="151">实验任务</text><text x="1134" y="151">VIP100</text></g>
+    <g fill="#1a2e46" font-size="26" font-weight="700"><text x="321" y="194">3486907</text><text x="592" y="194">5000 期</text><text x="863" y="194">运行中</text><text x="1134" y="194">100 算法</text></g>
+    <g font-size="12"><text x="321" y="224" fill="#2da675">● 已同步</text><text x="592" y="224" fill="#2da675">● 只读正常</text><text x="863" y="224" fill="#2775c9">● 3 / 10</text><text x="1134" y="224" fill="#2da675">● HASH_OK</text></g>
+
+    <rect x="296" y="278" width="704" height="264" rx="16" fill="#ffffff" filter="url(#shadow)"/>
+    <text x="324" y="316" fill="#1a2e46" font-size="17" font-weight="700">策略实验室</text>
+    <text x="324" y="340" fill="#8795a7" font-size="12">真实条件 · 回测 · 预测 · 开奖判断</text>
+    <rect x="324" y="369" width="130" height="84" rx="12" fill="#f1f7ff" stroke="#cfe2f8"/>
+    <circle cx="350" cy="396" r="13" fill="#2477d4"/><text x="345" y="401" fill="#fff" font-size="12">1</text>
+    <text x="373" y="399" fill="#1c5fa7" font-size="13" font-weight="600">生成条件</text><text x="342" y="427" fill="#718297" font-size="12">10 条候选</text>
+    <path d="M463 411h37" stroke="#b9c7d7" stroke-width="2"/><path d="m493 405 8 6-8 6" fill="none" stroke="#8fa2b7" stroke-width="2"/>
+    <rect x="510" y="369" width="130" height="84" rx="12" fill="#f7f9fc" stroke="#e4eaf1"/>
+    <circle cx="536" cy="396" r="13" fill="#9aaabd"/><text x="531" y="401" fill="#fff" font-size="12">2</text>
+    <text x="558" y="399" fill="#53657a" font-size="13" font-weight="600">真实回测</text><text x="528" y="427" fill="#718297" font-size="12">100 期</text>
+    <path d="M649 411h37" stroke="#b9c7d7" stroke-width="2"/><path d="m679 405 8 6-8 6" fill="none" stroke="#8fa2b7" stroke-width="2"/>
+    <rect x="696" y="369" width="130" height="84" rx="12" fill="#f7f9fc" stroke="#e4eaf1"/>
+    <circle cx="722" cy="396" r="13" fill="#9aaabd"/><text x="717" y="401" fill="#fff" font-size="12">3</text>
+    <text x="744" y="399" fill="#53657a" font-size="13" font-weight="600">统计结果</text><text x="714" y="427" fill="#718297" font-size="12">65.0%</text>
+    <rect x="856" y="369" width="112" height="84" rx="12" fill="#f8fbff"/>
+    <text x="873" y="399" fill="#6b7e93" font-size="12">最新预测</text><text x="873" y="428" fill="#1769c2" font-size="20" font-weight="700">大双</text>
+    <text x="324" y="498" fill="#7c8b9e" font-size="12">最近一次任务  ·  2026-10-03 05:41  ·  运行稳定</text>
+
+    <rect x="1020" y="278" width="368" height="264" rx="16" fill="#ffffff" filter="url(#shadow)"/>
+    <text x="1048" y="316" fill="#1a2e46" font-size="17" font-weight="700">最近实验</text>
+    <text x="1048" y="340" fill="#8795a7" font-size="12">独立实验库记录</text>
+    <g font-size="13"><text x="1048" y="381" fill="#42566e">真实回测 · 最近20期</text><text x="1320" y="381" fill="#2da675">已完成</text><text x="1048" y="407" fill="#9aa6b5">10 条条件</text><text x="1298" y="407" fill="#6c7d91">05:41</text>
+    <line x1="1048" y1="429" x2="1360" y2="429" stroke="#edf1f5"/><text x="1048" y="465" fill="#42566e">模拟测试 · 3 条条件</text><text x="1320" y="465" fill="#2da675">已完成</text><text x="1048" y="491" fill="#9aa6b5">12 个样本</text><text x="1298" y="491" fill="#6c7d91">05:38</text></g>
+
+    <rect x="296" y="570" width="1092" height="264" rx="16" fill="#ffffff" filter="url(#shadow)"/>
+    <text x="324" y="608" fill="#1a2e46" font-size="17" font-weight="700">条件表现</text>
+    <text x="324" y="632" fill="#8795a7" font-size="12">最近100期 · 按准确率观察，不做自动推荐</text>
+    <rect x="324" y="658" width="1036" height="42" rx="8" fill="#f7f9fc"/>
+    <g fill="#7e8d9f" font-size="12"><text x="348" y="684">条件ID</text><text x="490" y="684">参与次数</text><text x="630" y="684">命中</text><text x="738" y="684">错误</text><text x="850" y="684">准确率</text><text x="1000" y="684">最大连中</text><text x="1148" y="684">下一期预测</text><text x="1288" y="684">状态</text></g>
+    <g font-size="13"><text x="348" y="730" fill="#24384f" font-weight="600">GEN-001</text><text x="490" y="730" fill="#52657a">100</text><text x="630" y="730" fill="#52657a">59</text><text x="738" y="730" fill="#52657a">41</text><text x="850" y="730" fill="#1769c2" font-weight="700">59.0%</text><text x="1000" y="730" fill="#52657a">4</text><rect x="1132" y="712" width="64" height="28" rx="7" fill="#eaf3ff"/><text x="1148" y="731" fill="#1769c2">大双</text><rect x="1272" y="712" width="74" height="28" rx="7" fill="#eaf8f1"/><text x="1287" y="731" fill="#21885d">观察中</text>
+    <line x1="324" y1="758" x2="1360" y2="758" stroke="#edf1f5"/><text x="348" y="792" fill="#24384f" font-weight="600">GEN-002</text><text x="490" y="792" fill="#52657a">100</text><text x="630" y="792" fill="#52657a">52</text><text x="738" y="792" fill="#52657a">48</text><text x="850" y="792" fill="#1769c2" font-weight="700">52.0%</text><text x="1000" y="792" fill="#52657a">3</text><rect x="1132" y="774" width="64" height="28" rx="7" fill="#eaf3ff"/><text x="1148" y="793" fill="#1769c2">小单</text><rect x="1272" y="774" width="74" height="28" rx="7" fill="#f2f5f8"/><text x="1287" y="793" fill="#6d7c8e">测试中</text></g>
+  </g>
+</svg>

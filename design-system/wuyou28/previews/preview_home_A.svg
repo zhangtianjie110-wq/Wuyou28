@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <title>无忧28 首页预览 A：极简 Apple 风</title>
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+  <style>
+    .font{font-family:'Microsoft YaHei','Segoe UI',sans-serif;fill:#172033}
+    .muted{fill:#7D8799}.secondary{fill:#526176}.blue{fill:#1769C2}.success{fill:#16834B}
+    .label{font-size:13px;font-weight:600}.body{font-size:14px}.meta{font-size:12px}.num{font-size:28px;font-weight:700}
+  </style>
+  <rect x="0" y="0" width="232" height="900" fill="#FFFFFF"/>
+  <line x1="231.5" y1="0" x2="231.5" y2="900" stroke="#E3E8EF"/>
+  <text x="32" y="48" class="font" font-size="18" font-weight="700">无忧28</text>
+  <text x="32" y="70" class="font muted meta">数据分析与策略研究</text>
+  <rect x="16" y="112" width="200" height="40" rx="6" fill="#EEF6FF"/>
+  <rect x="16" y="112" width="2" height="40" fill="#1769C2"/>
+  <text x="36" y="138" class="font blue body" font-weight="600">首页</text>
+  <text x="36" y="188" class="font secondary body">历史数据</text>
+  <text x="36" y="238" class="font secondary body">策略实验室</text>
+  <text x="36" y="288" class="font secondary body">实验历史</text>
+  <text x="36" y="338" class="font secondary body">设置</text>
+  <text x="32" y="840" class="font muted meta">Strategy 模式</text>
+  <text x="32" y="862" class="font muted meta">版本 0.7.1</text>
+
+  <text x="280" y="74" class="font" font-size="26" font-weight="700">首页</text>
+  <text x="280" y="101" class="font secondary body">把数据状态和最近实验放在眼前。</text>
+  <line x1="280" y1="128" x2="1536" y2="128" stroke="#E3E8EF"/>
+
+  <g transform="translate(280,160)">
+    <text x="0" y="16" class="font muted label">VIP100_HISTORY</text>
+    <text x="0" y="54" class="font num">5000期</text>
+    <text x="0" y="80" class="font secondary meta">只读数据源 · SHA256 已校验</text>
+    <line x1="270" y1="0" x2="270" y2="88" stroke="#E3E8EF"/>
+    <text x="310" y="16" class="font muted label">当前模式</text>
+    <text x="310" y="54" class="font blue" font-size="22" font-weight="700">Strategy</text>
+    <text x="310" y="80" class="font secondary meta">实时采集未启动</text>
+    <line x1="560" y1="0" x2="560" y2="88" stroke="#E3E8EF"/>
+    <text x="600" y="16" class="font muted label">数据状态</text>
+    <circle cx="606" cy="48" r="5" fill="#16834B"/>
+    <text x="620" y="54" class="font success" font-size="18" font-weight="600">正常</text>
+    <text x="600" y="80" class="font secondary meta">最近检查 · 今天 09:42</text>
+  </g>
+
+  <text x="280" y="306" class="font" font-size="16" font-weight="700">最近实验</text>
+  <text x="280" y="330" class="font secondary body">已保存的实验记录按最近时间排列。</text>
+  <rect x="280" y="356" width="1256" height="304" rx="8" fill="#FFFFFF" stroke="#E3E8EF"/>
+  <rect x="281" y="357" width="1254" height="44" fill="#F8FAFC"/>
+  <text x="304" y="385" class="font secondary label">实验编号</text>
+  <text x="534" y="385" class="font secondary label">数据范围</text>
+  <text x="754" y="385" class="font secondary label">样本</text>
+  <text x="884" y="385" class="font secondary label">命中率</text>
+  <text x="1030" y="385" class="font secondary label">复现状态</text>
+  <text x="1265" y="385" class="font secondary label">创建时间</text>
+  <line x1="280" y1="401" x2="1536" y2="401" stroke="#E3E8EF"/>
+  <g class="font body">
+    <text x="304" y="438">EXP-2026-091</text><text x="534" y="438" class="secondary">最近 1000 期</text><text x="754" y="438">1000</text><text x="884" y="438">62.4%</text><text x="1030" y="438" class="success">一致</text><text x="1265" y="438" class="secondary">今天 09:31</text>
+    <line x1="304" y1="462" x2="1512" y2="462" stroke="#EEF2F6"/>
+    <text x="304" y="500">EXP-2026-090</text><text x="534" y="500" class="secondary">全部数据</text><text x="754" y="500">5000</text><text x="884" y="500">60.8%</text><text x="1030" y="500" class="success">一致</text><text x="1265" y="500" class="secondary">昨天 18:06</text>
+    <line x1="304" y1="524" x2="1512" y2="524" stroke="#EEF2F6"/>
+    <text x="304" y="562">EXP-2026-089</text><text x="534" y="562" class="secondary">最近 500 期</text><text x="754" y="562">500</text><text x="884" y="562">59.6%</text><text x="1030" y="562" class="muted">待检查</text><text x="1265" y="562" class="secondary">昨天 14:22</text>
+  </g>
+  <text x="304" y="626" class="font muted meta">显示最近 3 条 · 在“实验历史”中查看全部</text>
+
+  <text x="280" y="730" class="font" font-size="16" font-weight="700">快捷入口</text>
+  <text x="280" y="766" class="font blue body">打开策略实验室  →</text>
+  <text x="548" y="766" class="font blue body">查看历史数据  →</text>
+  <text x="280" y="810" class="font muted meta">健康状态仅表示数据完整性检查结果，不代表策略表现。</text>
+</svg>

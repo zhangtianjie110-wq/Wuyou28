@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "manifest_id": "wuyou28-vip100-external-engine-v1-concurrency-fix-20261022-132041",
+  "engine_root_name": "vip_formula_engine",
+  "python_runtime": {
+    "version": "3.14.7",
+    "evidence": "observed executable C:/Users/Administrator/AppData/Local/Python/bin/python.exe and formal Runtime manifest"
+  },
+  "entries": [
+    {"path": "vip100_production_v2.py", "size": 49392, "sha256": "3FE92CAEF1FE097BDDB45046DF4483B7907E7C815B9D7AC3FE2810326E6E53D5", "purpose": "production run-loop/run-once entry with shared cross-process producer lock", "delivery_class": "required_source"},
+    {"path": "forward_gap_prevention_v1.py", "size": 41833, "sha256": "3C818AFFAB1A985C2D14D9F7759CC842222F520A36FC28C21292CB4A0ED0D3AE", "purpose": "queue, receipt and outbox state machine", "delivery_class": "required_source"},
+    {"path": "vip100_v2_guard.py", "size": 6740, "sha256": "8BC1E0BB867A15B303938ADF5C149380EBF86676B7FDBBA38D76A35CD7A97C6C", "purpose": "VIP100 V2 hash gate", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/__init__.py", "size": 209, "sha256": "EAE1187F8CAB4075BA37672CF060C1F5968372D13DAC6E01F09851C82B1DAA19", "purpose": "local engine package", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/cli.py", "size": 3004, "sha256": "5503971DDE05C2C36FBD53CADD6460DF9175EEDA23D8328299B7B2B45A33474C", "purpose": "raw-input CLI entry", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/compare.py", "size": 5021, "sha256": "DF44BA02682897CD52DE20AFD41DD624731564111587DBC4BD1932168C8F090F", "purpose": "local/Le28 comparison", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/engine.py", "size": 5755, "sha256": "594B372E8A7919FAA71ABDDC3EEBA2637AEB3E1A8D14F257D35AB12173228944", "purpose": "100-row calculator", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/evaluator.py", "size": 3821, "sha256": "ECBB644F31D8E0463FDA5E333F02298960B845AB6E8745F753ED84A2BA3AC5F7", "purpose": "formula evaluator", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/reports.py", "size": 3518, "sha256": "92A631D9CADEDEBF459F316CA693FD6B1CCA3B75A0A334933E94AF2D8D29F682", "purpose": "derived local reports", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/service.py", "size": 7297, "sha256": "D8176C654B15797CF9AC46478A2106AFC28340EC4D65482E1E6E230B29E850C1", "purpose": "raw-input service loop", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/storage.py", "size": 3115, "sha256": "623DEA1CC02733C7AA01DA019BB2B25D304E68A6DBADD483F67FADD97625236C", "purpose": "immutable and derived file storage", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/vip100_local_engine/yu28_source.py", "size": 3343, "sha256": "D6F366C8E3FE0C246B51C2F6B3BBF82BBA98F45DF5561070BD64584A6DEFB0EF", "purpose": "YU28 HTTPS source and secure-store edge", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/__init__.py", "size": 119, "sha256": "6A2F63504E4F197AD3E0DEB94DDB3344E9E7C8665A592B5C0491D3D3CE593443", "purpose": "research package", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/conditions.py", "size": 2830, "sha256": "57F18544345F1078751D2A3C07EE7FAE81990F875EB0ECCEC43DD06F870A8151", "purpose": "condition evaluation", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/current_predictions.py", "size": 10988, "sha256": "A02E26333E48DC7A0FFBFE64FEBEB654332C3F8B19CA27F6498BBC8A9CD3165C", "purpose": "prediction import", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/features.py", "size": 2864, "sha256": "239627378DFDE8C3983F04E8E9795F301D04A73D8F603FC6CC8A94A0A3CCE91E", "purpose": "research features", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/forward.py", "size": 5851, "sha256": "9FDA82E4C61943CF5AFF1ABEB32ECC76AAF8960162ED892342FC5E265BB3575F", "purpose": "forward statistics", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/history.py", "size": 6812, "sha256": "EB897BAF1B9EF546501E0921A8D539156F03CB5EDBDBB7E70D2A0A3B2200A37E", "purpose": "history access", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/production_history.py", "size": 8815, "sha256": "E15791B54AF226FDA8F64DEEA196AE40D901C28021548453F7433642216EC938", "purpose": "production SQLite import", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/research.py", "size": 18419, "sha256": "CD491F09FC469D0BDF6AEDDEE8A816086D00F1443ADA8A50387F7B36215EE1BE", "purpose": "research execution", "delivery_class": "required_source"},
+    {"path": "StrategyResearchEngine/strategy_research_engine/storage.py", "size": 13482, "sha256": "DACCC92FBD2D444DC66753FF609E2548D76096A0D52F34FA161A41C04091ACB1", "purpose": "research SQLite storage", "delivery_class": "required_source"},
+    {"path": "VIP100LocalEngine/config.json", "size": 1052, "sha256": "8ED210113FFC1CD1E8DAC1C31780B4B502AC2FB50ED06D42D7AE0992778A0D10", "purpose": "raw-input service configuration", "delivery_class": "required_metadata"},
+    {"path": "StrategyResearchEngine/config.json", "size": 322, "sha256": "42F9C82A51457D395A41AE4DBFEA7FF3D4009B5EF15A3154EC955C2CFFF8CA87", "purpose": "research configuration", "delivery_class": "required_metadata"},
+    {"path": "VIP100LocalEngine/algorithms.json", "size": 13803, "sha256": "FAB9564D9207F49799CE43A1A284C358E816AC958EFCD900203077645DF89598", "purpose": "raw-input service catalog", "delivery_class": "required_metadata"},
+    {"path": "versions/VIP100_v2/algorithms.json", "size": 13189, "sha256": "CEAC161E70735B8319BE5F1B5748DB520A3C86A86842F54B1550BF82F921B067", "purpose": "production frozen catalog", "delivery_class": "required_metadata"},
+    {"path": "versions/VIP100_v2/lifecycle_state.json", "size": 626, "sha256": "F14B123A855CFC9FC94CFC31791C5D23DBA72DB106962832197FC80D3A80197E", "purpose": "production lifecycle gate", "delivery_class": "required_metadata"},
+    {"path": "versions/VIP100_v2/manifest.json", "size": 643, "sha256": "050F3F0BD876A0E22C2D613537C3AE95D2FA5870EE93CBA2C77D638CA04CBF5E", "purpose": "catalog provenance", "delivery_class": "required_metadata"},
+    {"path": "versions/VIP100_v2/version_change.json", "size": 337, "sha256": "B6113B3B55089CC65D74224D4767861701B6017D8C0C2DC7CA5F22519DDC42AF", "purpose": "version provenance", "delivery_class": "required_metadata"},
+    {"path": "versions/VIP100_v2/algorithms.reference.json", "size": 13189, "sha256": "CEAC161E70735B8319BE5F1B5748DB520A3C86A86842F54B1550BF82F921B067", "purpose": "catalog review reference", "delivery_class": "required_metadata"}
+  ],
+  "external_prerequisites": [
+    {
+      "id": "secure_store",
+      "path": "C:/Users/Administrator/Documents/Codex/2026-09-23/plugin-computer-use-openai-bundled-play-7/le28_predictor/app/secure_store.py",
+      "sha256": "36C984D9D817D01002ACE0AEC9DCCD471BB617C8D3A2488359671E9546F07934",
+      "interface": "load_yu28_api_key() -> str",
+      "provider": "Windows Credential Manager via Advapi32",
+      "included_in_runtime": false,
+      "status": "DEPLOYMENT_PREREQUISITE"
+    }
+  ],
+  "excluded_patterns": [
+    "**/*.db", "**/*.db-wal", "**/*.db-shm", "**/state.json", "**/service.lock",
+    "**/predictions/**", "**/prediction_receipts/**", "**/bundles/**", "**/outcomes/**",
+    "**/diagnostics/**", "**/logs/**", "**/reports/**", "**/__pycache__/**",
+    "**/test_runtime/**", "**/tests/**", "**/*.bak", "**/*.tmp", "**/*credential*"
+  ],
+  "runtime_data_roots": [
+    "VIP100LocalEngine/data/raw_inputs",
+    "data/vip100_production_v2",
+    "StrategyResearchEngine/data",
+    "data/supplemental_forward_v2"
+  ],
+  "source_root_boundary": "The validator accepts only regular files below the supplied staging root and only paths listed in entries."
+  ,
+  "change_control": {
+    "change_id": "VIP100_CROSS_PROCESS_CONCURRENCY_FIX_20261022",
+    "path": "vip100_production_v2.py",
+    "previous_sha256": "9A14055DAA74CDD3683168ACDD4F27B198679712815F849DD419DA6FEEDAE38E",
+    "candidate_sha256": "3FE92CAEF1FE097BDDB45046DF4483B7907E7C815B9D7AC3FE2810326E6E53D5",
+    "reason": "Coordinate run-loop and CLI run-once through the same cross-process byte lock without reacquiring inside run_once().",
+    "test_evidence": "24 unique targeted tests passed in the isolated concurrency-fix workspace; the test suite was not rerun for manifest-only packaging.",
+    "rollback": "Restore the prior manifest and the prior vip100_production_v2.py whose SHA256 is previous_sha256; do not modify production data or service.lock."
+  }
+}

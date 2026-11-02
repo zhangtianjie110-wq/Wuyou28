@@ -1,0 +1,161 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime data
+data/
+runtime_data/
+# Keep the read-only research audit snapshot reproducible in source control.
+!research/vip_formula_engine/data/
+!research/vip_formula_engine/data/algorithms.json
+!research/vip_formula_engine/data/v3_hash_audit.json
+
+# Logs
+logs/
+*.log
+
+# Reports
+reports/
+outputs/
+# Build
+build/
+build_*/
+dist/
+dist_*/
+
+# Backup
+backups/
+backup/
+*_backup*/
+
+# Temporary
+tmp/
+temp/
+.audit*/
+.behavior*/
+.c80*/
+.candidate*/
+.canonical*/
+.closure*/
+.detail*/
+.direction*/
+.final_candidate*/
+.formal*/
+.isolated*/
+.packaged*/
+.phase*/
+.population*/
+.prediction*/
+.repair*/
+.restore*/
+.retention*/
+.runtime*/
+.sync*/
+.temp*/
+.vip_formula*/
+.wuyou28-*/
+._*/
+.nsis_*/
+.size-*/
+.tmp*/
+.update_check/
+.wuyou28_*_test_*/
+.codex_*
+.*_diag.py
+.*_diag_*.txt
+.*_result*.txt
+.*_prompt*.txt
+.*_install_*.ps1
+.phaseC_archive_*.txt
+.pytest-tmp/
+.pytest_cache/
+.pytest-*/
+pytest_*/
+*_pytest_tmp*/
+ui_pytest_tmp*/
+manual_test_*/
+archive/git_cleanup/
+e2e_artifacts/
+
+# Generated acceptance, evidence, and release snapshots
+acceptance_closure_*/
+acceptance_evidence_*/
+adaptive_recommendation_release_*/
+audit_readonly_*/
+condition_*_evidence/
+condition_*_release/
+condition_prediction_columns_*/
+condition_prediction_release_*/
+condition_status_layout_release_*/
+disk_cleanup_*/
+dual_pool_rebuild_*/
+fast_local_opt_*/
+fast_refresh_release_*/
+final_fix_*/
+incremental_closure_*/
+large_conditions_release_*/
+local_release_*/
+no_hover_tips_*/
+optimized_release_*/
+prediction_direction_fix_*/
+prediction_methods_*/
+repair_stage*/
+software_audit_*/
+startup_catchup_*/
+startup_fast_local_*/
+sync_optimization_*/
+ui_condition_layout_release_*/
+ui_modal_*/
+ui_refresh_*/
+
+# Local diagnostics and scratch artifacts
+*.bak
+*.diagbak-*
+*.patch
+*.pyz
+*.zip
+*.exe
+*.db-shm
+*.db-wal
+disk_usage_*.json
+
+# Old versions
+_old_versions_quarantine/
+.le28_restore/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+# Local restore
+.le28_restore/
+
+# Virtual env
+.venv/
+
+# Release files
+release_output/
+exports/
+installer/
+
+# Debug builds
+*_debug.spec
+乐28预测分析.specdebug_*.txt
+debug_*.txt
+
+# Local GUI acceptance probe (not a product or test source file)
+pytest_gui_acceptance/probe.txt
+乐28预测分析.spec

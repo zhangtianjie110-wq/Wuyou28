@@ -1,0 +1,21 @@
+{
+  "baseline": {
+    "count": 100,
+    "unique_ids": 100,
+    "unique_formulaText": 100,
+    "sha256_id_order": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460"
+  },
+  "baseline_matches_v1_hash": true,
+  "official_editor_visible": true,
+  "control_experiments": 0,
+  "temporary_algorithms_created": 0,
+  "mutation_performed": false,
+  "single_variable_fingerprints": [],
+  "position_experiments": [],
+  "operator_experiments": [],
+  "existing_v2_samples_preserved": 10,
+  "status": "stopped_before_mutation",
+  "stop_reason": "safe window automation bridge unavailable; no coordinate or alternate UI driver was used",
+  "evaluator_revalidation": "not started; no candidate semantics were produced",
+  "production_integration": false
+}

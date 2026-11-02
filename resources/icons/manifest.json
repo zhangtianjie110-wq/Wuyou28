@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "brand": {
+    "master": "brand/wuyou28_master.png",
+    "desktop": "../wuyou28.ico",
+    "application": "../app_icon.ico",
+    "startup": "../startup_logo.png",
+    "about": "../about_logo.png"
+  },
+  "tray": {
+    "running": "tray/tray_running.ico",
+    "pause": "tray/tray_pause.ico",
+    "error": "tray/tray_error.ico"
+  },
+  "navigation": {
+    "首页": "navigation/home.svg",
+    "历史数据": "navigation/history_data.svg",
+    "策略实验室": "navigation/strategy_lab.svg",
+    "实验历史": "navigation/experiment_history.svg",
+    "自动扫描": "navigation/auto_scan.svg",
+    "设置": "navigation/settings.svg",
+    "数据健康状态": "navigation/data_health.svg",
+    "运行状态": "navigation/runtime_status.svg"
+  },
+  "status": {
+    "成功": "status/success.svg",
+    "运行中": "status/running.svg",
+    "警告": "status/warning.svg",
+    "错误": "status/error.svg"
+  },
+  "actions": {
+    "搜索": "actions/search.svg",
+    "刷新": "actions/refresh.svg",
+    "导入": "actions/import.svg",
+    "导出": "actions/export.svg",
+    "下载": "actions/download.svg",
+    "筛选": "actions/filter.svg",
+    "数据库": "actions/database.svg",
+    "图表": "actions/chart.svg",
+    "时间": "actions/time.svg"
+  },
+  "tokens": {
+    "canvas": 32,
+    "cornerRadius": 8,
+    "strokeWidth": 1.8,
+    "primary": "#1F5EFF",
+    "surface": "#F5F8FF",
+    "border": "#DCE7FF"
+  }
+}

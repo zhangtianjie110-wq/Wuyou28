@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1454" height="914" viewBox="0 0 1454 914">
+<defs><style>
+.cn{font-family:"Microsoft YaHei","微软雅黑","Segoe UI",sans-serif}.dark{fill:#172033}.muted{fill:#8AA2BF}.blue{fill:#1769C2}.nav{fill:#155FA8}.head{fill:#526176;font-size:12px;font-weight:600}.cell{fill:#123F76;font-size:13px}.green{fill:#16834B}.orange{fill:#C26A00}
+</style></defs>
+<rect x=".5" y=".5" width="1453" height="913" rx="2" fill="#fff" stroke="#9AA7B5"/>
+<rect x="1" y="1" width="1452" height="31" fill="#fff"/><text x="10" y="21" class="cn dark" font-size="12">▣ 无忧28 1.0.0 - 无忧28</text><text x="1322" y="21" class="cn dark" font-size="16">—</text><rect x="1362" y="10" width="11" height="11" fill="none" stroke="#7D8799"/><text x="1410" y="21" class="cn dark" font-size="17">×</text>
+<rect x="1" y="32" width="214" height="881" fill="#fff"/><line x1="215" y1="32" x2="215" y2="913" stroke="#E5EDF4"/>
+<text x="14" y="71" class="cn dark" font-size="21" font-weight="700">无忧28</text><text x="14" y="91" class="cn muted" font-size="12">无忧28工作台</text>
+<g class="cn nav" font-size="13"><text x="27" y="145">首页</text><text x="27" y="204">冷热图</text><text x="27" y="263">走势图</text><text x="27" y="322">遗漏图</text></g>
+<rect x="13" y="347" width="191" height="56" rx="5" fill="#DBEAFE"/><text x="27" y="380" class="cn blue" font-size="13" font-weight="700">条件生成</text>
+<text x="27" y="439" class="cn nav" font-size="13">条件预测</text><text x="27" y="498" class="cn nav" font-size="13">设置</text>
+
+<rect x="216" y="32" width="1237" height="881" fill="#FBFDFF"/>
+<text x="235" y="65" class="cn dark" font-size="18" font-weight="700">策略实验室</text><text x="235" y="85" class="cn muted" font-size="12">统一生成条件、执行回测并查看实验结果。</text>
+
+<!-- upper generation card -->
+<rect x="235" y="109" width="698" height="172" rx="9" fill="#fff" stroke="#E1EAF4"/>
+<text x="252" y="138" class="cn dark" font-size="17" font-weight="700">自动生成条件</text><text x="359" y="138" class="cn muted" font-size="12">生成后自动执行真实回测，并刷新下方唯一条件列表</text>
+<text x="252" y="175" class="cn blue" font-size="12">条件类型</text><rect x="315" y="151" width="134" height="39" rx="6" fill="#fff" stroke="#CFE0F1"/><text x="328" y="176" class="cn cell">双组合</text><text x="430" y="172" class="cn blue" font-size="18">⌄</text>
+<text x="462" y="175" class="cn blue" font-size="12">生成数量</text><rect x="526" y="151" width="91" height="39" rx="6" fill="#fff" stroke="#CFE0F1"/><text x="560" y="176" class="cn cell">100</text><text x="597" y="172" class="cn blue" font-size="18">⌄</text>
+<text x="252" y="225" class="cn blue" font-size="12">测试周期</text><rect x="315" y="201" width="137" height="39" rx="6" fill="#fff" stroke="#CFE0F1"/><text x="328" y="226" class="cn cell">最近100期</text><text x="430" y="222" class="cn blue" font-size="18">⌄</text>
+<rect x="809" y="152" width="108" height="40" rx="7" fill="#1E74D6"/><text x="837" y="177" class="cn" font-size="13" fill="#fff" font-weight="700">开始生成</text><rect x="809" y="201" width="108" height="39" rx="7" fill="#fff" stroke="#CFE0F1"/><text x="846" y="226" class="cn blue" font-size="12">重置</text><text x="252" y="263" class="cn muted" font-size="12">准备就绪</text>
+
+<!-- upper status card -->
+<rect x="946" y="109" width="477" height="172" rx="9" fill="#fff" stroke="#E1EAF4"/>
+<text x="963" y="147" class="cn dark" font-size="17" font-weight="700">回测运行状态</text><rect x="1330" y="121" width="74" height="43" rx="6" fill="#F5F8FC" stroke="#E3ECF6"/><text x="1350" y="148" class="cn blue" font-size="13">未开始</text>
+<text x="963" y="185" class="cn muted" font-size="12">当前任务</text><text x="963" y="208" class="cn dark" font-size="13" font-weight="700">等待开始</text><text x="1064" y="185" class="cn muted" font-size="12">完成数量</text><text x="1064" y="208" class="cn dark" font-size="13" font-weight="700">0 / 100</text><text x="1173" y="185" class="cn muted" font-size="12">当前测试条件</text><text x="1173" y="208" class="cn dark" font-size="13" font-weight="700">—</text><text x="1283" y="185" class="cn muted" font-size="12">预计时间</text><text x="1283" y="208" class="cn dark" font-size="13" font-weight="700">—</text>
+<rect x="963" y="241" width="392" height="9" rx="4" fill="#EDF3FA"/><text x="1384" y="250" class="cn blue" font-size="12" font-weight="700">0%</text><rect x="1330" y="177" width="74" height="39" rx="6" fill="#fff" stroke="#E6EEF6"/><text x="1350" y="202" class="cn muted" font-size="12">停止</text>
+
+<!-- table -->
+<rect x="235" y="294" width="1188" height="581" rx="9" fill="#fff" stroke="#E1EAF4"/>
+<text x="252" y="332" class="cn dark" font-size="17" font-weight="700">条件列表</text><text x="336" y="332" class="cn blue" font-size="12">回测周期</text><rect x="396" y="308" width="132" height="38" rx="6" fill="#fff" stroke="#CFE0F1"/><text x="410" y="333" class="cn cell">最近100期</text><text x="504" y="330" class="cn blue" font-size="17">⌄</text><text x="539" y="332" class="cn muted" font-size="12">当前周期：最近100期</text><rect x="1315" y="308" width="90" height="38" rx="6" fill="#fff" stroke="#CFE0F1"/><text x="1335" y="333" class="cn blue" font-size="12">查看详情</text>
+<rect x="252" y="362" width="1154" height="40" fill="#F8FAFC"/>
+<g class="cn head"><text x="264" y="387">条件编号</text><text x="367" y="387">参与次数</text><text x="485" y="387">命中次数</text><text x="601" y="387">错误次数</text><text x="719" y="387">准确率</text><text x="835" y="387">最大连中</text><text x="950" y="387">最大连错</text><text x="1064" y="387">预测期号</text><text x="1188" y="387">预测内容</text><text x="1320" y="387">条件状态</text></g>
+<line x1="252" y1="447" x2="1406" y2="447" stroke="#EEF2F6"/><line x1="252" y1="503" x2="1406" y2="503" stroke="#EEF2F6"/><line x1="252" y1="559" x2="1406" y2="559" stroke="#EEF2F6"/><line x1="252" y1="615" x2="1406" y2="615" stroke="#EEF2F6"/><line x1="252" y1="671" x2="1406" y2="671" stroke="#EEF2F6"/><line x1="252" y1="727" x2="1406" y2="727" stroke="#EEF2F6"/>
+<g class="cn cell"><text x="281" y="435">C353</text><text x="391" y="435">11</text><text x="507" y="435">8</text><text x="626" y="435">3</text><text x="731" y="435">72.7%</text><text x="852" y="435">6</text><text x="967" y="435">2</text><text x="1070" y="435">3497907</text><text x="1195" y="435">小双+大单</text><text x="1325" y="435" class="green">已完成</text>
+<text x="281" y="491">C321</text><text x="391" y="491">23</text><text x="507" y="491">14</text><text x="626" y="491">9</text><text x="731" y="491">60.9%</text><text x="852" y="491">4</text><text x="967" y="491">3</text><text x="1070" y="491">3497907</text><text x="1195" y="491">小双+大单</text><text x="1325" y="491" class="green">已完成</text>
+<text x="281" y="547">C348</text><text x="391" y="547">14</text><text x="507" y="547">10</text><text x="626" y="547">4</text><text x="731" y="547">71.4%</text><text x="852" y="547">3</text><text x="967" y="547">1</text><text x="1070" y="547">3497907</text><text x="1195" y="547">小双+大单</text><text x="1325" y="547" class="green">已完成</text>
+<text x="281" y="603">C375</text><text x="391" y="603">16</text><text x="507" y="603">11</text><text x="626" y="603">5</text><text x="731" y="603">68.8%</text><text x="852" y="603">7</text><text x="967" y="603">3</text><text x="1070" y="603">3497907</text><text x="1195" y="603">小双+大单</text><text x="1325" y="603" class="green">已完成</text>
+<text x="281" y="659">C382</text><text x="391" y="659">22</text><text x="507" y="659">14</text><text x="626" y="659">8</text><text x="731" y="659">63.6%</text><text x="852" y="659">4</text><text x="967" y="659">3</text><text x="1070" y="659">3497907</text><text x="1195" y="659">小双+大单</text><text x="1325" y="659" class="green">已完成</text></g>
+<text x="252" y="838" class="cn muted" font-size="12">真实历史统计 · 只读 · 表格滚动查看其余条件</text>
+</svg>

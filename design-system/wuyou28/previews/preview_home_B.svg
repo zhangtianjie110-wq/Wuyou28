@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <title>无忧28 首页预览 B：极简数据工具风</title>
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+  <style>.font{font-family:'Microsoft YaHei','Segoe UI',sans-serif;fill:#172033}.secondary{fill:#526176}.muted{fill:#7D8799}.blue{fill:#1769C2}.success{fill:#16834B}.meta{font-size:12px}.body{font-size:14px}.label{font-size:13px;font-weight:600}</style>
+  <line x1="248" y1="0" x2="248" y2="900" stroke="#E3E8EF"/>
+  <text x="32" y="48" class="font" font-size="18" font-weight="700">无忧28</text><text x="32" y="70" class="font muted meta">Strategy workspace</text>
+  <text x="28" y="132" class="font blue body" font-weight="600">●  首页</text><text x="28" y="178" class="font secondary body">历史数据</text><text x="28" y="224" class="font secondary body">策略实验室</text><text x="28" y="270" class="font secondary body">实验历史</text><text x="28" y="316" class="font secondary body">设置</text>
+  <line x1="28" y1="350" x2="220" y2="350" stroke="#E3E8EF"/><text x="28" y="382" class="font muted meta">数据源</text><text x="28" y="410" class="font secondary body">VIP100_HISTORY</text><text x="28" y="438" class="font muted meta">5000期 · 正常</text>
+  <text x="296" y="66" class="font" font-size="24" font-weight="700">首页</text><text x="296" y="94" class="font secondary body">数据工作区概览</text>
+  <text x="1230" y="66" class="font muted meta">最后检查 09:42</text><text x="1230" y="94" class="font blue body">Strategy</text>
+  <line x1="296" y1="120" x2="1536" y2="120" stroke="#E3E8EF"/>
+  <text x="296" y="168" class="font muted label">数据源概览</text>
+  <rect x="296" y="190" width="1240" height="86" fill="#F8FAFC" stroke="#E3E8EF" rx="6"/>
+  <text x="320" y="224" class="font" font-size="20" font-weight="700">VIP100_HISTORY</text><text x="626" y="224" class="font num" font-size="24" font-weight="700">5000期</text><text x="790" y="224" class="font success body" font-weight="600">正常</text><text x="936" y="224" class="font secondary body">SHA256 已校验</text><text x="1250" y="224" class="font blue body">查看历史数据  →</text>
+  <text x="296" y="334" class="font muted label">最近实验记录</text>
+  <rect x="296" y="356" width="870" height="390" rx="6" fill="#FFFFFF" stroke="#E3E8EF"/>
+  <rect x="297" y="357" width="868" height="44" fill="#F8FAFC"/><text x="320" y="385" class="font secondary label">实验编号</text><text x="570" y="385" class="font secondary label">范围</text><text x="742" y="385" class="font secondary label">样本</text><text x="850" y="385" class="font secondary label">命中率</text><text x="994" y="385" class="font secondary label">状态</text>
+  <line x1="296" y1="401" x2="1166" y2="401" stroke="#E3E8EF"/>
+  <g class="font body"><text x="320" y="438">EXP-2026-091</text><text x="570" y="438" class="secondary">最近 1000 期</text><text x="742" y="438">1000</text><text x="850" y="438">62.4%</text><text x="994" y="438" class="success">一致</text><line x1="320" y1="462" x2="1142" y2="462" stroke="#EEF2F6"/><text x="320" y="500">EXP-2026-090</text><text x="570" y="500" class="secondary">全部数据</text><text x="742" y="500">5000</text><text x="850" y="500">60.8%</text><text x="994" y="500" class="success">一致</text><line x1="320" y1="524" x2="1142" y2="524" stroke="#EEF2F6"/><text x="320" y="562">EXP-2026-089</text><text x="570" y="562" class="secondary">最近 500 期</text><text x="742" y="562">500</text><text x="850" y="562">59.6%</text><text x="994" y="562" class="muted">待检查</text></g>
+  <text x="320" y="706" class="font muted meta">按时间顺序 · 仅显示已保存实验</text>
+  <rect x="1210" y="356" width="326" height="180" rx="6" fill="#FFFFFF" stroke="#E3E8EF"/><text x="1234" y="390" class="font" font-size="16" font-weight="700">工作模式</text><text x="1234" y="434" class="font blue" font-size="22" font-weight="700">Strategy</text><text x="1234" y="466" class="font secondary body">历史分析与策略研究</text><text x="1234" y="504" class="font muted meta">实时采集未启动</text>
+  <text x="1210" y="602" class="font" font-size="16" font-weight="700">快捷入口</text><text x="1210" y="642" class="font blue body">策略实验室  →</text><text x="1210" y="678" class="font blue body">实验历史  →</text>
+  <text x="296" y="824" class="font muted meta">数据状态代表来源完整性；实验结果请在详情中查看。</text>
+</svg>

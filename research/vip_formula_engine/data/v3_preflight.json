@@ -1,0 +1,49 @@
+{
+  "captured_at": "2026-09-24T19:51:25.290552+00:00",
+  "baseline": {
+    "count": 100,
+    "unique_ids": 100,
+    "unique_formulaText": 100,
+    "sha256_id_order": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460"
+  },
+  "window": {
+    "handle": 590774,
+    "process_id": 452,
+    "process_path": "C:\\Users\\Administrator\\AppData\\Local\\乐28\\Le28.exe",
+    "le28_root_process_ids": [
+      452
+    ],
+    "title": "乐28",
+    "class_name": "Tauri Window",
+    "bounds": {
+      "Left": 240,
+      "Top": 70,
+      "Width": 1456,
+      "Height": 908
+    },
+    "matched_by": "process",
+    "visible": true
+  },
+  "editor_controls_read_only": [
+    {
+      "name": "+ 新增标记规则",
+      "control_type": "Button",
+      "bounds": {
+        "Left": 453,
+        "Top": 441,
+        "Width": 131,
+        "Height": 32
+      },
+      "enabled": true,
+      "offscreen": false,
+      "path": "乐28 → Pane → Pane → 乐28 → 乐28 - Web 内容 → Pane → Pane → Pane → Pane → Pane → Pane → Chrome Legacy Window → 乐28 → app → Group → + 新增标记规则"
+    }
+  ],
+  "official_editor_visible": true,
+  "mutation_performed": false,
+  "temporary_algorithms_created": 0,
+  "status": "stopped_before_mutation",
+  "stop_reason": "safe window automation bridge unavailable; no coordinate or alternate UI driver was used",
+  "leveldb_write": false,
+  "production_integration": false
+}

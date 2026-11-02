@@ -1,0 +1,53 @@
+{
+  "source": "C:\\Users\\Administrator\\Documents\\Codex\\2026-09-23\\history-data-sync-v066\\research\\vip_formula_engine\\data\\algorithms.json",
+  "count": 100,
+  "unique_ids": 100,
+  "unique_formulaText": 100,
+  "field_order_in_current_objects": [
+    "id",
+    "name",
+    "formulaText",
+    "createdAt"
+  ],
+  "field_order_with_sort_keys": [
+    "createdAt",
+    "formulaText",
+    "id",
+    "name"
+  ],
+  "historical_hash": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd",
+  "v3_hash": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460",
+  "historical_hash_reproduced": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd",
+  "v3_hash_reproduced": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460",
+  "historical_matches": true,
+  "v3_matches": true,
+  "variant_hashes": {
+    "preserve_keys_ascii_false_compact": {
+      "sha256": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460",
+      "bytes": 13801
+    },
+    "sort_keys_ascii_false_compact": {
+      "sha256": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd",
+      "bytes": 13801
+    },
+    "preserve_keys_ascii_true_compact": {
+      "sha256": "8ab6c0e4b07809b636bf4f7b5d3561d65ac0c3ce7469b6cad6167328558fa460"
+    },
+    "sort_keys_ascii_true_compact": {
+      "sha256": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd"
+    },
+    "preserve_keys_ascii_false_default_separators": {
+      "sha256": "491a7bb6031ca6fcff4d8bd138f4f51d59dd474cde0547ccd8f9e0c078f52e42"
+    },
+    "sort_keys_ascii_false_default_separators": {
+      "sha256": "a4e5b3dd4ad0f11429ba95887dfee0f85312039fece3fa00d7191a7fc71511aa"
+    },
+    "raw_leveldb_array_sort_keys_compact": {
+      "sha256": "18c1390bdbf3d5db6e48939fc5c124f217ab04e2195db2cc60b3bff4e0e838bd"
+    }
+  },
+  "unicode_effect": "none: current name and formula values are ASCII",
+  "root_cause": "JSON object key ordering differs; data content, count, IDs, formulas, and ID sort order are the same",
+  "recommended_canonical_rule": "sort by id, then json.dumps(sort_keys=True, ensure_ascii=False, separators=(',', ':')), then SHA-256 UTF-8",
+  "leveldb_write": false
+}

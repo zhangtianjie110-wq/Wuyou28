@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "build_id": "3870DD908C6FD4D5179D5F11",
+  "current_build_id": "D4E29AABBCC36B8ACF1D2FFA",
+  "app_version": "1.0.0",
+  "install_root": "C:/Program Files/无忧28",
+  "external_root": "D:/C_disk_move_80GB_20261002/Users/Administrator/Documents/Codex/2026-09-25/vip/research/vip_formula_engine",
+  "candidate_bundle_zip": ".candidate_runtime_concurrency_fix_reaudit_20261022_133818/wuyou28-vip100-candidate-runtime-concurrency-fix-reaudit-20261022_134431.zip",
+  "candidate_bundle_sha256": "BDE640924B968ED1495C12FF37EB4912355BFEC318FD73F177B142BD728DE5E6",
+  "candidate_bundle_manifest": ".candidate_runtime_concurrency_fix_reaudit_20261022_133818/candidate_bundle_manifest_20261022_134431.json",
+  "candidate_bundle_manifest_sha256": "C3CF58A75B3455CFB5866CDA24B7BB639F417675877DAA3B87B00870403DB27D",
+  "candidate_runtime_manifest_member": "runtime_payload_manifest.json",
+  "candidate_external_manifest_member": "external_engine_manifest_v1_concurrency_fix_20261022_132041.json",
+  "runtime_payload_zip": ".candidate_runtime_concurrency_fix_reaudit_20261022_133818/wuyou28-runtime-base-3870DD908C6FD4D5179D5F11-reaudit-20261022_133818.zip",
+  "runtime_payload_manifest": ".candidate_runtime_concurrency_fix_reaudit_20261022_133818/bundle_root/runtime_payload_manifest.json",
+  "current_external_manifest": "packaging/external_engine_manifest_v1.json",
+  "candidate_external_manifest": "packaging/external_engine_manifest_v1_concurrency_fix_20261022_132041.json",
+  "candidate_external_tree": ".candidate_runtime_concurrency_fix_reaudit_20261022_133818/bundle_root/vip100",
+  "installer_script": "packaging/install_launcher_runtime.ps1",
+  "installer_sha256": "E1D293461FD4AF387435939939EC166A63B13BD7091B46CAE5DF8DEE0E493E1D",
+  "executor_sha256": "073919BE01BD0ED0CECE1AD71B3FB6CC25281171D54F10C813BD3BEDBC62CC61",
+  "verifier_script": "packaging/verify_external_engine_manifest.py",
+  "verifier_sha256": "63C00EFF537E01A270FC750F2C18BF273C15529F412B27EB9E18952BA944DA83",
+  "backup_root": ".maintenance_backups/wuyou28-3870DD908C6FD4D5179D5F11",
+  "frozen_algorithm_hash": "ceac161e70735b8319be5f1b5748db520a3c86a86842f54b1550bf82f921b067"
+}
+

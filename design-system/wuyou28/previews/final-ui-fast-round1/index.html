@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>无忧28 · FINAL_UI 快速筛选</title>
+  <style>
+    :root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#e3e8ef;--canvas:#f7f9fc}
+    *{box-sizing:border-box} body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 'Microsoft YaHei','Segoe UI',sans-serif}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:26px 38px 22px;position:sticky;top:0;z-index:2}
+    h1{font-size:22px;margin:0 0 4px;font-weight:700} p{margin:0;color:var(--muted)}
+    main{max-width:1700px;margin:0 auto;padding:28px 38px 42px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+    figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(23,32,51,.05);cursor:zoom-in;transition:border-color .15s,box-shadow .15s}
+    figure:hover{border-color:#b7c8df;box-shadow:0 4px 12px rgba(23,32,51,.08)} figure:last-child{grid-column:1 / -1;max-width:820px;justify-self:center;width:100%}
+    img{display:block;width:100%;height:auto;border:1px solid #edf1f5;background:#fff} figcaption{padding:10px 3px 1px;font-weight:600}.caption-note{font-weight:400;color:var(--muted);margin-left:8px}
+    .modal{display:none;position:fixed;inset:0;background:rgba(23,32,51,.32);z-index:5;padding:32px;align-items:center;justify-content:center}.modal.open{display:flex}.modal img{max-width:calc(100vw - 64px);max-height:calc(100vh - 64px);box-shadow:0 12px 32px rgba(23,32,51,.18);cursor:zoom-out}.close{position:fixed;right:24px;top:18px;border:1px solid #d8e0ea;background:#fff;color:var(--ink);border-radius:6px;width:40px;height:40px;font-size:22px;cursor:pointer}
+    @media (max-width:900px){header{padding:20px}.grid{grid-template-columns:1fr}main{padding:20px}.modal{padding:14px}.modal img{max-width:calc(100vw - 28px);max-height:calc(100vh - 28px)}}
+  </style>
+</head>
+<body>
+  <header><h1>无忧28 · FINAL_UI 第一阶段</h1><p>五套相同内容的首页静态预览。点击任意预览放大查看。</p></header>
+  <main><div class="grid">
+    <figure data-src="A_home.svg"><img src="A_home.svg" alt="A Apple Minimal 首页预览"><figcaption>A · Apple Minimal <span class="caption-note">白底、大留白、极细边框</span></figcaption></figure>
+    <figure data-src="B_home.svg"><img src="B_home.svg" alt="B Color Accent Minimal 首页预览"><figcaption>B · Color Accent Minimal <span class="caption-note">彩色强调、专业而轻快</span></figcaption></figure>
+    <figure data-src="C_home.svg"><img src="C_home.svg" alt="C Warm Premium 首页预览"><figcaption>C · Warm Premium <span class="caption-note">暖灰与琥珀色的柔和层次</span></figcaption></figure>
+    <figure data-src="D_home.svg"><img src="D_home.svg" alt="D Professional Data 首页预览"><figcaption>D · Professional Data <span class="caption-note">表格优先、中等信息密度</span></figcaption></figure>
+    <figure data-src="E_home.svg"><img src="E_home.svg" alt="E Soft Premium Dashboard 首页预览"><figcaption>E · Soft Premium Dashboard <span class="caption-note">轻量图表与少量分区</span></figcaption></figure>
+  </div></main>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="放大预览"><button class="close" id="close" aria-label="关闭放大预览">×</button><img id="modalImage" alt=""></div>
+  <script>
+    const modal=document.getElementById('modal'), image=document.getElementById('modalImage');
+    document.querySelectorAll('figure').forEach((figure)=>figure.addEventListener('click',()=>{image.src=figure.dataset.src;image.alt=figure.querySelector('img').alt;modal.classList.add('open')}));
+    const close=()=>modal.classList.remove('open'); document.getElementById('close').addEventListener('click',close); modal.addEventListener('click',(event)=>{if(event.target===modal)close()}); document.addEventListener('keydown',(event)=>{if(event.key==='Escape')close()});
+  </script>
+</body>
+</html>

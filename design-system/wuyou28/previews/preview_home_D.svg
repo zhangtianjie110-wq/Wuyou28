@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <title>无忧28 首页预览 D：极简侧栏与大留白</title>
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+  <style>.font{font-family:'Microsoft YaHei','Segoe UI',sans-serif;fill:#172033}.secondary{fill:#526176}.muted{fill:#7D8799}.blue{fill:#1769C2}.success{fill:#16834B}.meta{font-size:12px}.body{font-size:14px}.label{font-size:13px;font-weight:600}</style>
+  <rect x="0" y="0" width="264" height="900" fill="#FFFFFF"/><line x1="263.5" y1="0" x2="263.5" y2="900" stroke="#E3E8EF"/>
+  <text x="44" y="62" class="font" font-size="19" font-weight="700">无忧28</text><text x="44" y="88" class="font muted meta">数据分析与策略研究</text>
+  <rect x="32" y="142" width="200" height="38" rx="6" fill="#EEF6FF"/><rect x="32" y="142" width="2" height="38" fill="#1769C2"/><text x="52" y="167" class="font blue body" font-weight="600">首页</text>
+  <text x="52" y="220" class="font secondary body">历史数据</text><text x="52" y="273" class="font secondary body">策略实验室</text><text x="52" y="326" class="font secondary body">实验历史</text><text x="52" y="379" class="font secondary body">设置</text>
+  <text x="44" y="820" class="font muted meta">当前模式</text><text x="44" y="846" class="font blue body">Strategy</text>
+  <text x="350" y="126" class="font muted meta">无忧28 / 首页</text><text x="350" y="188" class="font" font-size="38" font-weight="700">保持清晰，开始研究。</text><text x="350" y="226" class="font secondary body">数据状态、实验活动和下一步入口。</text>
+  <line x1="350" y1="270" x2="1450" y2="270" stroke="#E3E8EF"/>
+  <text x="350" y="326" class="font muted label">今日状态</text>
+  <text x="350" y="384" class="font" font-size="30" font-weight="700">5000期</text><text x="350" y="416" class="font secondary body">VIP100_HISTORY</text><circle cx="588" cy="376" r="5" fill="#16834B"/><text x="606" y="382" class="font success body" font-weight="600">正常</text>
+  <line x1="350" y1="454" x2="1450" y2="454" stroke="#E3E8EF"/>
+  <text x="350" y="504" class="font muted label">最近实验</text><text x="350" y="538" class="font secondary body">按时间顺序 · 实验结果保存在实验历史</text>
+  <g class="font body"><text x="350" y="600">EXP-2026-091</text><text x="642" y="600" class="secondary">最近 1000 期</text><text x="884" y="600">1000 样本</text><text x="1058" y="600">62.4%</text><text x="1180" y="600" class="success">一致</text><text x="1320" y="600" class="secondary">今天 09:31</text><line x1="350" y1="622" x2="1450" y2="622" stroke="#EEF2F6"/><text x="350" y="670">EXP-2026-090</text><text x="642" y="670" class="secondary">全部数据</text><text x="884" y="670">5000 样本</text><text x="1058" y="670">60.8%</text><text x="1180" y="670" class="success">一致</text><text x="1320" y="670" class="secondary">昨天 18:06</text><line x1="350" y1="692" x2="1450" y2="692" stroke="#EEF2F6"/></g>
+  <text x="350" y="764" class="font blue body">打开策略实验室  →</text><text x="642" y="764" class="font blue body">查看历史数据  →</text><text x="350" y="816" class="font muted meta">实时采集未启动 · 绿色状态仅表示数据完整性已通过检查</text>
+</svg>

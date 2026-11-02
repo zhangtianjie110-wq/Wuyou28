@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" style="color:#1F5EFF">
+  <title>实验历史</title>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#F5F8FF" stroke="#DCE7FF"/>
+  <g transform="translate(4 4)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 14v2.2l1.6 1"/>
+    <path d="M16 4h2a2 2 0 0 1 2 2v.832"/>
+    <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2"/>
+    <circle cx="16" cy="16" r="6"/>
+    <rect x="8" y="2" width="8" height="4" rx="1"/>
+  </g>
+</svg>
