@@ -54,6 +54,8 @@ def test_web_assets_cache_and_compress(client):
     assert again.status_code == 304
     font = client.get('/web/inter-latin-400-normal.woff2')
     assert font.status_code == 200 and font.headers['content-type'] == 'font/woff2'
+    avatar = client.get('/web/avatar.jpg')
+    assert avatar.status_code == 200 and avatar.headers['content-type'] == 'image/jpeg'
 
 
 @pytest.mark.parametrize('path', ['/web/index.html', '/web/missing.js', '/web/..%2Fserver.py', '/web/.hidden', '/web/web_client.py'])

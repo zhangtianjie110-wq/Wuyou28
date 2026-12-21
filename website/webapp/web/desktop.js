@@ -376,12 +376,11 @@ function bellSheet(){const L=bellItems();lsSet('wy28seen',W28.n);document.queryS
 /* ========== 渲染与路由 ========== */
 const PAGES={home:pageHome,miss:pageMiss,cond:pageCond,ana:pageAna,msg:pageMsg,me:pageMe,login:()=>pageAuth('login')};
 
-const NAV='rail';
+const NAV='top';
 const NI={home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',miss:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',cond:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',ana:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 const nic=(k,w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>`;
 function sideNav(){const T=[['home','首页'],['miss','遗漏'],['cond','条件'],['ana','分析']];
- return `<aside class="sr glass"><span class="sn-logo" style="margin-bottom:22px">28</span>${T.map(([k,n])=>`<a href="#${k}" class="${S.page==k?'on':''}"><span class="sr-i">${nic(k,22)}</span><span>${n}</span></a>`).join('')}<span style="flex:1"></span>
-  <a href="#msg" class="sr-bell ${S.page=='msg'?'on':''}"><span class="sr-i">${IC.bell||''}</span>${hasNews()?'<i></i>':''}</a><a href="#me" class="sr-me ${S.page=='me'?'on':''}"><span class="av" style="width:40px;height:40px"></span></a></aside>`}
+ return `<header class="tn"><span><a href="#me" class="tn-c glass ${S.page=='me'?'on':''}" title="我的"><span class="av"></span></a></span><nav class="tn-pill glass">${T.map(([k,n])=>`<a href="#${k}" class="${S.page==k?'on':''}">${nic(k,18)}${n}</a>`).join('')}</nav><span style="display:flex;justify-content:flex-end"><a href="#msg" class="tn-c tn-bell glass ${S.page=='msg'?'on':''}" title="消息">${IC.bell||''}${hasNews()?'<i></i>':''}</a></span></header>`}
 function render(keepScroll){if(!S.user&&S.page!='login'){S.page='login';history.replaceState(null,'','#login')}const y=scrollY;const auth=S.page=='login';document.getElementById('app').innerHTML=``+(NAV&&!auth?`<div class="lay ${NAV}">${sideNav()}<main>${PAGES[S.page]()}</main></div>`:(auth?'':topbar())+`<main>${PAGES[S.page]()}</main>`);bindAuth();if(S.page=='ana')initChart();rollSetup();if(keepScroll)scrollTo(0,y);
  const q=document.getElementById('q');if(q){q.oninput=e=>{S.condQ=e.target.value.replace(/\D/g,'');S.condShow=60;const pos=e.target.selectionStart;render(true);const nq=document.getElementById('q');nq.focus();nq.setSelectionRange(pos,pos)}}}
 function go(p){if(location.hash!='#'+p)location.hash=p;else{S.page=p;render();scrollTo(0,0)}}

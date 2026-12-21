@@ -38,6 +38,13 @@ def main():
             page.fill('#au-cap', '8')
             page.locator('.cta').click()
             expect(page.locator('#dcard')).to_be_visible(timeout=60000)
+            # R103: top menu (avatar → 我的, bell → 消息) and the sunflower avatar.
+            expect(page.locator('.tn-pill a')).to_have_count(4)
+            assert 'avatar.jpg' in page.evaluate("getComputedStyle(document.querySelector('.tn-c .av')).backgroundImage")
+            page.locator('.tn-pill a[href="#cond"]').click()
+            expect(page.locator('.tn-pill a.on')).to_have_text('条件')
+            page.locator('.tn-bell').click()
+            expect(page).to_have_url(base+'/#msg')
             for name in PAGES:
                 page.goto(base+'/#'+name)
                 page.wait_for_timeout(800)

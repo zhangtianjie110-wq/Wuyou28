@@ -292,10 +292,39 @@ def finish(js):
     return js
 
 
+TOP_NAV = """function sideNav(){const T=[['home','首页'],['miss','遗漏'],['cond','条件'],['ana','分析']];
+ return `<header class="tn"><span><a href="#me" class="tn-c glass ${S.page=='me'?'on':''}" title="我的"><span class="av"></span></a></span><nav class="tn-pill glass">${T.map(([k,n])=>`<a href="#${k}" class="${S.page==k?'on':''}">${nic(k,18)}${n}</a>`).join('')}</nav><span style="display:flex;justify-content:flex-end"><a href="#msg" class="tn-c tn-bell glass ${S.page=='msg'?'on':''}" title="消息">${IC.bell||''}${hasNews()?'<i></i>':''}</a></span></header>`}"""
+
+TOP_CSS = """
+/* ===== R103：顶部菜单「悬浮胶囊」（左上头像进我的，右上铃铛进消息；顶栏和内容同宽 1000 居中，页面布局不变） ===== */
+.av{background:url(avatar.jpg) center/cover no-repeat,#fff}
+.lay.top{display:block;padding-top:24px}.lay.top>main{padding-top:0;flex:none}
+.tn{width:1000px;max-width:calc(100vw - 160px);margin:0 auto 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;z-index:20}
+.tn-c{width:58px;height:58px;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;position:relative;text-decoration:none;cursor:pointer;color:var(--ink2)}
+.tn-c .av{width:44px;height:44px}
+.tn-bell svg{width:22px;height:22px}
+.tn-bell i{position:absolute;right:11px;top:10px;width:9px;height:9px;border-radius:50%;background:#e5362c;box-shadow:0 0 0 2px #fff}
+.tn-c.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
+.tn-pill{border-radius:999px!important;padding:6px;display:flex;gap:6px}
+.tn-pill a{width:96px;height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;font:700 15px NotoSC;color:var(--ink2);text-decoration:none;cursor:pointer}
+.tn-pill a:not(.on):hover{color:var(--blue)}
+.tn-pill a.on{background:var(--t1);color:#fff;box-shadow:0 3px 0 var(--s1),0 8px 16px -6px rgba(10,95,224,.5)}
+"""
+
+
+def top_nav(js, css):
+    """R103：左侧图标栏换成顶部「悬浮胶囊」菜单，页面布局不动。"""
+    a = js.index('function sideNav(){'); b = js.index('</aside>`}', a) + len('</aside>`}')
+    js = js[:a] + TOP_NAV + js[b:]
+    js = rep(js, "const NAV='rail';", "const NAV='top';")
+    return js, css + TOP_CSS
+
+
 html = Path(SRC).read_text(encoding='utf-8')
 js, css = prepare(html)
 js, css = build(js, css)
 js = finish(js)
+js, css = top_nav(js, css)
 for leftover in ('DRAWS', 'S.demo', 'newQ', 'mkRnd', 'saveFav', 'startDraw', 'dfx(', 'CUR[', 'oddsOf', 'MSGS', 'SYSMSG', 'INV[', 'INV.', 'wuyou888', '原型'):
     if leftover in js:
         raise SystemExit(f'desktop: leftover {leftover!r}: '+js[max(0,js.index(leftover)-150):js.index(leftover)+60])

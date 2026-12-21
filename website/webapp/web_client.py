@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 WEB = Path(__file__).with_name('web')
 PREFIX = '/web'
 TYPES = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-         '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8'}
+         '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.html': 'text/html; charset=utf-8'}
 NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 
 
@@ -60,7 +60,7 @@ class WebClient:
             raise HTTPException(404)
         raw, version, packed = self._files[name]
         etag = f'W/"{version}"'
-        if name.endswith('.woff2'):
+        if name.endswith(('.woff2', '.jpg')):
             cache = 'public, max-age=604800'
         else:
             cache = 'public, max-age=31536000, immutable' if request.query_params.get('v') == version else 'no-cache'

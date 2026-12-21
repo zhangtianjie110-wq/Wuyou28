@@ -434,3 +434,17 @@ html.dark .ctab.on{background:rgba(255,255,255,.14);color:#8fbcff}
 
 /* 正式版补充 */
 .capt{padding:0;overflow:hidden}.capt img{height:40px;width:auto;display:block}
+
+/* ===== R103：顶部菜单「悬浮胶囊」（左上头像进我的，右上铃铛进消息；顶栏和内容同宽 1000 居中，页面布局不变） ===== */
+.av{background:url(avatar.jpg) center/cover no-repeat,#fff}
+.lay.top{display:block;padding-top:24px}.lay.top>main{padding-top:0;flex:none}
+.tn{width:1000px;max-width:calc(100vw - 160px);margin:0 auto 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;z-index:20}
+.tn-c{width:58px;height:58px;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;position:relative;text-decoration:none;cursor:pointer;color:var(--ink2)}
+.tn-c .av{width:44px;height:44px}
+.tn-bell svg{width:22px;height:22px}
+.tn-bell i{position:absolute;right:11px;top:10px;width:9px;height:9px;border-radius:50%;background:#e5362c;box-shadow:0 0 0 2px #fff}
+.tn-c.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
+.tn-pill{border-radius:999px!important;padding:6px;display:flex;gap:6px}
+.tn-pill a{width:96px;height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:7px;font:700 15px NotoSC;color:var(--ink2);text-decoration:none;cursor:pointer}
+.tn-pill a:not(.on):hover{color:var(--blue)}
+.tn-pill a.on{background:var(--t1);color:#fff;box-shadow:0 3px 0 var(--s1),0 8px 16px -6px rgba(10,95,224,.5)}
