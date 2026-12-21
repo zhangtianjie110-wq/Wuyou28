@@ -36,7 +36,7 @@ def test_every_private_route_rejects_anonymous_identity_spoofing(site):
                                 json={} if method not in ('GET','HEAD') else None)
         assert response.status_code==401,(method,path,response.status_code,response.text)
         checked.append((method,path))
-    assert len(checked)>=20
+    assert len(checked)>=18
     assert protected_rows(app.state.store)==before
 
 

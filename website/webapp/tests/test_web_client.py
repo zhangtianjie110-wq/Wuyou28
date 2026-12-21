@@ -33,8 +33,7 @@ def test_web_index_versions_every_asset(client):
 
 
 def test_old_site_pages_are_retired(client):
-    assert client.get('/vip/checkout/abc', follow_redirects=False).status_code in (307, 401)
-    for path in ('/mini-app/', '/api/miniapp/config', '/api/account/miniapp'):
+    for path in ('/mini-app/', '/api/miniapp/config', '/api/account/miniapp', '/vip/checkout/abc', '/api/vip/orders/current'):
         assert client.get(path).status_code == 404, path
     for path in ('/static/index.html', '/static/app.js', '/static/site.css'):
         assert client.get(path).status_code == 404, path

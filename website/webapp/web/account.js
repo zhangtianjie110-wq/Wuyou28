@@ -91,13 +91,16 @@ ${tab === 'reg' ? regView() : tab === 'pw' ? pwView() : tab === 'inv' ? invView(
 <div class="msg err">${esc(state.err || '')}</div>${rows || '<div class="empty">还没有邀请码</div>'}`;
   }
 
+  const vipOn = u => u.vip_expires > Date.now() / 1000;
   function usersView() {
     if (!state.users) { load('users'); return '<div class="empty">加载中…</div>' }
     const rows = state.users.map(u => {
       const isAdmin = u.id === 1 || u.role === 'admin';
-      const reset = state.reset === u.id ? `<form data-form="reset" data-id="${u.id}" style="display:flex;gap:8px;margin-top:8px"><input type="password" name="pw" placeholder="新密码（10～64 个字符）" autocomplete="new-password" maxlength="256" required><button class="sm">确定</button></form>` : '';
-      return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div>${esc(u.username)}${isAdmin ? '（管理员）' : ''}</div><div class="cap">${day(u.created)} 注册　${u.disabled ? '已禁用' : '正常'}</div></div>
-${isAdmin ? '' : `<button class="sm" data-ac="reset" data-id="${u.id}">重置密码</button><button class="sm ${u.disabled ? '' : 'red'}" data-ac="toggle" data-id="${u.id}" data-off="${u.disabled ? 0 : 1}">${u.disabled ? '启用' : '禁用'}</button>`}<div style="flex-basis:100%">${reset}</div></div>`;
+      const reset = state.reset === u.id ? `<form data-form="reset" data-id="${u.id}" style="display:flex;gap:8px;margin-top:8px"><input type="password" name="pw" placeholder="新密码（10～64 个字符）" autocomplete="new-password" maxlength="256" required><button class="sm">确定</button></form>`
+        : state.vip === u.id ? `<form data-form="vip" data-id="${u.id}" style="display:flex;gap:8px;margin-top:8px"><input type="number" name="days" min="1" max="3650" value="30" placeholder="天数" required style="width:120px"><button class="sm">${vipOn(u) ? '续费' : '开通'}</button>${vipOn(u) ? `<button class="sm red" type="button" data-ac="vipoff" data-id="${u.id}">取消会员</button>` : ''}</form>` : '';
+      const vip = isAdmin ? '' : vipOn(u) ? `　会员到期 ${day(u.vip_expires).slice(0, 10)}` : '　非会员';
+      return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div>${esc(u.username)}${isAdmin ? '（管理员）' : ''}</div><div class="cap">${day(u.created)} 注册　${u.disabled ? '已禁用' : '正常'}${vip}</div></div>
+${isAdmin ? '' : `<button class="sm" data-ac="vip" data-id="${u.id}">会员</button><button class="sm" data-ac="reset" data-id="${u.id}">重置密码</button><button class="sm ${u.disabled ? '' : 'red'}" data-ac="toggle" data-id="${u.id}" data-off="${u.disabled ? 0 : 1}">${u.disabled ? '启用' : '禁用'}</button>`}<div style="flex-basis:100%">${reset}</div></div>`;
     }).join('');
     return `<div class="msg ${state.err ? 'err' : 'ok'}" style="margin-top:0">${esc(state.err || state.ok || '')}</div>${rows || '<div class="empty">没有用户</div>'}`;
   }
@@ -129,7 +132,10 @@ ${isAdmin ? '' : `<button class="sm" data-ac="reset" data-id="${u.id}">重置密
       case 'copy': navigator.clipboard?.writeText(state.newCode).then(() => { b.textContent = '已复制' }, () => {}); return;
       case 'invite': return run(async () => { const r = await W28.api('/api/admin/invitations', {method: 'POST'}); state.newCode = r.code; state.inv = null });
       case 'revoke': return run(async () => { await W28.api('/api/admin/invitations/' + id, {method: 'DELETE'}); state.inv = null; state.newCode = '' });
-      case 'reset': state.reset = state.reset === id ? null : id; state.ok = state.err = ''; return draw();
+      case 'reset': state.reset = state.reset === id ? null : id; state.vip = null; state.ok = state.err = ''; return draw();
+      case 'vip': state.vip = state.vip === id ? null : id; state.reset = null; state.ok = state.err = ''; return draw();
+      case 'vipoff': return run(() => W28.api(`/api/admin/users/${id}/vip`, {method: 'POST', body: {days: 0}}),
+        () => { state.vip = null; state.users = null; state.ok = '已取消会员' });
       case 'toggle': return run(async () => {
         await W28.api('/api/admin/users/' + id, {method: 'PATCH', body: {disabled: b.dataset.off === '1'}});
         state.users = null; state.okLater = b.dataset.off === '1' ? '已禁用' : '已启用';
@@ -158,6 +164,12 @@ ${isAdmin ? '' : `<button class="sm" data-ac="reset" data-id="${u.id}">重置密
       return run(() => W28.api('/api/register', {method: 'POST', body}),
         () => { state.ok = '注册成功，正在进入…'; setTimeout(() => { location.hash = 'home'; location.reload() }, 600) })
         .then(() => { if (state.err) newCap() });
+    }
+    if (f.dataset.form === 'vip') {
+      const id = +f.dataset.id, days = Math.floor(+v('days'));
+      if (!(days >= 1 && days <= 3650)) { state.err = '天数需要在 1～3650 之间'; return draw() }
+      return run(() => W28.api(`/api/admin/users/${id}/vip`, {method: 'POST', body: {days}}),
+        () => { state.vip = null; state.users = null; state.ok = `已开通 ${days} 天会员` });
     }
     if (f.dataset.form === 'reset') {
       const id = +f.dataset.id, err = bad(v('pw'));

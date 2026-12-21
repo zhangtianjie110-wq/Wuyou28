@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -24,7 +24,6 @@ from .service import RainService, public_error
 from .store import WebStore, default_root
 from .vault import KeyVault
 from .simulation_remote import load_config as simulation_config
-from .payments import PaymentService, PaymentUnavailable
 from .access import premium_access, premium_request
 from .login_guard import admit_login
 from .captcha import Captchas, CaptchaLimit
@@ -80,11 +79,6 @@ class ConditionFilterInput(Input):
     sort: Literal['desc', 'asc'] = 'desc'
 
 
-class VipOrderInput(Input):
-    plan: int = Field(ge=0, le=4, strict=True)
-    method: Literal['usdt','trx']
-
-
 class Login(Input):
     username: str = Field(default='admin', min_length=3, max_length=32)
     password: str = Field(min_length=1, max_length=256)
@@ -105,6 +99,10 @@ class Register(Input):
 
 class UserState(Input):
     disabled: bool
+
+
+class VipGrant(Input):
+    days: int = Field(ge=0, le=3650, strict=True)
 
 
 class ResetPassword(Input):
@@ -129,7 +127,7 @@ def history_path():
     return Path(os.environ.get('LOCALAPPDATA', Path.home())) / '无忧28' / 'data' / 'le28.db'
 
 
-def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None, payment_reader=None):
+def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None):
     from .combination_runtime import CombinationRuntime
     from .condition_catalog import ConditionCatalog
     store = WebStore(root or default_root())
@@ -139,7 +137,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     accounts = {1: (store, service, vault)}
     account_lock = threading.RLock()
     external_simulation = simulation_config(store.root)
-    payments = PaymentService(store, reader=payment_reader)
     backups = BackupService(store.root, mirror=os.environ.get('WUYOU28_WEB_BACKUP_MIRROR'))
     operations = OperationsMonitor(store.root, service, backups, background=background)
     performance = RequestPerformance(store.root)
@@ -174,7 +171,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     async def lifespan(app):
         omission_warmup = None
         if background:
-            await payments.start()
             await service.start()
             await combination_runtime.start()
             await auto_simulation.start()
@@ -193,7 +189,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
             await combination_runtime.close()
             await operations.close()
             await backups.close()
-            await payments.close()
             for _, worker, _ in list(accounts.values()):
                 await worker.close()
             performance.close()
@@ -202,7 +197,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     app.state.store, app.state.service, app.state.vault = store, service, vault
     app.state.account_context = account_context
     app.state.external_simulation = external_simulation
-    app.state.payments = payments
     app.state.combination_runtime = combination_runtime
     app.state.auto_simulation = auto_simulation
     app.state.backups, app.state.operations = backups, operations
@@ -268,10 +262,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     @app.exception_handler(sqlite3.Error)
     async def database_error(_request, _exc):
         return JSONResponse({'detail': '数据暂时不可用，请稍后重试'}, status_code=503)
-
-    @app.exception_handler(PaymentUnavailable)
-    async def payment_unavailable(_request, exc):
-        return JSONResponse({'detail': str(exc)}, status_code=503)
 
     async def authorized(request: Request):
         session = await asyncio.to_thread(store.session, request.cookies.get(COOKIE, ''))
@@ -442,44 +432,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     def account(request: Request):
         return {'user':request.state.user, 'profile':store.account_profile(request.state.user['id'])}
 
-    def owned_order(request, order_id):
-        result = payments.get(request.state.user['id'], order_id)
-        if result is None:
-            raise HTTPException(404, '订单不存在')
-        return result
-
-    @app.post('/api/vip/orders', dependencies=[Depends(authorized)])
-    async def create_vip_order(body: VipOrderInput, request: Request):
-        return await asyncio.to_thread(payments.create, request.state.user['id'], body.plan, body.method)
-
-    @app.get('/api/vip/orders/current', dependencies=[Depends(authorized)])
-    async def current_vip_order(request: Request):
-        return {'order':payments.current(request.state.user['id'])}
-
-    @app.get('/api/vip/orders/{order_id}', dependencies=[Depends(authorized)])
-    async def vip_order(order_id: str, request: Request):
-        return owned_order(request, order_id)
-
-    @app.get('/api/vip/orders/{order_id}/qr', dependencies=[Depends(authorized)])
-    async def vip_order_qr(order_id: str, request: Request):
-        order = owned_order(request, order_id)
-        return Response(await asyncio.to_thread(payments.qr, order['address']),media_type='image/png')
-
-    @app.post('/api/vip/orders/{order_id}/check', dependencies=[Depends(authorized)])
-    async def check_vip_order(order_id: str, request: Request):
-        owned_order(request, order_id)
-        await asyncio.to_thread(payments.poll)
-        return owned_order(request, order_id)
-
-    @app.post('/api/vip/orders/{order_id}/cancel', dependencies=[Depends(authorized)])
-    async def cancel_vip_order(order_id: str, request: Request):
-        owned_order(request, order_id)
-        return payments.cancel(request.state.user['id'], order_id)
-
-    @app.get('/vip/checkout/{order_id}', dependencies=[Depends(authorized)])
-    async def vip_checkout(order_id: str, request: Request):
-        return RedirectResponse('/', status_code=307)
-
     @app.post('/api/account/profile', dependencies=[Depends(authorized)])
     async def save_account_profile(body: AccountProfile, request: Request):
         profile = await service.run_sync(store.save_account_profile, request.state.user['id'],
@@ -488,7 +440,15 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     @app.get('/api/admin/users',dependencies=[Depends(administrator)])
     def users():
-        return {'items':store.users()}
+        from .vip_admin import expiries
+        vip=expiries(store)
+        return {'items':[dict(user,vip_expires=vip.get(user['id'],0)) for user in store.users()]}
+
+    # R102: membership is granted by an administrator (the USDT checkout is retired).
+    @app.post('/api/admin/users/{identity}/vip',dependencies=[Depends(administrator)])
+    async def grant_vip(identity: int,body: VipGrant):
+        from .vip_admin import grant
+        return {'vip_expires':await service.run_sync(grant,store,identity,body.days)}
 
     @app.patch('/api/admin/users/{identity}',dependencies=[Depends(administrator)])
     async def user_state(identity: int,body: UserState):

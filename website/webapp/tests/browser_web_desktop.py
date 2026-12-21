@@ -49,6 +49,17 @@ def main():
             page.goto(base+'/#me')
             expect(page.locator('[data-mx=nick]')).to_be_visible()
             assert 'Telegram' not in page.inner_text('body')
+            # User management: an administrator grants a member 30 VIP days.
+            invite = app.state.store.invite(1)
+            member = app.state.store.register('vipmember', PASSWORD, invite['code'])
+            page.locator('[data-mx=users]').click()
+            page.locator(f'[data-ac=vip][data-id="{member["id"]}"]').click()
+            page.fill('form[data-form=vip] input[name=days]', '30')
+            page.locator('form[data-form=vip] button:not([type])').click()
+            expect(page.get_by_text('已开通 30 天会员')).to_be_visible()
+            expect(page.get_by_text('会员到期')).to_be_visible()
+            page.screenshot(path=str(evidence/'users-vip.png'))
+            assert app.state.store.user(member['id'])['is_vip']
         finally:
             browser.close()
     assert not errors, errors

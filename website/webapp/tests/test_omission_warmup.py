@@ -27,7 +27,7 @@ def test_warmup_is_background_read_and_shutdown_drains_it(tmp_path,monkeypatch,c
     monkeypatch.setattr('webapp.next_draw_history.history',history)
     app=create_app(tmp_path/'site',vault=MemoryVault(KEY),client_factory=SampleClient,
                    background=True,legacy_history=tmp_path/'missing.db')
-    for name in ('payments','service','combination_runtime','auto_simulation','backups','operations'):
+    for name in ('service','combination_runtime','auto_simulation','backups','operations'):
         component=getattr(app.state,name)
         monkeypatch.setattr(component,'start',AsyncMock())
         monkeypatch.setattr(component,'close',AsyncMock())
