@@ -26,6 +26,7 @@ from .vault import KeyVault
 from .simulation_remote import load_config as simulation_config
 from .payments import PaymentService, PaymentUnavailable
 from .access import premium_access, premium_request
+from .login_guard import admit_login
 from .captcha import Captchas, CaptchaLimit
 from .assets import VersionedStaticFiles
 from .miniapp import MiniAppIdentity, MiniAppSettings
@@ -387,7 +388,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         if request.cookies.get(SIGNED_OUT) == '1' and not body.interactive:
             raise HTTPException(401, '已退出登录，请主动选择 Telegram 登录或使用网站账号登录')
         key = 'miniapp:' + (request.client.host if request.client else 'unknown')
-        if not store.admit_login(key):
+        if not admit_login(store, key):
             raise HTTPException(429, '尝试次数过多，请15分钟后重试')
         current = store.session(request.cookies.get(COOKIE, ''))
         user, existing = await service.run_sync(miniapp.authenticate, body.init_data, current)
@@ -402,7 +403,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     async def miniapp_password_action(request, action, *args):
         key = 'miniapp-password:' + str(request.state.user['id'])
-        if not store.admit_login(key):
+        if not admit_login(store, key):
             raise HTTPException(429, '尝试次数过多，请15分钟后重试')
         result = await service.run_sync(action, request.state.user['id'], *args)
         store.clear_login_attempts(key)
@@ -469,7 +470,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     @app.post('/api/login')
     async def login(body: Login, request: Request, response: Response):
         ip = request.client.host if request.client else 'unknown'
-        if not store.admit_login(ip):
+        if not admit_login(store, ip):
             raise HTTPException(429, '尝试次数过多，请15分钟后重试')
         captchas.verify(request.cookies.get(CAPTCHA_COOKIE,''),body.captcha_id,body.captcha_code,'login')
         user=await service.run_sync(store.authenticate_user, body.username,body.password)
@@ -486,7 +487,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         ip = request.client.host if request.client else 'unknown'
         if request.headers.get('origin') or request.headers.get('sec-fetch-site'):
             raise HTTPException(403, '请使用网页登录')
-        if not store.admit_login('app:' + ip):
+        if not admit_login(store, 'app:' + ip):
             raise HTTPException(429, '尝试次数过多，请15分钟后重试')
         user = await service.run_sync(store.authenticate_user, body.username, body.password)
         if not user:
@@ -502,7 +503,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         if not body.invitation.strip() and not registration_open(store):
             raise HTTPException(403, '暂不开放注册，请向管理员索取邀请码')
         ip=request.client.host if request.client else 'unknown'
-        if not store.admit_login(ip):raise HTTPException(429,'尝试次数过多，请15分钟后重试')
+        if not admit_login(store, ip):raise HTTPException(429,'尝试次数过多，请15分钟后重试')
         captchas.verify(request.cookies.get(CAPTCHA_COOKIE,''),body.captcha_id,body.captcha_code,'register')
         if body.password!=body.confirm_password:raise ValueError('两次密码不一致')
         user=await service.run_sync(store.register,body.username,body.password,body.invitation,body.referrer)

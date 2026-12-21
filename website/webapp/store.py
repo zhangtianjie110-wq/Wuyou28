@@ -260,13 +260,12 @@ class WebStore(LocalAlgorithmStore, HistoryStore, AccountStore, RainStore):
             return dict(id=task_id, scheme_id=identity)
 
     def admit_login(self, ip):
-        # Persist limits across service restarts. Only the address that keeps
-        # failing is held back: a site-wide cap would let any stranger lock
-        # the owner out by spraying wrong passwords from a few addresses.
+        # Persist limits across service restarts; also cap aggregate attempts.
         with self.connect() as db:
             db.execute('DELETE FROM login_attempts WHERE stamp<?', (time.time()-900,))
             count = db.execute('SELECT count(*) FROM login_attempts WHERE ip=?', (ip,)).fetchone()[0]
-            if count >= 10:
+            total = db.execute('SELECT count(*) FROM login_attempts').fetchone()[0]
+            if count >= 10 or total >= 100:
                 return False
             db.execute('INSERT INTO login_attempts VALUES(?,?)', (ip, time.time()))
         return True

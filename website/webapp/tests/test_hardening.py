@@ -27,16 +27,17 @@ def site(tmp_path):
 
 
 def test_failed_logins_only_hold_back_the_failing_address(tmp_path):
+    from webapp.login_guard import admit_login
     store = WebStore(tmp_path/'store')
     # Many strangers, each below their own limit, used to trip a site-wide cap of 100.
     for stranger in range(30):
         for _ in range(9):
-            assert store.admit_login(f'203.0.113.{stranger}')
-    assert store.admit_login('198.51.100.7')  # the owner can still sign in
+            assert admit_login(store, f'203.0.113.{stranger}')
+    assert admit_login(store, '198.51.100.7')  # the owner can still sign in
     for _ in range(9):
-        store.admit_login('203.0.113.250')
-    store.admit_login('203.0.113.250')
-    assert not store.admit_login('203.0.113.250')  # the 11th try from one address is refused
+        admit_login(store, '203.0.113.250')
+    admit_login(store, '203.0.113.250')
+    assert not admit_login(store, '203.0.113.250')  # the 11th try from one address is refused
 
 
 class History:
