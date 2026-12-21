@@ -61,7 +61,7 @@ function pageHome(){
 /* ========== 遗漏页 ========== */
 function pageMiss(){const tail=S.missKind=='tail';const list=tail?TAILMISS:MISS;
  return `<div class="wrap"><div class="toolbar glass bar1"><div class="pills glass"><button data-miss="sum" class="${tail?'':'on'}">和值</button><button data-miss="tail" class="${tail?'on':''}">尾数</button></div><span style="flex:1"></span>${legend()}<span style="width:8px"></span></div>${ST('miss')??`
- <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px">${list.map(x=>{const t=tierP(x.p);return `<div class="key t${t}" style="height:86px;border-radius:14px" ${tail?`data-tailmiss="${x.n}"`:`data-ana="${x.n}"`}><div class="k1" style="font-size:24px">${tail?'尾'+x.n:pad(x.n)}</div><div class="k2" style="font-size:13px">${x.p}%</div><div class="k3" style="font-size:10.5px">遗漏 ${x.cur}</div></div>`}).join('')}</div>`}</div>`}
+ <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px">${list.map(x=>{const t=tierP(x.p);return `<div class="key t${t}" style="height:72px;border-radius:14px" ${tail?`data-tailmiss="${x.n}"`:`data-ana="${x.n}"`}><div class="k1" style="font-size:24px">${tail?'尾'+x.n:pad(x.n)}</div><div class="k2" style="font-size:13.5px;margin-top:3px">${x.p}%</div></div>`}).join('')}</div>`}</div>`}
 /* ========== 条件页 ========== */
 function condList(){let L;
  if(S.condKind=='fav')L=S.fav.map(k=>k[0]=='t'?TAILS[+k.slice(1)]:findCond(k.split('-').map(Number))).filter(Boolean);
@@ -171,7 +171,7 @@ const skLine=(w,h=10,r=5)=>`<i class="sk" style="display:block;width:${w};height
 const skKeys=(n,cols,h,gap,r=16)=>`<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${gap}">${R(n).map(()=>`<div class="skkey" style="height:${h}px;border-radius:${r}px">${skLine('46%',h>90?22:16,6)}${skLine('30%',8,4)}</div>`).join('')}</div>`;
 function ST(kind){const s=kind=='ana'&&S.load=='ok'&&ANA&&!ANA.count?'empty':S.load;if(s=='ok')return null;const M=MOB;
  if(s!='loading')return stBox(s,M?'56px 20px':'84px 40px');
- if(kind=='miss')return skKeys(S.missKind=='tail'?10:28,M?4:(S.missKind=='tail'?5:7),M?86:112,M?'16px 10px':'22px 18px',M?14:16);
+ if(kind=='miss')return skKeys(S.missKind=='tail'?10:28,M?4:(S.missKind=='tail'?5:7),M?72:96,M?'16px 10px':'22px 18px',M?14:16);
  if(kind=='cond')return skKeys(M?16:30,M?4:10,M?80:100,M?'16px 10px':'20px 16px',M?14:16);
  if(kind=='home'){const b=M?58:104;return `<section class="glass" style="padding:${M?'18px 18px 20px':'28px 44px 32px'};${M?'':'border-radius:32px'}"><div style="display:flex;justify-content:space-between">${skLine(M?'90px':'120px',M?14:16)}${skLine(M?'60px':'80px',M?18:24,7)}</div>
   <div style="display:flex;align-items:center;justify-content:space-between;margin:${M?'20px 2px':'28px 20px 30px'}">${R(4).map(()=>`<i class="sk" style="width:${b}px;height:${b}px;border-radius:50%"></i>`).join('<span style="width:14px"></span>')}</div>${skLine('100%',6,3)}</section>

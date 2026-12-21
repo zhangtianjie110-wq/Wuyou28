@@ -259,3 +259,15 @@ html.dark .pills button.on{color:#8fbcff}
 
 /* 正式版补充 */
 .capt{padding:0;overflow:hidden}.capt img{height:40px;width:auto;display:block}
+/* 顶栏：左边头像、右边铃铛 */
+.tools>.glass.bellb{background:rgba(255,255,255,.55)!important;box-shadow:0 1px 2px rgba(20,30,60,.06),0 8px 24px -10px rgba(20,30,60,.18),inset 0 0 0 1px rgba(255,255,255,.7)!important;-webkit-backdrop-filter:blur(30px) saturate(1.6)!important;backdrop-filter:blur(30px) saturate(1.6)!important}
+html.dark .tools>.glass.bellb{background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px -10px rgba(0,0,0,.5)!important}
+/* 首页：组合标签、翻页 */
+.th{font:600 12px NotoSC;color:var(--muted)}
+.tg{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:30px;padding:0 8px;border-radius:9px;font:700 14px NotoSC;color:#fff;box-shadow:0 2.5px 0 var(--sh)}
+.tg.da{background:linear-gradient(#f2635b,#e5362c);--sh:#b52219}
+.tg.xi{background:linear-gradient(#2f80f5,#0a5fe0);--sh:#0848b0}
+.pager{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:26px;flex-wrap:wrap}
+.pager .pg{min-width:44px;height:42px;padding:0 6px;font:700 16px Inter;color:var(--ink2)}
+.pager .pg.t1{color:#fff}.pager .pg[disabled]{opacity:.4;cursor:default}
+.pgdot{color:var(--muted);font:600 14px Inter;width:16px;text-align:center}.pgall{margin-left:6px}
