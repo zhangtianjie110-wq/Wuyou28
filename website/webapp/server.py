@@ -422,9 +422,14 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         return combinations.response(name, store.root, runtime=combination_runtime, store=store, request=request)
 
     @app.get('/healthz')
-    async def health():
+    async def health(request: Request):
         value={'ok': True, 'app': 'wuyou28-web'}
-        if external_simulation is not None:
+        # Process id, generation and source hash are for the release tooling on
+        # the server itself; requests through the public proxy only see ok.
+        local = (request.client is not None and request.client.host in ('127.0.0.1', '::1')
+                 and not any(name in request.headers for name in (
+                     'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip')))
+        if external_simulation is not None and local:
             from .independent_control import sha
             manifest=Path(__file__).parent/'source-manifest.json'
             value.update(execution='independent',pid=os.getpid(),

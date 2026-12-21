@@ -41,12 +41,12 @@ def test_api_models_enforce_lengths_without_truncating_or_changing_password():
     for model, body in ((AccountProfile, {'nickname':'字'*9}),):
         with pytest.raises(ValidationError):
             model(**body)
-    for size in (10,20):
+    for size in (10,20,64):
         value='é'*(size-1)+'!'
         assert Password(current_password='legacy',new_password=value).new_password == value
     decomposed='e\u0301'*10
     assert limits.password(decomposed) == decomposed
-    for value in ('x'*9,'x'*21,' '+'x'*10,'x'*10+' ', 'x'*10+'\n'):
+    for value in ('x'*9,'x'*65,' '+'x'*10,'x'*10+' ', 'x'*10+'\n'):
         with pytest.raises(ValueError):
             limits.password(value)
     for name in ('abcde','a23456789012'):

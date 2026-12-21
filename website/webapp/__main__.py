@@ -45,7 +45,7 @@ def main():
         print('登录信息已保存到：'+str(path))
         return
     if args.reset_password:
-        password = getpass.getpass('输入新密码（10～20个字符）：')
+        password = getpass.getpass('输入新密码（10～64个字符）：')
         if password != getpass.getpass('再次输入：'):
             parser.error('两次密码不一致')
         store.set_password(password)

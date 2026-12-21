@@ -16,18 +16,18 @@ window.TextRules=(()=>{
     const trimmed=value.normalize('NFC').trim(),length=count(password?value:trimmed);
     if(password&&value!==value.trim())throw Error('登录密码不能以空格开头或结尾');
     const min=password?10:required?1:0;
-    if(length<min||length>max)throw Error(password?'登录密码需要10～20个字符':required?label+'需要1～'+max+'个字':label+'最多'+max+'个字');
+    if(length<min||length>max)throw Error(password?'登录密码需要10～64个字符':required?label+'需要1～'+max+'个字':label+'最多'+max+'个字');
     return password?value:trimmed;
   }
   const specs={
     'account-nickname':{label:'昵称',max:8,counter:'account-nickname-count'},
     'scheme-name':{label:'方案名称',max:6},
     'strategy-name':{label:'方案名称',max:6},
-    'register-password':{label:'登录密码',max:20,password:true},
-    'register-confirm':{label:'登录密码',max:20,password:true},
-    'account-new-password':{label:'登录密码',max:20,password:true},
-    'account-confirm-password':{label:'登录密码',max:20,password:true},
-    'account-reset-password':{label:'登录密码',max:20,password:true}
+    'register-password':{label:'登录密码',max:64,password:true},
+    'register-confirm':{label:'登录密码',max:64,password:true},
+    'account-new-password':{label:'登录密码',max:64,password:true},
+    'account-confirm-password':{label:'登录密码',max:64,password:true},
+    'account-reset-password':{label:'登录密码',max:64,password:true}
   };
   function update(input){
     const spec=specs[input?.id];if(!spec)return;

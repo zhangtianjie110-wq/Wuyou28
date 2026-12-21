@@ -8,7 +8,7 @@ ALGORITHM_NAME_MAX = 6
 SCHEME_NAME_MAX = 6
 REMARK_MAX = 50
 PASSWORD_MIN = 10
-PASSWORD_MAX = 20
+PASSWORD_MAX = 64
 RUNNING_TASK_MAX = 20
 SAVED_SCHEME_MAX = 50
 
@@ -56,7 +56,7 @@ def remark(value):
 
 def password(value):
     if not isinstance(value, str) or len(value) > 256 or not PASSWORD_MIN <= text_length(value) <= PASSWORD_MAX:
-        raise ValueError('登录密码需要10～20个字符')
+        raise ValueError('登录密码需要10～64个字符')
     # Validate characters without stripping or normalizing the actual password.
     clean_text(value, '登录密码', PASSWORD_MAX)
     if value != value.strip():

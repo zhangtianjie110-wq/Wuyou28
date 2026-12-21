@@ -72,19 +72,44 @@ class Captchas:
                 raise ValueError('验证码不正确或已过期，请换一张重试')
 
     @staticmethod
-    def _image(code):
-        canvas = Image.new('RGB', (240, 104), '#ffffff')
-        draw = ImageDraw.Draw(canvas)
-        font = None
+    def _font(size):
         for candidate in ('C:/Windows/Fonts/timesbd.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'):
             if Path(candidate).is_file():
-                font = ImageFont.truetype(candidate, 52)
-                break
-        font = font or ImageFont.load_default(size=52)
-        text = code.replace(' + ', '  +  ')
-        left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
-        draw.text(((canvas.width-right+left)/2-left, (canvas.height-bottom+top)/2-top),
-                  text, font=font, fill='#161616')
+                return ImageFont.truetype(candidate, size)
+        return ImageFont.load_default(size=size)
+
+    @classmethod
+    def _image(cls, code):
+        # Each character is drawn on its own tile, tilted and shifted at
+        # random, then crossed by curves and speckles in the ink colour, so a
+        # plain OCR pass no longer reads the sum off a clean white image.
+        rand = secrets.SystemRandom()
+        canvas = Image.new('RGB', (240, 104), '#ffffff')
+        draw = ImageDraw.Draw(canvas)
+        for _ in range(260):
+            x, y = rand.randrange(canvas.width), rand.randrange(canvas.height)
+            shade = rand.randrange(120, 220)
+            draw.point((x, y), fill=(shade, shade, shade))
+        chars = [c for c in code.replace(' ', '')]
+        font = cls._font(52)
+        tiles = []
+        for char in chars:
+            left, top, right, bottom = draw.textbbox((0, 0), char, font=font)
+            tile = Image.new('L', (right - left + 16, bottom - top + 16), 0)
+            ImageDraw.Draw(tile).text((8 - left, 8 - top), char, font=font, fill=255)
+            tiles.append(tile.rotate(rand.uniform(-28, 28), resample=Image.BICUBIC, expand=True))
+        gap = 14
+        width = sum(t.width for t in tiles) + gap * (len(tiles) - 1)
+        x = max(4, (canvas.width - width) // 2 + rand.randint(-12, 12))
+        for tile in tiles:
+            y = (canvas.height - tile.height) // 2 + rand.randint(-12, 12)
+            canvas.paste((22, 22, 22), (x, y), tile)
+            x += tile.width + gap
+        for _ in range(3):
+            points = [(rand.randint(-10, 20), rand.randint(10, 94))]
+            for step in range(1, 5):
+                points.append((step * 62 + rand.randint(-15, 15), rand.randint(10, 94)))
+            draw.line(points, fill=(40, 40, 40), width=rand.choice((2, 3)), joint='curve')
         output = io.BytesIO()
         canvas.save(output, format='PNG')
         return output.getvalue()
