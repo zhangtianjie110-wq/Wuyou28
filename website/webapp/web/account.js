@@ -20,7 +20,7 @@ const W28Account = (() => {
 #acct .sm.red{color:#e5362c;border-color:rgba(229,54,44,.4)}
 #acct .msg{margin-top:10px;font-size:13px;min-height:18px}
 #acct .msg.err{color:#e5362c}#acct .msg.ok{color:#18a058}
-#acct .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}
+#acct .row{display:flex;align-items:center;gap:10px;height:auto;padding:10px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}
 #acct .row .grow{flex:1;min-width:0}
 #acct .row .cap{font-size:12px;color:var(--muted,#888)}
 #acct .code{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--line,rgba(0,0,0,.06));padding:10px 12px;border-radius:10px;margin-top:10px}
