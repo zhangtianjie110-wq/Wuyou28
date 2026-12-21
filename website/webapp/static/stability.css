@@ -1,0 +1,7 @@
+/* Reserve the desktop scrollbar even on short pages and while a modal locks scrolling. */
+@media(min-width:768px){
+html{overflow-y:scroll;scrollbar-gutter:stable}
+body{min-width:0}}
+#page[aria-busy="true"]{cursor:progress}
+#page>.loading{min-height:calc(100dvh - 220px)}
+.clock{font-variant-numeric:tabular-nums}

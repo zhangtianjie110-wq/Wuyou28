@@ -1,0 +1,32 @@
+@import url('/static/selects.css?v=20261122-touch-controls-r1');
+html.embedded .work{ margin-left: 0 !important; }
+html.embedded main{ padding: 0 !important; }
+html.embedded body{ overflow-x: hidden; }
+
+@media(max-width:640px){
+html.embedded dialog{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+html.embedded input:not([type=checkbox]):not([type=radio]),html.embedded select{font-size:16px}
+html.embedded .pager button,html.embedded #close{min-width:44px;min-height:44px}
+html.embedded .table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+}
+
+.simulation-tabs{display:flex;justify-content:center;align-items:center;gap:28px;padding:0 4px;margin:0 0 16px;border-bottom:1px solid #e1e6ed;font:13px system-ui}.simulation-tabs a{padding:14px 0;color:#718197;text-decoration:none}.simulation-tabs a:hover{color:#3378ce}.simulation-tabs a[aria-current=page]{color:#3378ce;box-shadow:inset 0 -2px #3378ce}.simulation-tabs a:focus-visible{outline:2px solid #3378ce;outline-offset:3px}
+.combination-star{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--blue,#2463eb);font-size:23px;cursor:pointer}
+.combination-star[aria-pressed=true]{color:var(--blue,#2463eb)}
+html.mobile-shared .simulation-tabs{display:none}
+html.mobile-shared body{background:transparent}
+html.mobile-shared :is(#records-dialog,#steps-dialog) .table-footer{position:static}
+@media(max-width:767px){.combination-star{min-width:44px;min-height:44px}html.mobile-shared .simple-plans-row{flex-wrap:wrap;gap:8px}html.mobile-shared .simple-plans-row #plan-region{width:100%;max-width:100%;flex:1 1 100%}html.mobile-shared .plan-tabs{max-width:100%;overflow-x:auto}html.mobile-shared .plan-tab{flex-shrink:0}html.mobile-shared .simple-plans-row .actions{flex-wrap:wrap}}
+@media(prefers-color-scheme:dark){
+html.mobile-shared{color-scheme:dark;--ink:#eff1f6;--muted:#b0b5c2;--blue:#82aaff;--line:#3b3f4b;--soft:#282a31;--paper:#1c1d22;--green:#77d5a3}
+html.mobile-shared body{color:var(--ink);background:#101114}
+html.mobile-shared :is(.panel,.simple-surface,.settings-panel,.chart-panel,.summary,.metrics,dialog,.dialog-body,.dialog-head,.rule-item,.common-rules,select,input,button,th,td,.table-footer,.simple-plans-row,.plan-tabs){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html.mobile-shared :is(.subtext,.notes,.summary-secondary,.summary span,.rules-intro,.rule-item p,.table-footer,.metric-label,.stats-title){color:var(--muted)}
+html.mobile-shared :is(.plan-tab[aria-selected=true],.primary,.bet-link,.number-link,.link,.combination-star,.outcome-links button){color:var(--blue);background:var(--soft)}
+html.mobile-shared .primary{color:#fff;background:#2463eb}
+html.mobile-shared :is(.header-sort-button,.header-sort-button>span){background:transparent;color:var(--muted)}
+}
+
+/* The host owns scrolling; a transient inner scrollbar must not resize charts. */
+html.embedded{overflow:hidden}
+html.embedded body{display:flow-root;overflow:visible}

@@ -1,0 +1,4 @@
+/* Keep profile and security forms within the shared visible modal area. */
+body #account-dialog.account-dialog:is([data-view="profile"],[data-view="security"]):modal{height:fit-content;overflow:hidden}
+body #account-dialog.account-dialog .account-dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+body #account-dialog.account-dialog[data-view="security"] .account-dialog-footer{display:none}

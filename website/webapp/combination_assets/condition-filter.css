@@ -1,0 +1,161 @@
+#condition-filter-view{margin-bottom:16px;color:#334155;font:14px/1.5 'Microsoft YaHei','Segoe UI',sans-serif}
+#condition-filter-view *{box-sizing:border-box}
+#condition-filter-view .filter-card,#condition-filter-view .filter-results-card{background:#fff;border:1px solid #dfe5ef;border-radius:10px}
+#condition-filter-view .filter-card{margin-bottom:16px}
+#condition-filter-view .filter-results-card{overflow:hidden}
+#condition-filter-view form{display:grid;grid-template-columns:minmax(240px,1.9fr) minmax(145px,1.1fr) minmax(125px,1fr) repeat(2,minmax(145px,1.1fr)) 70px;align-items:center;gap:10px;margin:0;padding:16px;min-width:0}
+#condition-filter-view .filter-field{display:flex;align-items:center;gap:0;min-width:0;height:40px;border:1px solid #b9c4d1;border-radius:4px;background:#fff;overflow:hidden}
+#condition-filter-view .filter-label{flex:none;display:flex;align-items:center;align-self:stretch;padding:0 12px;color:#63758b;font-size:13px;position:relative;white-space:nowrap}
+#condition-filter-view .filter-label:after{content:'';position:absolute;right:0;top:11px;bottom:11px;width:1px;background:#dbe3ec}
+#condition-filter-view .filter-control{display:flex;align-items:center;flex:1;min-width:0;height:38px}
+#condition-filter-view input{flex:1;min-width:0;width:0;padding:8px 10px;border:0;outline:none;box-shadow:none;background:transparent;font:14px 'Microsoft YaHei';color:#31455e;font-variant-numeric:tabular-nums;appearance:textfield}
+#condition-filter-view input::-webkit-inner-spin-button{appearance:none}
+#condition-filter-view .filter-range{display:flex;align-items:center;flex:1;min-width:0;gap:0}
+#condition-filter-view .filter-range .filter-control{width:0}
+#condition-filter-view .filter-range input{text-align:center;padding-left:5px;padding-right:5px}
+#condition-filter-view .filter-dash{font-size:12px;color:#95a6ba;padding:0 1px}
+#condition-filter-view .filter-prefix{font-size:12px;color:#7c8da2;padding-left:12px}
+#condition-filter-view .filter-suffix{font-size:12px;color:#7c8da2;padding-right:12px}
+#condition-filter-view .filter-field:focus-within{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb16}
+#condition-filter-view .filter-search{height:40px;min-height:40px;background:#2563eb;border:1px solid #2563eb;border-radius:4px;color:#fff;font:600 14px 'Microsoft YaHei';cursor:pointer}
+#condition-filter-view .filter-search:hover{background:#1d4ed8}
+#condition-filter-view .filter-total{font-size:12px;color:#7b8c9f}
+#condition-filter-view .filter-table-wrap{overflow-x:auto}
+#condition-filter-view table{width:100%;min-width:740px;table-layout:fixed;border-collapse:collapse;font:13px/1.5 'Microsoft YaHei','Segoe UI',sans-serif}
+#condition-filter-view th{height:45px;background:#f7f9fc;color:#6a7f96;font-weight:400;font-size:13px;white-space:nowrap}
+#condition-filter-view td{height:65px;border:0;border-bottom:1px solid #e4ebf3;color:#3d4f65;font-size:13px;text-align:center;white-space:nowrap;padding:5px}
+#condition-filter-view th:first-child,#condition-filter-view td:first-child{width:15%;text-align:left;padding-left:26px}
+#condition-filter-view th:nth-child(2){width:20%}
+#condition-filter-view a{color:#2563eb;text-decoration:none;font-weight:500}
+#condition-filter-view a:hover{text-decoration:underline}
+#condition-filter-view tbody tr:hover{background:#f2f7ff}
+#condition-filter-view .filter-footer{height:58px;padding:0 26px;display:flex;align-items:center;justify-content:space-between}
+#condition-filter-view .filter-pagination{display:flex;gap:8px;align-items:center}
+#condition-filter-view .filter-pagination span{display:grid;place-items:center;width:27px;height:27px;border:1px solid #c4d0de;border-radius:4px;color:#7590ab;font-size:12px}
+#condition-filter-view .filter-pagination .on{background:#2563eb;border-color:#2563eb;color:#fff}
+#condition-filter-view .filter-empty{height:140px;color:#7b8c9f}
+#condition-filter-view .conditions-table td.filter-state-cell{height:140px;padding:16px!important;text-align:center!important;white-space:normal!important}
+#condition-filter-view .filter-state{display:flex;min-height:106px;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#condition-filter-view .filter-state strong{color:#344b68;font-size:14px;line-height:20px;font-weight:600}
+#condition-filter-view .filter-state-hint{color:#8393ab;font-size:12px;line-height:18px}
+#condition-filter-view .filter-state-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eff5ff}
+#condition-filter-view .filter-state-icon>span{width:20px;height:20px;border:2px solid #dce8fa;border-top-color:#2563eb;border-right-color:#2563eb;border-bottom-color:#2563eb;border-radius:50%;animation:filter-state-spin 1s linear infinite}
+@keyframes filter-state-spin{from{transform:rotate(25deg)}to{transform:rotate(385deg)}}
+@media(prefers-reduced-motion:reduce){#condition-filter-view .filter-state-icon>span{animation:none;transform:rotate(25deg)}}
+#condition-filter-view .filter-card[hidden]{display:none}
+@media(max-width:767px){#condition-filter-view form{padding:16px;gap:12px}#condition-filter-view .filter-label{padding-left:8px;padding-right:8px;font-size:12px}#condition-filter-view input{padding-left:6px;padding-right:6px}#condition-filter-view .filter-prefix{padding-left:7px}#condition-filter-view .filter-suffix{padding-right:7px}#condition-filter-view .filter-footer{padding-left:16px;padding-right:16px}}
+
+#condition-filter-view .number-editor{position:relative;display:flex;flex:1;min-width:0;height:38px;align-items:center}
+#condition-filter-view .number-editor input{width:100%;padding-right:22px}
+#condition-filter-view .filter-pagination button{display:grid;place-items:center;width:27px;height:27px;min-width:0;min-height:0;padding:0;border:1px solid #c4d0de;background:#fff;border-radius:4px;color:#527393;cursor:pointer}
+#condition-filter-view .filter-pagination button:disabled{opacity:.4;cursor:default}
+#condition-filter-view .filter-pagination .on{width:auto;min-width:45px;padding:0 7px}
+#condition-filter-view .filter-pagination .on:empty{visibility:hidden}
+
+/* Match the analysis toolbar: external labels, compact controls and one row. */
+#condition-filter-view .filter-card{min-height:62px;padding:10px 20px}
+#condition-filter-view form{min-height:40px;padding:0;gap:10px;grid-template-columns:minmax(132px,1.1fr) minmax(220px,1.8fr) minmax(126px,1fr) minmax(100px,.8fr) repeat(2,minmax(126px,1fr)) 60px}
+#condition-filter-view .filter-field{border:0;border-radius:0;overflow:visible;height:40px;gap:8px;background:transparent}
+#condition-filter-view .filter-label{padding:0;font-size:12px;color:#5f6e80;align-self:center}
+#condition-filter-view .filter-label:after{display:none}
+#condition-filter-view .filter-control{height:34px;border:1px solid var(--control-edge,#9badbd);border-radius:var(--control-radius,6px);background:#fff;overflow:hidden}
+#condition-filter-view .filter-field:focus-within{box-shadow:none}
+#condition-filter-view .filter-control:focus-within{border-color:#2563eb}
+#condition-filter-view .filter-range{gap:5px}
+#condition-filter-view .number-editor{height:32px}
+#condition-filter-view .number-editor input{height:32px;padding:5px 6px;width:100%;font-size:13px;appearance:textfield}
+#condition-filter-view .number-editor input::-webkit-inner-spin-button{appearance:none;margin:0}
+#condition-filter-view .number-editor[data-open] input{appearance:auto}
+#condition-filter-view .number-editor[data-open] input::-webkit-inner-spin-button{appearance:auto;opacity:1;pointer-events:auto}
+#condition-filter-view .filter-prefix{padding-left:6px}
+#condition-filter-view .filter-suffix{padding-right:6px}
+#condition-filter-view .filter-search{height:34px;min-height:34px;font-size:13px;border-radius:5px}
+#condition-filter-view .filter-field select,#condition-filter-view .desktop-select{flex:1;min-width:0;width:0;height:34px}
+#condition-filter-view .filter-field select{border:1px solid #9badbd;border-radius:5px;background:#fff;color:#31455e;font:13px 'Microsoft YaHei';padding:0 8px}
+#condition-filter-view .desktop-select-button{height:34px;min-height:34px;--control-fill:#fff;--control-hover:#fff;background:#fff}
+#condition-filter-view .sort-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 4px;border:0;background:none;color:inherit;font:12px 'Microsoft YaHei',sans-serif;cursor:pointer}
+#condition-filter-view .sort-button svg{width:8px;height:14px;fill:#b3bfd0;flex:none}
+#condition-filter-view .sort-button[data-active=true]{color:#2563eb}
+#condition-filter-view .sort-button svg .selected{fill:#2563eb}
+@media(min-width:768px) and (max-width:1100px){
+  #condition-filter-view form{grid-template-columns:repeat(10,minmax(0,1fr));gap:10px 16px}
+  #condition-filter-view .filter-field{grid-column:span 2}
+  #condition-filter-view .filter-field:first-child{grid-column:span 4}
+  #condition-filter-view .filter-field:has(.filter-range){grid-column:span 6}
+  #condition-filter-view .filter-search{grid-column:span 2}
+}
+@media(max-width:767px){#condition-filter-view .filter-card{padding:10px 12px}#condition-filter-view form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#condition-filter-view .filter-field:has(.filter-range){grid-column:1/-1}#condition-filter-view .filter-label{font-size:11px}#condition-filter-view .filter-search{grid-column:2}}
+.filter-short-label{display:none}
+
+/* Selected compact phone layout: period/range, four thresholds, search. */
+@media(max-width:767px){
+  html.embedded #condition-filter-view .filter-card{min-height:0;padding:9px 10px;margin-bottom:0;border-radius:0;border:0;border-bottom:1px solid #dce5ef}
+  #condition-filter-view form{min-height:0;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px}
+  #condition-filter-view .filter-field{display:flex;flex-direction:column;align-items:stretch;gap:3px;height:auto;grid-column:span 3}
+  #condition-filter-view .filter-field:first-child{grid-column:span 4}
+  #condition-filter-view .filter-field:has(.filter-range){grid-column:span 8}
+  #condition-filter-view .filter-label{justify-content:center;align-self:stretch;font-size:10px;line-height:14px;height:14px;color:#718096}
+  #condition-filter-view .filter-full-label{display:none}
+  #condition-filter-view .filter-short-label{display:inline}
+  #condition-filter-view .filter-control{position:relative;flex:none;width:100%;height:32px;border-color:#c3cfde;border-radius:4px}
+  #condition-filter-view .filter-range{flex:none;gap:3px;width:100%}
+  #condition-filter-view .filter-range .filter-control{flex:1;width:0}
+  #condition-filter-view .number-editor{height:30px}
+  html.embedded #condition-filter-view .number-editor input{height:30px;padding:5px 12px;font-size:16px;line-height:20px;text-align:center}
+  html.embedded #condition-filter-view .filter-range input{padding-left:0;padding-right:0}
+  #condition-filter-view .filter-prefix,#condition-filter-view .filter-suffix{position:absolute;z-index:1;font-size:10px;padding:0;pointer-events:none}
+  #condition-filter-view .filter-prefix{left:5px}
+  #condition-filter-view .filter-suffix{right:5px}
+  #condition-filter-view .filter-dash{padding:0;font-size:11px}
+  html.embedded #condition-filter-view .filter-search{grid-column:1/-1;min-height:28px!important;height:28px;padding:0!important;font-size:12px;border-radius:4px;font-weight:400}
+  #condition-filter-view .filter-field select,#condition-filter-view .filter-field .desktop-select{flex:none;width:100%;height:32px;min-height:32px}
+  html.embedded #condition-filter-view .filter-field .desktop-select-button{position:relative;justify-content:center;width:100%;height:32px;min-height:32px;padding:5px 18px 5px 5px;border:1px solid #c3cfde;border-radius:4px;background:#fff;font:12px/20px 'Microsoft YaHei',sans-serif;text-align:center}
+  #condition-filter-view .filter-field .desktop-select-button>span{width:100%;text-align:center}
+  #condition-filter-view .filter-field .desktop-select-button>svg{position:absolute;right:5px;width:10px;height:10px}
+  #condition-filter-view .filter-results-card{border:0;border-radius:0}
+  #condition-filter-view .filter-table-wrap{max-width:100%;overflow:visible}
+  html.embedded #condition-filter-view table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed}
+  html.embedded[data-desktop-mobile] #condition-filter-view table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed}
+  html.embedded #condition-filter-view :is(th,td){width:auto;white-space:nowrap!important;overflow-wrap:normal;text-align:center;padding:0 2px;font-variant-numeric:tabular-nums}
+  html.embedded #condition-filter-view th{height:27px;background:#f0f4f9;border-top:1px solid #e2e9f2;border-bottom:1px solid #e2e9f2;font-size:10px}
+  html.embedded #condition-filter-view td{height:41px;font-size:11px;border-bottom-color:#edf1f5}
+  #condition-filter-view .filter-content-column,#condition-filter-view .condition-content{display:table-cell}
+  html.embedded #condition-filter-view :is(th,td):first-child{width:16%;text-align:center;padding:0 2px;font-size:10px}
+  #condition-filter-view .sort-button{min-height:44px;height:44px;width:100%;gap:2px;padding:0;font-size:10px}
+  #condition-filter-view .sort-button svg{display:block;width:7px;height:12px}
+  #condition-filter-view tbody td:nth-child(6){color:#2563eb}
+  #condition-filter-view .filter-footer{height:56px;justify-content:center;padding:8px 10px}
+  #condition-filter-view .filter-total{display:none}
+  #condition-filter-view .filter-pagination{gap:24px}
+  #condition-filter-view .filter-pagination button{width:34px;height:32px}
+  #condition-filter-view .filter-pagination .on{border:0;background:none;color:#8190a4}
+  #condition-filter-view .filter-empty{height:140px;white-space:normal!important}
+}
+@media(max-width:350px){
+  html.embedded #condition-filter-view td{font-size:10px}
+  html.embedded #condition-filter-view .number-editor input{padding-left:9px;padding-right:9px}
+  html.embedded #condition-filter-view .filter-range input{padding-left:0;padding-right:0}
+}
+
+/* Favorites stay in the table on every screen, including while saving. */
+#condition-filter-view button.combination-star{min-width:0;width:100%;min-height:41px;padding:0;border:0;background:transparent!important;color:#2563eb;font-size:22px;box-shadow:none}
+#condition-filter-view button.combination-star:disabled{opacity:1!important;cursor:wait}
+@media(max-width:767px){
+  html.embedded #condition-filter-view :is(th,td):first-child{width:16%}
+  html.embedded #condition-filter-view .conditions-table .number{white-space:nowrap;overflow-wrap:normal;padding:6px 0;font-size:10px}
+  html.embedded #condition-filter-view :is(th,td):nth-child(2){width:17%}
+  html.embedded #condition-filter-view :is(th,td):nth-child(3){width:13%}
+  html.embedded #condition-filter-view :is(th,td):nth-child(4),
+  html.embedded #condition-filter-view :is(th,td):nth-child(5),
+  html.embedded #condition-filter-view :is(th,td):nth-child(6){width:13%}
+  html.embedded #condition-filter-view :is(th,td):last-child{width:32px}
+  html.embedded #condition-filter-view .filter-control,
+  html.embedded #condition-filter-view .filter-field select,
+  html.embedded #condition-filter-view .filter-field .desktop-select,
+  html.embedded #condition-filter-view .filter-field .desktop-select-button,
+  html.embedded #condition-filter-view .filter-search{height:44px;min-height:44px}
+  html.embedded #condition-filter-view .filter-search{height:44px!important;min-height:44px!important}
+  html.embedded #condition-filter-view .number-editor{height:42px}
+  html.embedded #condition-filter-view .number-editor input{height:42px}
+  html.embedded #condition-filter-view .filter-pagination button{height:44px;min-height:44px}
+}

@@ -1,0 +1,11 @@
+{
+  "first": 1,
+  "last": 3506406,
+  "total": 3506406,
+  "historyHash": "31530531e29c5f10ea311b5473f33f35863ea01b5c4fba1e34f5c88daa8b6fdc",
+  "sha256": "a2f90579d7a51092c95cd076b11f03ebd4df8ccebdd6171122bf3fab7b0c5462",
+  "timezone": "Asia/Shanghai",
+  "source": "original draw_time plus verified public history snapshot",
+  "databaseLast": 3505340,
+  "recoverySha256": "d1d2ae3d58c371343b55c1a009b36de6068c39a6c3ed2d4d10362667489dc7d5"
+}

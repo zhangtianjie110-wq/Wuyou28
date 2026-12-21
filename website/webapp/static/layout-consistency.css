@@ -1,0 +1,33 @@
+:root{
+ --ui-content-gap:18px;
+ --ui-page-title-size:22px;
+ --ui-control-height:32px;
+ --ui-table-header-height:42px;
+ --ui-table-row-height:45px;
+ --ui-panel-radius:5px;
+}
+#app #main{padding:var(--ui-content-gap)}
+.site-topbar,.site-footer{padding-inline:var(--ui-content-gap)}
+#app #main :is(.page-heading,.tr-heading){margin-bottom:14px}
+#app #main :is(.page-heading,.tr-heading) h1,#app #main .vp-hero h1{
+ margin:0;font-size:var(--ui-page-title-size);line-height:34px;font-weight:600;
+ letter-spacing:0;
+}
+#app #main :is(.vp-section,.vp-benefits,.vp-checkout){
+ border-radius:var(--ui-panel-radius);
+}
+#app #main :is(.pager button){
+ min-height:var(--ui-control-height);height:var(--ui-control-height);
+ padding:5px 12px;border-radius:var(--ui-panel-radius);font-size:13px;line-height:20px;
+}
+body dialog[open]:modal{border-radius:var(--ui-panel-radius)}
+body dialog[open] :is(.account-dialog-head,.vp-order-head) h2{
+ font-size:16px;line-height:26px;font-weight:600;
+}
+html[data-keyboard-navigation] body :is(#app,#login-screen,dialog) :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):focus-visible{
+ border-color:#8da9cf;outline:2px solid #8da9cf;outline-offset:2px;box-shadow:none;
+}
+@media(max-width:767px){
+:root{--ui-content-gap:12px;--ui-control-height:44px;--ui-page-title-size:20px}
+#app #main select:not([multiple]){height:var(--ui-control-height);min-height:var(--ui-control-height);font-size:16px}
+}

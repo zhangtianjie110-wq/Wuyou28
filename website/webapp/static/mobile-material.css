@@ -1,0 +1,10 @@
+/* Loaded at the original mobile override position by mobile-init.js. */
+@import url('/static/beach-materials.css?v=ce2a5cb37d5e0321dff0');
+/* Keep phone document cards in one paint layer. Cross-frame backdrop blur
+   can expose an uninitialised WebView texture during first layout/resume. */
+@media(max-width:767px){
+ html.embedded body.beach-glass :is(.filters,.surface,.settings-panel,.chart-panel,.records-panel,.metrics,.empty){
+  background:var(--beach-paper)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+}

@@ -1,0 +1,45 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const assets=path.join(__dirname,'../combination_assets'),ctx={};vm.createContext(ctx);
+for(const name of ['roll-rules.js','combination-ids.js','condition-analysis-core.js'])vm.runInContext(fs.readFileSync(path.join(assets,name),'utf8'),ctx);
+const A=ctx.ConditionAnalysis,R=ctx.RollRules,plain=x=>JSON.parse(JSON.stringify(x));
+assert.deepEqual(plain(A.referencePayout({types:['triple'],seq:['902']})),{minimum:928,maximum:928});
+assert.deepEqual(plain(A.referencePayout({types:['p0','shape','p1'],seq:['0','大单','0']})),{minimum:429.14,maximum:429.14});
+assert.deepEqual(plain(A.referencePayout({types:['size'],seq:['大']})),{minimum:1.97,maximum:1.99});
+assert.deepEqual(plain(A.referencePayout({types:['army'],seq:['1']})),{minimum:3.3,maximum:15});
+const row=(n,balls)=>[n,'2026-11-14T'+String(1+Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+':00',balls.join('+'),balls.reduce((a,b)=>a+b,0)];
+const c={types:['p0','p0'],seq:['0','0'],theory:.01};
+const sample=[1,0,0,0,0,0].map((digit,i)=>row(i+1,[digit,1,2]));
+const d=A.analyze({rows:sample,condition:c,count:6});
+assert.deepEqual(plain(d.hits.map(h=>h.end[0])),[3,5]);
+assert.deepEqual(plain(d.hits.map(h=>h.gap)),[null,2]);
+assert.equal(d.current,1);assert.equal(d.average,2);assert.equal(d.rate,2/6);assert.equal(d.multiplier,100);assert.equal(d.pending,true);
+assert.deepEqual(plain(d.follow.map(f=>f.total)),[2,1,1]);assert.equal(d.candles.at(-1).end[0],5);
+const short=A.analyze({rows:sample,condition:c,count:2});
+assert.equal(short.hits.length,1);assert.equal(short.average,null);assert.equal(short.lastGap,null);assert.equal(short.median,null);
+const none=A.analyze({rows:sample.slice(0,2),condition:c,count:2});
+assert.equal(none.hits.length,0);assert.equal(none.current,2);assert.equal(none.lowerBound,true);
+assert.throws(()=>A.analyze({rows:[sample[0],sample[2]],condition:c,count:6}),/缺期/);
+const corrected=plain(sample);corrected[2][1]=corrected[0][1];
+assert.deepEqual(plain(A.analyze({rows:corrected,condition:c,count:6}).gaps),plain(d.gaps));
+assert.throws(()=>A.analyze({rows:[],condition:c,count:6}),/没有/);
+assert.throws(()=>A.analyze({rows:sample,condition:c,count:0}),/范围/);
+assert.throws(()=>A.analyze({rows:sample,condition:{types:['relationSize'],seq:['同大小']},count:6}),/参照/);
+assert.equal(A.quantile([1,2,3,4],.5),2.5);assert.equal(A.quantile([10],.95),10);
+const many=Array.from({length:43},(_,index)=>({index:index+1}));
+assert.deepEqual(plain(A.page(many,1).items.map(r=>r.index)),Array.from({length:20},(_,i)=>43-i));
+assert.equal(A.page(many,2).items.length,20);assert.equal(A.page(many,3).items.length,3);assert.equal(A.page([],1).items.length,0);
+let seed=4512;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+const rows=Array.from({length:400},(_,i)=>row(i+1,i%31===0?[0,0,0]:i%29===0?[9,9,9]:[random()%10,random()%10,random()%10]));
+const configs=JSON.parse(fs.readFileSync(path.join(__dirname,'../combination_model.json'),'utf8')).routes.map(r=>r.config);
+configs.push({types:['size','parity'],seq:['大','单']},{types:['relationSize','relationParity'],seq:['同大小','反单双']},{types:['army','p0'],seq:['1','0']});
+for(const condition of configs){
+  const previous=row(0,[1,2,3]),expected=R.replay({rows,previous,types:condition.types,seq:condition.seq,details:true});
+  const actual=A.analyze({rows,previous,condition,count:400}),hits=expected.rounds.filter(r=>r.success);
+  assert.deepEqual(plain(actual.hits.map(h=>h.end[0])),plain(hits.map(h=>rows[h.end][0])));
+  assert.equal(actual.current,hits.length?rows.length-hits.at(-1).end-1:rows.length);
+  const net=expected.rounds.reduce((s,r)=>s+r.net/100,0);
+  assert.ok(Math.abs(actual.candles.at(-1).close-net)<1e-6);
+  for(const bar of actual.candles){assert.ok(bar.high>=Math.max(bar.open,bar.close));assert.ok(bar.low<=Math.min(bar.open,bar.close));}
+  if(condition.key)assert.notEqual(ctx.CombinationIds.get(condition.key),'未编号');
+}
+console.log('PASS: period boundaries, non-overlap, incomplete tails, refunds, native replay '+configs.length+' conditions, candle ledger, pagination');

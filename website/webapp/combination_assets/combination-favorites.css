@@ -1,0 +1,6 @@
+button.combination-star{display:inline-flex;align-items:center;justify-content:center;width:36px;min-height:36px;padding:0;border:0;background:transparent;box-shadow:none;font-size:22px;line-height:1;color:#7b8da5;touch-action:manipulation}
+button.combination-star[aria-pressed=true],button.combination-star:hover{color:var(--blue);background:transparent}
+button.combination-star:focus:not(:focus-visible){outline:none;box-shadow:none}
+button.combination-star:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+button.combination-star:disabled{cursor:wait;opacity:.5}
+@media(max-width:767px){button.combination-star{width:44px;min-height:44px}}

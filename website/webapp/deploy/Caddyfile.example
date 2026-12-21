@@ -1,0 +1,6 @@
+# Replace this hostname with your own domain; point its DNS at the existing VPS.
+your-domain.example {
+    encode gzip
+    reverse_proxy 127.0.0.1:8787
+    header -Server
+}

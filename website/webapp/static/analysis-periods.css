@@ -1,0 +1,31 @@
+
+.trends-page{container-type:inline-size}
+#app #main .period-toolbar{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:10px;min-height:54px;margin:0 0 10px;
+  padding:9px 12px;border:1px solid #dfe4eb;border-radius:5px;
+  background:#fff;color:#41556f;font-size:13px;box-sizing:border-box;
+}
+#app #main .period-toolbar>span{grid-column:1;font-size:13px;font-weight:400;white-space:nowrap}
+#app #main .period-options{grid-column:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;min-width:0}
+#app #main .period-options button{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-height:34px;padding:6px 15px;margin:0;border:1px solid #dce2eb;
+  border-radius:4px;background:#fff;color:#38547d;font:inherit;font-size:13px;
+  line-height:20px;white-space:nowrap;cursor:pointer;box-shadow:none;
+  transition:background-color .15s,border-color .15s,color .15s;
+}
+#app #main .period-options button:hover{background:#f0f5ff;border-color:#8caeff}
+#app #main .period-options button[aria-pressed="true"]{background:#245ff0;border-color:#245ff0;color:#fff}
+#app #main .period-options button[aria-pressed="true"]:hover{background:#194edb;border-color:#194edb}
+#app #main .period-options button:focus-visible{outline:2px solid #245ff0;outline-offset:3px}
+@container(max-width:850px){
+#app #main .period-toolbar{grid-template-columns:minmax(0,1fr);gap:8px}
+#app #main .period-options{grid-column:1;width:100%}
+}
+@media(max-width:767px){
+#app #main .period-options{gap:8px}
+#app #main .period-options button{min-height:44px;padding:8px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+#app #main .period-options button{transition:none}}

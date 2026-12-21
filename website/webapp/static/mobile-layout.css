@@ -1,0 +1,267 @@
+/* Layout adaptation only. Materials and colors come from beach-glass.css. */
+@media(max-width:767px){
+html[data-desktop-mobile]{scroll-padding-top:0}
+/* Keep phone scrolling native, without a width-changing scrollbar gutter. */
+html[data-desktop-mobile],html[data-desktop-mobile] *:not(.desktop-select-menu){scrollbar-width:none!important;scrollbar-gutter:auto!important}
+html[data-desktop-mobile]::-webkit-scrollbar,html[data-desktop-mobile] *:not(.desktop-select-menu)::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html[data-desktop-mobile] body{margin:0;min-width:0}
+html[data-desktop-mobile] #app[data-navigation=horizontal]{width:100%;min-width:0}
+html[data-desktop-mobile] #app[data-navigation=horizontal] .workspace{width:100%;min-width:0;min-height:100dvh}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] .site-fixed-header{position:static!important;padding-top:0!important;min-width:0}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] .site-topbar{position:relative!important;inset:auto!important;display:flex!important;height:58px!important;min-height:58px!important;padding:7px 12px!important;gap:8px!important}
+html[data-desktop-mobile] #app .mobile-header-brand{display:none!important}
+html[data-desktop-mobile] #app .chrome-tools{margin-left:auto}
+html[data-desktop-mobile] #app .chrome-user-name,html[data-desktop-mobile] #app .vip-mark{display:none!important}
+html[data-desktop-mobile] #app[data-navigation=horizontal] .site-topbar #draw-header{grid-column:1/-1;grid-row:2;padding:0!important;margin:0 -10px!important;width:calc(100% + 20px);max-width:none}
+html[data-desktop-mobile] #app #draw-header .draw-header-inner{border-radius:0 0 15px 15px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px;gap:12px;min-height:116px}
+html[data-desktop-mobile] #app #draw-header .dh-issue{font-size:16px;grid-column:1;grid-row:1;text-align:left}
+html[data-desktop-mobile] #app #draw-header .dh-countdown{font-size:20px;grid-column:2;grid-row:1;text-align:right}
+html[data-desktop-mobile] #app #draw-header #dh-content{grid-column:1/-1;grid-row:2;min-height:38px;border:0}
+html[data-desktop-mobile] #app #draw-header .dh-equation{gap:8px}
+html[data-desktop-mobile] #app #draw-header .dh-equation :is(span,b){width:34px;height:34px;font-size:22px}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #main{width:100%!important;max-width:none!important;margin:0!important;padding:0 0 24px!important;min-width:0!important}
+html[data-desktop-mobile] #app #page,html[data-desktop-mobile] #app #combination-page-host{width:100%;min-width:0;max-width:100%}
+html[data-desktop-mobile] #app #main .trends-page{border-radius:10px;overflow:hidden}
+html[data-desktop-mobile] #app #main .tr-heading{padding:12px;font-size:15px}
+html[data-desktop-mobile] #app #main .tr-scroll{overflow-x:auto;max-width:100%;min-width:0}
+html[data-desktop-mobile] #app #main .tr-table{min-width:360px}
+html[data-desktop-mobile] #app #main .tr-table :is(th,td){height:40px;padding:4px 2px;font-size:11px}
+html[data-desktop-mobile] #app #main .tr-table .tr-time{font-size:10px}
+html[data-desktop-mobile] #app #main .tr-table .tr-issue{font-size:11px}
+html[data-desktop-mobile] #app #main .tr-table .tr-equation{font-size:10px}
+html[data-desktop-mobile] #app .cb-page-navigation{position:static!important;height:auto!important;min-height:60px!important;padding:10px 12px!important;flex-wrap:wrap;gap:8px}
+html[data-desktop-mobile] #app :is(.cb-form){padding:14px 12px;min-width:0}
+html[data-desktop-mobile] #app :is(.cb-running,.cb-records){max-width:100%;min-width:0;overflow-x:auto}
+html[data-desktop-mobile] #app :is(.account-unified,.funds-overview){min-width:0;max-width:100%}
+html[data-desktop-mobile] #app :is(button,input,select,textarea){touch-action:manipulation}
+html[data-desktop-mobile] #app :is(input,select,textarea){font-size:16px}
+html[data-desktop-mobile] body.beach-glass dialog{max-width:calc(var(--dialog-area-width,100vw) - 20px)!important;max-height:calc(var(--dialog-area-height,100dvh) - 24px)!important;overflow:auto}
+html[data-desktop-mobile] .side-shell{position:absolute;z-index:70;left:12px;top:7px;font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
+html.embedded[data-desktop-mobile] main{padding:0!important;min-width:0;max-width:100%}
+html.embedded[data-desktop-mobile] body.beach-glass :is(.filters,.settings-panel){height:auto!important;min-height:60px!important;padding:10px 12px!important;transform:none!important;position:static!important}
+html.embedded[data-desktop-mobile] .settings-panel .toolbar{height:auto;flex-wrap:wrap!important;gap:10px 12px}
+html.embedded[data-desktop-mobile] .toolbar label{min-width:0;max-width:100%;flex-wrap:wrap}
+html.embedded[data-desktop-mobile] .filters{display:flex;flex-wrap:wrap;gap:6px}
+html.embedded[data-desktop-mobile] .filters button{min-height:36px;height:auto;padding:6px 10px;flex:0 0 auto}
+html.embedded[data-desktop-mobile] :is(.table-wrap,.records-panel,.surface){overflow-x:auto;max-width:100%;min-width:0}
+html.embedded[data-desktop-mobile] .conditions-table{min-width:540px}
+html.embedded[data-desktop-mobile] .metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+html.embedded[data-desktop-mobile] :is(input,select){font-size:16px}
+html.embedded[data-desktop-mobile] dialog{max-width:calc(100% - 20px);max-height:calc(100dvh - 24px);overflow:auto}}
+
+/* Shared draw precedes navigation on phones as well. */
+@media(max-width:767px){
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] .site-topbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:40px 83px!important;height:141px!important;min-height:141px!important;padding:6px 10px!important;gap:6px 8px!important}
+html[data-desktop-mobile] #app .mobile-header-brand{display:flex!important;grid-column:1;grid-row:1;min-width:0;margin:0!important}
+html[data-desktop-mobile] #app .desktop-brand-wordmark{font-size:24px!important}
+html[data-desktop-mobile] #app .chrome-tools{grid-column:2;grid-row:1}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #nav{display:flex!important;position:static!important;transform:none!important;left:auto!important;top:auto!important;bottom:auto!important;width:100%!important;height:42px!important;min-width:0;min-height:42px!important;padding:3px!important;gap:2px!important;box-sizing:border-box}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #nav a{display:flex!important;flex:1;flex-direction:row;align-items:center;justify-content:center;gap:5px!important;min-width:0;min-height:34px!important;height:34px!important;padding:0 5px!important;font-size:11px!important;white-space:nowrap}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #nav a svg{display:block!important;width:14px;height:14px;flex-shrink:0}
+html[data-desktop-mobile] #app #draw-header .draw-header-inner{grid-template-columns:64px minmax(0,1fr) 50px!important;min-height:84px!important;padding:10px!important;gap:6px!important}
+html[data-desktop-mobile] #app #draw-header .dh-issue{grid-column:1!important;grid-row:1!important;font-size:12px!important}
+html[data-desktop-mobile] #app #draw-header #dh-content{grid-column:2!important;grid-row:1!important;min-width:0}
+html[data-desktop-mobile] #app #draw-header .dh-countdown{grid-column:3!important;grid-row:1!important;font-size:17px!important;letter-spacing:0}
+html[data-desktop-mobile] #app #draw-header .dh-equation{gap:4px!important}
+html[data-desktop-mobile] #app #draw-header .dh-equation :is(span,b){width:27px!important;height:30px!important;font-size:19px!important;border-radius:8px}
+html[data-desktop-mobile] #app #draw-header .dh-equation i{font-size:10px}}
+@media(max-width:360px){
+html[data-desktop-mobile] #app #draw-header .draw-header-inner{grid-template-columns:60px minmax(0,1fr) 44px!important;padding:8px!important;gap:4px!important}
+html[data-desktop-mobile] #app #draw-header .dh-equation{gap:3px!important}
+html[data-desktop-mobile] #app #draw-header .dh-equation :is(span,b){width:22px!important;height:27px!important;font-size:17px!important}
+html[data-desktop-mobile] #app #draw-header .dh-countdown{font-size:15px!important}
+html[data-desktop-mobile] #app #nav a svg{display:none!important}}
+
+/* Phone contract: no horizontal scrolling; keep every field accessible. */
+@media(max-width:767px){
+html[data-desktop-mobile] #app #main .tr-table{min-width:0!important;width:100%!important;table-layout:fixed}
+html[data-desktop-mobile] #app #main .tr-table :is(th,td){white-space:normal!important;overflow-wrap:anywhere}
+html[data-desktop-mobile] #app #main .tr-table .tr-equation{white-space:normal}
+html[data-desktop-mobile] #app #main .tr-result-tags{flex-wrap:wrap;justify-content:center}
+html[data-desktop-mobile] #app :is(.tr-scroll,.cb-running,.cb-records,.cb-task-scroll,.table-scroll,.table-wrap){overflow:visible!important;min-width:0!important;max-width:100%!important}
+html[data-desktop-mobile] #app table,html[data-desktop-mobile] body dialog table{min-width:0!important;width:100%!important;max-width:100%!important;table-layout:fixed;white-space:normal!important}
+html[data-desktop-mobile] #app :is(th,td){overflow-wrap:anywhere;white-space:normal!important}
+html[data-desktop-mobile] #app :is(.cb-heading,.cb-record-heading,.account-membership-main){flex-wrap:wrap;min-width:0;gap:8px}
+html[data-desktop-mobile] #app :is(.cb-task-footer,.cb-record-pagination,.dialog-actions){flex-wrap:wrap;gap:8px}
+html[data-desktop-mobile] table[data-phone-stack]{display:block;width:100%!important;border:0}
+html[data-desktop-mobile] table[data-phone-stack] :is(colgroup,thead){display:none}
+html[data-desktop-mobile] table[data-phone-stack] tbody{display:block}
+html[data-desktop-mobile] table[data-phone-stack] tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:14px 12px;border-bottom:1px solid var(--beach-line)}
+html[data-desktop-mobile] body #app table[data-phone-stack] tbody td{display:block;height:auto!important;min-width:0;padding:0!important;border:0!important;text-align:left!important;overflow-wrap:anywhere;white-space:normal!important}
+html[data-desktop-mobile] table[data-phone-stack] td[data-mobile-label]:before{content:attr(data-mobile-label);display:block;margin-bottom:4px;font-size:10px;font-weight:400;color:var(--beach-muted)}
+html[data-desktop-mobile] table[data-phone-stack] td[colspan]{grid-column:1/-1}
+html.embedded[data-desktop-mobile] :is(.table-wrap,.records-panel,.surface){overflow:visible!important;max-width:100%;min-width:0}
+html.embedded[data-desktop-mobile] table{min-width:0!important;width:100%!important;max-width:100%!important;table-layout:fixed}
+html.embedded[data-desktop-mobile] :is(th,td,time){white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(1){width:14%}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(2){width:14%}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(3){width:18%}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(4){width:24%}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(5){width:12%}
+html.embedded[data-desktop-mobile] .conditions-table th:nth-child(6){width:18%}
+html.embedded[data-desktop-mobile] .conditions-table :is(th,td){padding:8px 2px;font-size:11px}
+html.embedded[data-desktop-mobile] .conditions-table :is(.bet,.number){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.5;padding:6px 2px}
+html.embedded[data-desktop-mobile] .conditions-table .combination-star{min-width:0;width:100%;padding:0}
+html.embedded[data-desktop-mobile] :is(.table-footer,.detail-pagination,.chart-heading){height:auto;min-height:44px;flex-wrap:wrap;gap:8px}
+html.embedded[data-desktop-mobile] .detail-pagination{padding:10px 12px}
+html.embedded[data-desktop-mobile] .settings-panel .toolbar{justify-content:flex-start}
+html.embedded[data-desktop-mobile] .toolbar label{flex:1 1 145px}
+html.embedded[data-desktop-mobile] .toolbar .desktop-select{flex:1;min-width:0;max-width:100%!important;width:auto!important}
+html.embedded[data-desktop-mobile] .toolbar label>select{flex:1;min-width:0;max-width:100%!important;width:auto!important}
+html.embedded[data-desktop-mobile] .detail{min-width:0!important;max-width:100%;white-space:normal;padding:3px 5px!important}
+html.embedded[data-desktop-mobile] .gap-comparison{flex-wrap:wrap;gap:3px}
+html.embedded[data-desktop-mobile] .detail-table th{font-size:10px}
+html.embedded[data-desktop-mobile] dialog :is(th,td){font-size:10px;padding:5px 2px}}
+
+/* Phone condition controls: same materials, smaller visual weight. */
+@media(max-width:767px){
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table td{height:52px!important;padding:4px 2px!important;vertical-align:middle!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table .bet{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:46px!important;max-width:100%!important;height:32px!important;min-height:32px!important;padding:0 4px!important;border:1px solid #ffffffb3!important;border-radius:8px!important;background:#ffffff70!important;color:var(--beach-selected)!important;line-height:18px!important;font-size:12px!important;white-space:nowrap!important;box-shadow:none!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table .bet:active{background:var(--beach-selected)!important;color:#fff!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table td:last-child{position:relative}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table .bet:after{content:"";position:absolute;inset:4px 0}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table .combination-star{height:44px!important;min-height:44px!important;font-size:20px!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table th:nth-child(4){width:18%!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table th:nth-child(3){width:22%!important}
+html.embedded[data-desktop-mobile] body.beach-glass main .conditions-table th:nth-child(6){width:20%!important}}
+
+/* Analysis and task pages share the mobile density and control geometry. */
+@media(max-width:767px){
+html.embedded[data-desktop-mobile] body.beach-glass main .settings-panel{height:auto!important;padding:12px!important;border-radius:14px!important;margin-bottom:10px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .settings-panel .toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;height:auto!important}
+html.embedded[data-desktop-mobile] body.beach-glass .toolbar label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;min-width:0!important;font-size:11px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .toolbar label>span{color:var(--beach-muted)!important}
+html.embedded[data-desktop-mobile] body.beach-glass .toolbar label>select,html.embedded[data-desktop-mobile] body.beach-glass .toolbar .desktop-select{width:100%!important;max-width:100%!important;min-width:0!important;flex:auto!important}
+html.embedded[data-desktop-mobile] body.beach-glass .toolbar select,html.embedded[data-desktop-mobile] body.beach-glass .toolbar .desktop-select>button{height:44px!important;min-height:44px!important;padding:8px 10px!important;border:1px solid #fff!important;border-radius:10px!important;background:#ffffff70!important;color:var(--beach-ink)!important;font-size:16px!important}
+html.embedded[data-desktop-mobile] body.beach-glass main :is(.metrics,.chart-panel,.records-panel){border-radius:14px!important;margin-bottom:10px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .metrics{padding:12px 0!important;gap:14px 0!important}
+html.embedded[data-desktop-mobile] body.beach-glass .metric{min-height:58px!important;padding:6px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .metric strong{font-size:21px!important;line-height:30px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .metric>span{font-size:11px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .chart-panel{padding:14px 12px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .chart-heading h2{font-size:13px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .chart{height:190px!important}
+html.embedded[data-desktop-mobile] body.beach-glass .chart .gap-value{display:none}
+html.embedded[data-desktop-mobile] body.beach-glass .chart .current-bar+.gap-value{display:block}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table th:nth-child(1){width:10%!important}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table th:nth-child(2){width:24%!important}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table th:nth-child(3){width:23%!important}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table th:nth-child(4){width:25%!important}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table th:nth-child(5){width:18%!important}
+html.embedded[data-desktop-mobile] body.beach-glass .detail-table td{height:50px!important;font-size:11px!important}
+html.embedded[data-desktop-mobile] body.beach-glass dialog{padding:14px!important;border-radius:16px!important}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #main .cb-page-navigation{display:flex!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;min-height:56px!important;height:auto!important;padding:6px!important;margin-bottom:10px!important;border-radius:14px!important}
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #main .cb-page-navigation button{width:100%!important;height:42px!important;min-height:42px!important;border-radius:10px!important;border:0!important;font-size:13px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .cb-empty{padding:20px 14px!important;line-height:1.8!important;border-radius:14px!important;font-size:12px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .cb-form-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}}
+
+@media(max-width:767px){
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #main .cb-page-navigation .period-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;gap:4px!important}}
+
+/* Empty instructional cards are omitted throughout the phone website. */
+html[data-desktop-mobile] [data-phone-guidance],
+html[data-desktop-mobile] .cb-task-scroll:has([data-phone-guidance]){display:none!important}
+html[data-desktop-mobile] .cb-records:has([data-phone-guidance]) .cb-task-footer>span:last-child{display:none!important}
+
+/* Phone controls share the site-wide menu surface in selects.css. */
+@media(max-width:767px){
+html[data-desktop-mobile] body .desktop-select{display:inline-grid!important;position:relative;min-width:0;max-width:100%;vertical-align:middle}
+html[data-desktop-mobile] body .desktop-select>select{grid-area:1/1;visibility:hidden!important;pointer-events:none;width:100%;min-width:0}
+html[data-desktop-mobile] body .desktop-select>.desktop-select-button{grid-area:1/1;display:flex!important;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;margin:0;padding:8px 10px;border:1px solid #fff;border-radius:10px;background:#ffffff70;color:var(--beach-ink);font:16px/22px inherit;text-align:left;cursor:pointer}
+html[data-desktop-mobile] body .desktop-select-button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-desktop-mobile] body .desktop-select-button>svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
+html[data-desktop-mobile] body .desktop-select-button:disabled{opacity:.55}
+html[data-desktop-mobile][data-keyboard-navigation] body :is(.desktop-select-button,[role=option]):focus-visible{outline:2px solid var(--beach-selected)!important;outline-offset:2px}
+/* Align the betting page with the same full-width page contract. */
+html[data-desktop-mobile] body.beach-glass #app[data-navigation=horizontal] #main :is(.funds-only-page,.cb-surface,.cb-host,.cb-panel){width:100%!important;max-width:none!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .cb-surface .cb-host{margin-top:10px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .cb-drafts{margin-top:10px!important}
+/* One scrolling body and one visible footer inside the settings sheet. */
+html[data-desktop-mobile] body.beach-glass #app dialog.cb-settings-dialog[open]{display:flex!important;flex-direction:column!important;width:calc(100% - 20px)!important;max-width:min(410px,calc(var(--dialog-area-width,100vw) - 20px))!important;max-height:calc(var(--dialog-area-height,100dvh) - 24px)!important;margin:auto!important;padding:0!important;overflow:hidden!important;border:1px solid #fff!important;border-radius:20px!important;background:#eff1ef!important;background-image:none!important;color:var(--beach-ink)!important;box-shadow:0 20px 70px #26323e35!important;--primary:var(--beach-selected);--text:var(--beach-ink);--muted:var(--beach-muted);--line:#d9dfdc;--blue-soft:#e2e8e4;--surface:#f8f9f7}
+html[data-desktop-mobile] body.beach-glass #app dialog.cb-settings-dialog::backdrop{background:#26323e45!important;backdrop-filter:blur(8px)!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-heading{margin:0!important;padding:20px 50px 8px!important;min-height:0!important;display:block!important;text-align:center!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-heading h2{font-size:20px!important;line-height:28px!important;color:var(--beach-ink)!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-dialog-close{position:absolute!important;z-index:3;top:8px!important;right:8px!important;min-width:40px!important;min-height:40px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--beach-ink)!important;font-size:22px!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-selected{padding:0 0 12px!important;margin:0 14px!important;border-bottom:1px solid #d9dfdc!important;background:transparent!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-selected>span{gap:18px!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-form{padding:14px!important;background:transparent!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-compact-field label{font-size:12px!important;line-height:18px!important;margin-bottom:5px!important;color:var(--beach-muted)!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog :is(input,.desktop-select-button){border:1px solid #fff!important;border-radius:10px!important;background:#ffffffa6!important;color:var(--beach-ink)!important;font-size:16px!important;min-height:44px!important;height:44px!important;width:100%!important;padding:8px 10px!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-unit input{padding-right:30px!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog #cb-amount{appearance:textfield;-moz-appearance:textfield}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog #cb-amount::-webkit-inner-spin-button,
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog #cb-amount::-webkit-outer-spin-button{appearance:none;margin:0}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .desktop-select{width:100%!important}
+html[data-desktop-mobile] body.beach-glass #app .cb-settings-dialog .cb-gap-status{font-size:11px!important;line-height:18px!important;margin:2px 0 0!important;color:var(--beach-muted)!important}
+html[data-desktop-mobile][data-keyboard-navigation] body.beach-glass #app .cb-settings-dialog :is(input,button,summary):focus-visible{outline:2px solid var(--beach-selected)!important;outline-offset:2px!important}}
+
+@media(max-width:767px){html[data-desktop-mobile] body.beach-glass #app dialog.cb-settings-dialog[open]{position:fixed!important;inset:calc(var(--dialog-area-top,0px) + 12px) var(--dialog-area-right,0px) calc(var(--dialog-area-bottom,0px) + 12px) var(--dialog-area-left,0px)!important;max-height:calc(var(--dialog-area-height,100dvh) - 24px)!important}}
+
+/* Betting content uses task cards; shared top geometry stays identical on every route. */
+@media(max-width:767px){
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-page-navigation{padding:6px!important;min-height:56px!important;height:56px!important;margin:0 0 10px!important;border-radius:14px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-surface{display:flex!important;flex-direction:column!important;gap:12px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-host{order:2;margin:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-funds-slot{order:1;min-width:0;width:100%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page :is(.cb-running,.cb-records){border-radius:14px!important;margin:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-task-scroll{overflow:visible!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack]{display:block!important;width:100%!important;border-collapse:collapse!important;border-spacing:0!important;background:transparent!important;padding:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack] :is(colgroup,thead){display:none!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack] tbody{display:block!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack] tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 16px!important;padding:14px!important;border:0!important;border-bottom:1px solid var(--beach-line)!important;background:transparent!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack] tbody td{display:block!important;width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;text-align:left!important;background:transparent!important;white-space:normal!important;font-size:13px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page table[data-phone-stack] tbody td::before{content:attr(data-mobile-label)!important;display:block!important;margin-bottom:5px!important;font-size:11px!important;line-height:16px!important;color:var(--beach-muted)!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-task-badge{font-size:11px!important;color:var(--beach-muted)!important;background:transparent!important;padding:0!important}}
+/* Compact six-column records, shared by mobile web and Telegram Mini App. */
+@media(max-width:767px){
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-records{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-heading{padding:0 2px 12px!important;min-height:44px!important;border:0!important;gap:8px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-heading h3{font-size:16px!important;font-weight:650!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-heading label{font-size:0!important;gap:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-heading :is(select,.desktop-select>button){min-height:44px!important;font-size:12px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-records .cb-task-scroll{overflow:hidden!important;border:1px solid #fff!important;border-radius:10px!important;background:#fffffff0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table{display:table!important;width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:fixed!important;background:transparent!important;font-variant-numeric:tabular-nums}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table colgroup{display:table-column-group!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(1){width:22%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(2){width:13%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(3){width:14%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(4){width:13%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(5){width:23%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table col:nth-child(6){width:15%}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table thead{display:table-header-group!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table tbody{display:table-row-group!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table tr{display:table-row!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table :is(th,td){display:table-cell!important;vertical-align:middle!important;text-align:center!important;overflow-wrap:anywhere!important;line-height:18px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table th{height:38px!important;padding:8px 3px!important;font-size:11px!important;font-weight:400!important;color:var(--beach-muted)!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table td{height:62px!important;padding:10px 3px!important;border:0!important;border-bottom:1px solid var(--beach-line)!important;font-size:12px!important;font-weight:400!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table tbody tr:last-child td{border-bottom:0!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table td::before{display:none!important;content:none!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-period strong{display:block!important;font-size:12px!important;line-height:18px!important;font-weight:400!important;color:var(--beach-ink)!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-period small{display:block!important;margin:3px 0 0!important;font-size:10px!important;line-height:16px!important;white-space:nowrap!important;color:var(--beach-muted)!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-task{color:#536e78!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-content{justify-content:center!important;gap:3px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-chip{min-width:0!important;min-height:23px!important;max-width:100%!important;padding:1px 4px!important;border-radius:4px!important;font-size:12px!important;line-height:18px!important;background:#edf3f5!important;color:#365d6d!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-amount>span>small{display:none!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-record-pnl,.cb-record-table th:last-child{text-align:right!important;padding-right:7px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table .cb-pnl-value{font-size:12px!important;font-weight:650!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-table td.cb-record-empty{height:auto!important;padding:24px 12px!important;text-align:center!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-records .cb-task-footer{padding:10px 2px!important;background:transparent!important;border:0!important;font-size:12px!important}
+html[data-desktop-mobile] body.beach-glass #app #main .funds-only-page .cb-record-pagination button{min-height:44px!important}}
+
+@media(max-width:767px){
+html[data-desktop-mobile]:has(#app) body.beach-glass #app #main .funds-only-page .cb-page-navigation{padding:6px!important;min-height:56px!important;height:56px!important;margin:0 0 10px!important}}
+
+@media(max-width:767px){
+html[data-desktop-mobile][data-home-balance="2"]:has(#app) body.beach-glass #app #draw-header .draw-header-inner{border-radius:10px!important}}
+
+/* Account modals use the phone viewport, without desktop navigation insets. */
+@media(max-width:767px){
+html[data-desktop-mobile]:has(#app) body.beach-glass #app dialog.account-dialog[open]{position:fixed!important;inset:calc(var(--dialog-area-top,0px) + 12px) var(--dialog-area-right,0px) calc(var(--dialog-area-bottom,0px) + 12px) var(--dialog-area-left,0px)!important;margin:auto!important;width:calc(100% - 20px)!important;max-width:min(410px,calc(var(--dialog-area-width,100vw) - 20px))!important;max-height:calc(var(--dialog-area-height,100dvh) - 24px)!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;border-radius:14px!important;background:#eff1eff2!important;color:var(--beach-ink)!important}
+html[data-desktop-mobile]:has(#app) body.beach-glass #app .account-dialog-head{flex:none!important;padding:10px 14px!important}
+html[data-desktop-mobile]:has(#app) body.beach-glass #app .account-dialog-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding:16px!important}
+html[data-desktop-mobile]:has(#app) body.beach-glass #app .account-dialog .account-edit-avatar{background:#e0e7e2!important;border-color:#d5dfd9!important;color:var(--beach-selected)!important}
+html[data-desktop-mobile]:has(#app) body.beach-glass #app .cb-record-empty:not([data-phone-guidance]){grid-column:1/-1!important;color:var(--beach-muted)!important;padding:14px!important}}
+
+@media(max-width:767px){
+html[data-desktop-mobile] #app[data-navigation=horizontal] .site-navigation{padding:10px 10px 12px}
+}

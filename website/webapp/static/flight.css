@@ -1,0 +1,12 @@
+#main.flight-main{background:#fff}
+.flight-main .page-heading{margin-bottom:10px}
+.flight-main h1{font-size:24px}
+.flight-main .panel{border-radius:5px;box-shadow:none}
+.flight-main th{background:#f6f7f9}
+.flight-main .notice{border-radius:4px}
+@media(max-width:767px){
+.flight-main .page-heading{flex-wrap:wrap}}
+.flight-main{--flight-blue:#1f5eff;--flight-text:#172033;--flight-muted:#70839b;--flight-line:#dfe7f0}
+@media(max-width:480px){
+.flight-main .page-heading{margin-bottom:10px}}
+.flight-main .heading-actions{align-self:center}

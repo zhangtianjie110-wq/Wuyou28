@@ -1,0 +1,6 @@
+/* Shared material stays at the original desktop cascade position. */
+@import url('/static/beach-materials.css?v=ce2a5cb37d5e0321dff0') (min-width:768px);
+.desktop-brand-wordmark{display:none}
+/* Preserve the existing artwork and crop, selecting only the needed image. */
+body.beach-glass{--beach-background-image:url('/static/beach-morning-desktop.webp')}
+@media(max-width:800px){body.beach-glass{--beach-background-image:url('/static/beach-morning-mobile.webp')}}

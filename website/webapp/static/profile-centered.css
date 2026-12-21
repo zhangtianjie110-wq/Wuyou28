@@ -1,0 +1,128 @@
+.account-center.account-centered{width:100%;max-width:none;margin:0 auto;gap:0}
+.account-centered .account-unified{border-radius:8px}
+.account-centered .account-profile-top{display:block;padding:32px 28px 26px}
+.account-centered .account-summary{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.account-centered .account-avatar-edit{position:relative;display:block;flex:none;width:84px;height:84px;min-height:84px;margin:0;padding:0;border:1px solid #dfe7f4;border-radius:50%;background:#eef3ff;color:var(--primary);font-size:32px;line-height:1;overflow:visible}
+.account-centered [data-profile-avatar]{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border-radius:50%}
+.account-centered [data-profile-avatar] img{display:block;width:100%;height:100%;object-fit:cover}
+.account-centered .account-avatar-edit:hover{border-color:#9ebdff;background:#e8efff}
+.account-centered .account-avatar-camera{position:absolute;right:-1px;bottom:0;display:grid;place-items:center;width:25px;height:25px;border:2px solid #fff;border-radius:50%;background:var(--primary);color:#fff}
+.account-avatar-camera svg{width:14px;height:14px}
+.account-centered .account-profile-details{min-width:0;width:100%;max-width:100%}
+.account-centered .account-name{position:relative;justify-content:center;width:fit-content;max-width:calc(100% - 88px);margin:0 auto 7px;gap:0}
+.account-centered .account-name strong{font-size:22px;line-height:30px;font-weight:600;overflow-wrap:anywhere}
+.account-centered .account-summary .account-profile-meta{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:#6e7c90;font-size:12px;line-height:21px}
+.account-centered .account-role{padding:1px 7px;font-size:11px;line-height:19px}
+.account-centered .account-edit-profile{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;padding:7px;margin:0 0 0 3px;border:0;border-radius:4px;background:transparent;color:var(--primary);cursor:pointer}
+.account-centered .account-edit-profile svg{width:16px;height:16px;flex:none}
+.account-centered .account-edit-profile:hover{background:var(--blue-soft)}
+.account-centered .account-edit-profile:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.account-centered .account-entries{padding:0 28px}
+.account-centered .account-entry{min-height:70px;padding:14px 0;font-size:13px}
+.account-centered .account-entry-icon{width:34px;height:34px;background:#f1f5ff;border-radius:6px}
+.account-centered .account-entry small{color:#6e7c90}
+.account-centered .account-logout-wrap{padding:16px 28px 26px}
+body .account-dialog{
+ box-sizing:border-box;width:520px;height:440px;min-height:0;padding:0;
+ max-width:calc(var(--dialog-area-width,100vw) - 24px);
+ max-height:calc(var(--dialog-area-height,100dvh) - 24px);
+ overflow:hidden;background:#fff;border:1px solid var(--line);
+}
+body .account-dialog[data-view]{width:520px}
+.account-dialog .account-dialog-head{padding:12px 24px;flex:none}
+.account-dialog .account-dialog-body{flex:1;min-height:0;padding:16px 24px;overflow-y:auto;overflow-wrap:anywhere}
+.account-dialog .account-dialog-footer{padding:10px 24px;flex:none}
+.account-dialog .account-dialog-footer button{min-width:80px;min-height:36px;padding:6px 16px}
+.account-dialog .account-reset .form-row{gap:8px}
+.account-dialog .account-reset input{min-width:0;flex-basis:100%}
+.account-dialog table{width:100%;min-width:0;table-layout:fixed}
+.account-dialog :is(th,td){padding:10px 8px;white-space:normal;overflow-wrap:anywhere}
+.account-dialog .column-actions{gap:8px}
+.account-dialog[data-view="profile"] .account-dialog-footer{display:none}
+.account-dialog[data-view="profile"] .account-dialog-body{padding:16px 24px}
+.account-profile-form{display:flex;flex-direction:column;align-items:center}
+.account-edit-avatar{display:grid;place-items:center;width:96px;height:96px;border:1px solid #dfe7f4;border-radius:50%;background:#eef3ff;color:var(--primary);font-size:36px;line-height:1;overflow:hidden}
+.account-edit-avatar img{width:100%;height:100%;display:block;object-fit:cover}
+.account-avatar-actions{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}
+.account-avatar-actions button{min-height:36px;padding:6px 12px;font-size:13px;line-height:22px}
+.account-avatar-actions .text-button{padding:6px 0;color:#6e7c90}
+.account-avatar-help{margin:10px 0 0;font-size:12px;line-height:20px;color:#6e7c90;text-align:center}
+.account-nickname-field{align-self:stretch;margin-top:26px}
+.account-profile-form label{font-size:13px;line-height:22px;margin-bottom:8px}
+.account-profile-form input:not([type="file"]){width:100%;min-height:42px;font-size:14px;line-height:22px;border-radius:5px}
+.account-nickname-field small{display:block;margin-top:6px;color:#6e7c90;font-size:12px;line-height:20px}
+.account-nickname-count{display:none}
+@media(min-width:768px){
+.account-nickname-field #account-nickname-help{display:flex;justify-content:space-between;gap:12px}
+.account-nickname-count{display:inline;font-variant-numeric:tabular-nums}
+}
+.account-profile-form>button[type="submit"]{align-self:stretch;margin-top:24px;min-height:42px;font-size:14px;border-radius:5px}
+.account-dialog[data-view="security"] .account-password{gap:12px}
+.account-dialog[data-view="security"] .account-password label{margin-bottom:4px}
+.account-dialog[data-view="security"] .account-password input{min-height:38px;height:38px;margin-top:4px;padding:6px 12px}
+.account-dialog[data-view="security"] .account-password small{margin-top:4px}
+.account-dialog[data-view="security"] .account-password button{min-height:36px;padding:6px 16px}
+@media(max-width:767px){
+.account-dialog table{min-width:440px}
+.account-dialog .account-dialog-head{padding:10px 16px}
+.account-dialog .account-dialog-body,.account-dialog[data-view="profile"] .account-dialog-body{padding:14px 16px}
+.account-dialog .account-dialog-footer{padding:8px 16px}
+.account-dialog[data-view] button{min-height:44px}
+body .account-dialog button.dialog-close{flex-basis:44px;width:44px;height:44px;max-width:44px;max-height:44px}
+.account-dialog[data-view="security"] .account-password input{min-height:44px}
+.account-centered .account-profile-top{padding:28px 20px 24px}
+.account-centered .account-summary{gap:12px}
+.account-centered .account-name strong{font-size:21px}
+.account-centered .account-edit-profile{width:44px;height:44px}
+.account-centered .account-entries{padding:0 20px}
+.account-centered .account-entry{min-height:68px;gap:10px}
+.account-centered .account-logout-wrap{padding:14px 20px 22px}
+.account-profile-form input:not([type="file"]){font-size:16px}
+.account-avatar-actions button,.account-profile-form>button[type="submit"],.account-centered .account-edit-profile{min-height:44px}
+}
+.account-centered .account-profile-top{padding:26px 28px 24px}
+.account-centered .account-summary{gap:12px}
+.account-centered .account-avatar-edit{width:76px;height:76px;min-height:76px}
+.account-membership{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 28px 24px;padding:22px 24px;border:1px solid #dce6ff;border-radius:7px;background:linear-gradient(110deg,#f1f6ff,#fbfcff);color:var(--text)}
+.account-membership-main{display:flex;align-items:center;gap:16px;min-width:0}
+.account-membership-icon{display:grid;place-items:center;flex:none;width:50px;height:50px;border:1px solid #ccdcff;border-radius:12px;background:#e5eeff;color:#165dff}
+.account-membership-icon svg{display:block;width:28px;height:28px}
+.account-membership-copy{min-width:0}
+.account-membership-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.account-membership-title h2{font-size:17px;line-height:26px;font-weight:600;margin:0;color:var(--text)}
+.account-membership-state{display:inline-flex;align-items:center;font-size:11px;line-height:20px;padding:0 7px;border-radius:3px;background:#e9edf4;color:#6a7890;white-space:nowrap}
+[data-vip="active"] .account-membership-state{background:#e0eaff;color:#165dff}
+.account-membership-copy p{font-size:12px;line-height:21px;margin:5px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.account-membership-benefits{display:flex;flex-wrap:wrap;gap:0;margin-top:9px;font-size:11px;line-height:16px;color:#52709f}
+.account-membership-benefits>span+span{border-left:1px solid #ccdaef;padding-left:10px;margin-left:10px}
+.account-membership-action{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:108px;min-height:38px;padding:8px 18px;border:1px solid #165dff;border-radius:4px;background:#165dff;color:#fff;font-size:13px;line-height:20px;white-space:nowrap;text-decoration:none}
+.account-membership-action:hover{background:#124dd5;border-color:#124dd5;color:#fff}
+.account-membership-action:focus-visible{outline:2px solid #8cafff;outline-offset:3px}
+.account-centered .account-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.account-centered .account-entry{min-height:72px;padding:18px 0;border-bottom:1px solid var(--line)}
+.account-centered .account-entry:last-child{border-bottom:1px solid var(--line)}
+.account-centered .account-logout-wrap{padding-top:22px}
+@media(max-width:767px){
+.account-centered .account-profile-top{padding:24px 20px}
+.account-membership{margin:0 20px 22px;padding:18px;gap:18px;flex-wrap:wrap}
+.account-membership-main{gap:12px;flex:1 1 100%}
+.account-membership-icon{width:44px;height:44px;border-radius:10px}
+.account-membership-icon svg{width:25px;height:25px}
+.account-membership-title h2{font-size:16px}
+.account-membership-copy p{font-size:11px}
+.account-membership-action{width:100%;min-height:42px}
+.account-centered .account-entries{grid-template-columns:1fr;column-gap:0}
+.account-centered .account-entry{min-height:68px;padding:16px 0}
+}
+
+@media(max-width:767px){
+.account-dialog:is([data-view="users"],[data-view="invitations"]) table{display:block;min-width:0;width:100%}
+.account-dialog:is([data-view="users"],[data-view="invitations"]) thead{display:none}
+.account-dialog:is([data-view="users"],[data-view="invitations"]) tbody{display:block}
+.account-dialog:is([data-view="users"],[data-view="invitations"]) tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:12px;border-bottom:1px solid var(--line)}
+.account-dialog:is([data-view="users"],[data-view="invitations"]) td{display:flex;flex-direction:column;gap:4px;min-width:0;border:0;padding:0;font-size:13px}
+.account-dialog td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px}
+.account-dialog td[data-label="操作"],.account-dialog td[colspan]{grid-column:1/-1}
+.account-dialog td[colspan]{text-align:center;padding:16px}
+.account-dialog .column-actions{justify-content:flex-start;flex-wrap:wrap}
+}
