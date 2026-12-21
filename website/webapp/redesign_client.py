@@ -8,7 +8,7 @@ def mount_client(app, authorized):
     @app.get('/client')
     @app.get('/client/{legacy_path:path}')
     def retired_client(legacy_path=''):
-        return RedirectResponse('/#trends', status_code=307, headers={'Cache-Control':'no-store'})
+        return RedirectResponse('/', status_code=307, headers={'Cache-Control':'no-store'})
 
     @app.api_route('/api/client/{legacy_path:path}',methods=['GET','POST','PATCH','DELETE'],dependencies=[Depends(authorized)])
     def retired_client_api(legacy_path: str):

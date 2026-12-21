@@ -28,14 +28,10 @@ from .payments import PaymentService, PaymentUnavailable
 from .access import premium_access, premium_request
 from .login_guard import admit_login
 from .captcha import Captchas, CaptchaLimit
-from .assets import VersionedStaticFiles
-from .miniapp import MiniAppIdentity, MiniAppSettings
-from .notifications import NotificationService
 from .backups import BackupService
 from .operations import OperationsMonitor
 from .performance import RequestPerformance, PerformanceMiddleware
 from . import limits
-from . import combinations
 
 STATIC = Path(__file__).parent / 'static'
 COOKIE = 'wuyou28_session'
@@ -106,19 +102,6 @@ class Login(Input):
     captcha_code: str = Field(default='', max_length=16)
 
 
-class MiniAppLogin(Input):
-    init_data: str = Field(min_length=1, max_length=8192)
-    interactive: bool = False
-
-
-class MiniAppPassword(Input):
-    password: str = Field(min_length=1, max_length=256)
-
-
-class MiniAppBinding(MiniAppPassword):
-    init_data: str = Field(min_length=1, max_length=8192)
-
-
 class Register(Input):
     username: str = Field(min_length=5,max_length=12)
     password: Annotated[str, BeforeValidator(limits.password)]
@@ -155,13 +138,10 @@ def history_path():
     return Path(os.environ.get('LOCALAPPDATA', Path.home())) / '无忧28' / 'data' / 'le28.db'
 
 
-def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None, payment_reader=None, miniapp_settings=None):
+def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None, payment_reader=None):
     from .combination_runtime import CombinationRuntime
     from .condition_catalog import ConditionCatalog
     store = WebStore(root or default_root())
-    miniapp = MiniAppIdentity(store, miniapp_settings or MiniAppSettings.load(store.root),
-                             settings_loader=(lambda: MiniAppSettings.load(store.root)) if miniapp_settings is None else None)
-    notifications = NotificationService(store, miniapp)
     vault = vault or KeyVault(store.root)
     options = {'client_factory': client_factory} if client_factory else {}
     service = RainService(store, vault, repair_history=True, legacy_polling=False, **options)
@@ -169,7 +149,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     account_lock = threading.RLock()
     external_simulation = simulation_config(store.root)
     payments = PaymentService(store, reader=payment_reader)
-    static = VersionedStaticFiles(STATIC)
     backups = BackupService(store.root, mirror=os.environ.get('WUYOU28_WEB_BACKUP_MIRROR'))
     operations = OperationsMonitor(store.root, service, backups, background=background)
     performance = RequestPerformance(store.root)
@@ -213,14 +192,12 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
                     await account_context(user['id'])[1].start()
             await backups.start()
             await operations.start()
-            await notifications.start()
             omission_warmup = asyncio.create_task(warm_omissions(),name='omission-history-warmup')
         try:
             yield
         finally:
             if omission_warmup is not None:
                 await omission_warmup
-            await notifications.close()
             await auto_simulation.close()
             await combination_runtime.close()
             await operations.close()
@@ -232,8 +209,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     app = FastAPI(title='无忧28 · 个人网站', docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.store, app.state.service, app.state.vault = store, service, vault
-    app.state.miniapp = miniapp
-    app.state.notifications = notifications
     app.state.account_context = account_context
     app.state.external_simulation = external_simulation
     app.state.payments = payments
@@ -265,32 +240,20 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
                 if len(raw) > (200000 if request.url.path == '/api/account/profile' else 16384):
                     return JSONResponse({'detail': '请求内容过大'}, status_code=413)
             request._body = bytes(raw)
-        if request.url.path.startswith('/api/account/telegram'):
-            response = JSONResponse({'detail': 'Telegram 投注已停用'}, status_code=410)
-        else:
-            response = await call_next(request)
+        response = await call_next(request)
         response.headers['X-Content-Type-Options'] = 'nosniff'
-        combination_document = request.url.path in ('/combination/omission.html', '/combination/batch-simulation.html', '/combination/condition-analysis.html', '/combination/auto-simulation.html')
-        miniapp_document = request.url.path == '/mini-app/'
-        # R100: the new front end (/web/) builds its pages with inline style attributes.
+        # The new front end at '/' builds its pages with inline style attributes.
         web_document = request.url.path in ('/', '/web/')
-        if combination_document and not miniapp.settings.token:
-            response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        elif not miniapp_document and not combination_document:
-            response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'no-referrer'
         if request.url.path.startswith('/api/') or request.url.path in ('/healthz', '/readyz'):
             response.headers['Cache-Control'] = 'no-store'
         else:
             response.headers.setdefault('Cache-Control', 'no-cache')
-        ancestors = "'self' https://web.telegram.org" if combination_document else (
-            'https://web.telegram.org' if miniapp_document else "'none'")
-        response.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self' "
-            + ('https://telegram.org/js/telegram-web-app.js ' if miniapp_document else '') + '; '
-            + ("style-src 'self' 'unsafe-inline'; " if combination_document or web_document else "style-src 'self'; ")
+        response.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self'; "
+            + ("style-src 'self' 'unsafe-inline'; " if web_document else "style-src 'self'; ")
             + "img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; "
-            + 'frame-ancestors ' + ancestors + '; '
-            + "base-uri 'none'; form-action 'self'")
+            + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         if public_origin:
             response.headers['Strict-Transport-Security'] = 'max-age=31536000'
         return response
@@ -343,76 +306,19 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     def set_auth_cookie(response, request, name, value, *, max_age=None):
         secure = bool(public_origin) or request.url.scheme == 'https'
-        embedded = request.headers.get('x-wuyou-miniapp') == '1' and secure
         response.set_cookie(name, value, max_age=max_age, httponly=True,
-                            samesite='none' if embedded else 'strict', secure=secure, path='/')
-        if embedded:
-            # Telegram Web embeds the app cross-site. CHIPS isolates its cookies;
-            # native WebViews use the same ordinary session and CSRF checks.
-            response.raw_headers[-1] = (b'set-cookie', response.raw_headers[-1][1] + b'; Partitioned')
+                            samesite='strict', secure=secure, path='/')
 
-    def login_response(user,request,response,remember=False,miniapp_login=False):
+    def login_response(user,request,response,remember=False):
         old=request.cookies.get(COOKIE)
         if old:store.logout(old)
         token,csrf=store.create_session(user['id'],remember)
-        if miniapp_login:
-            miniapp.record_session(token, user['id'])
         if request.cookies.get(SIGNED_OUT):set_auth_cookie(response,request,SIGNED_OUT,'',max_age=0)
         set_auth_cookie(response,request,COOKIE,token,max_age=7*86400 if remember else None)
         return {'csrf':csrf,'user':user}
 
     # R102: the new front end (webapp/web/) is the main site at '/'; it is
-    # mounted by web_client below. The old pages are retired: the Telegram
-    # mini-app and VIP checkout entry points now lead to the new site.
-    @app.get('/mini-app/')
-    async def miniapp_index():
-        return RedirectResponse('/', status_code=307)
-
-    @app.get('/api/miniapp/config')
-    async def miniapp_config():
-        miniapp.refresh()
-        return {'enabled': bool(miniapp.settings.token), 'bot_username': miniapp.settings.username,
-                'entry_path': '/mini-app/'}
-
-    @app.post('/api/miniapp/auth')
-    async def miniapp_login(body: MiniAppLogin, request: Request, response: Response):
-        miniapp.require_enabled()
-        if request.cookies.get(SIGNED_OUT) == '1' and not body.interactive:
-            raise HTTPException(401, '已退出登录，请主动选择 Telegram 登录或使用网站账号登录')
-        key = 'miniapp:' + (request.client.host if request.client else 'unknown')
-        if not admit_login(store, key):
-            raise HTTPException(429, '尝试次数过多，请15分钟后重试')
-        current = store.session(request.cookies.get(COOKIE, ''))
-        user, existing = await service.run_sync(miniapp.authenticate, body.init_data, current)
-        store.clear_login_attempts(key)
-        if existing:
-            return {'csrf': existing['csrf'], 'user': user}
-        return login_response(user, request, response, miniapp_login=True)
-
-    @app.get('/api/account/miniapp', dependencies=[Depends(authorized)])
-    def miniapp_status(request: Request):
-        return miniapp.status(request.state.user['id'])
-
-    async def miniapp_password_action(request, action, *args):
-        key = 'miniapp-password:' + str(request.state.user['id'])
-        if not admit_login(store, key):
-            raise HTTPException(429, '尝试次数过多，请15分钟后重试')
-        result = await service.run_sync(action, request.state.user['id'], *args)
-        store.clear_login_attempts(key)
-        return result
-
-    @app.post('/api/account/miniapp', dependencies=[Depends(authorized)])
-    async def bind_miniapp(body: MiniAppBinding, request: Request):
-        return await miniapp_password_action(request, miniapp.bind, body.password, body.init_data)
-
-    @app.delete('/api/account/miniapp', dependencies=[Depends(authorized)])
-    async def unbind_miniapp(body: MiniAppPassword, request: Request):
-        return await miniapp_password_action(request, miniapp.unbind, body.password)
-
-    @app.get('/combination/{name:path}', dependencies=[Depends(authorized)])
-    def combination_asset(name: str, request: Request):
-        # R102: the old condition-center pages are retired with the old site.
-        raise HTTPException(404)
+    # mounted by web_client below. The old pages and the Telegram mini-app are retired.
 
     @app.get('/healthz')
     async def health(request: Request):
@@ -526,7 +432,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         loopback = ('127.0.0.1', 'localhost', '::1')
         direct_local = (
             not public_origin
-            and request.headers.get('x-wuyou-miniapp') != '1'
             and store.get('local_auto_login', False) is True
             and request.cookies.get(SIGNED_OUT) != '1'
             and request.client is not None and request.client.host in loopback

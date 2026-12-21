@@ -14,7 +14,6 @@ from .test_website import site,PASSWORD
 @pytest.mark.parametrize('method,path,target,name',[
     ('GET','/api/admin/users','store','users'),
     ('GET','/api/admin/invitations','store','invitations'),
-    ('GET','/api/account/miniapp','miniapp','status'),
     ('POST','/api/admin/invitations','store','invite'),
     ('DELETE','/api/admin/invitations/{invitation}','store','revoke_invitation'),
     ('PATCH','/api/admin/users/{user}','store','disable_user'),
@@ -30,7 +29,7 @@ def test_slow_account_operations_leave_health_responsive(site,monkeypatch,method
         invite=app.state.store.invite(1)
         user=app.state.store.register('testreader',PASSWORD,invite['code'])
         path=path.format(user=user['id']);body={'disabled':True}
-    owner={'store':app.state.store,'miniapp':app.state.miniapp,'server':server}[target]
+    owner={'store':app.state.store,'server':server}[target]
     original=getattr(owner,name)
     entered,release=threading.Event(),threading.Event()
     def slow(*args,**kwargs):

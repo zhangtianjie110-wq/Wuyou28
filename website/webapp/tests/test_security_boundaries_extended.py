@@ -12,7 +12,6 @@ def private_routes(app):
                     for dependency in route.dependant.dependencies)
         public=(route.path in ('/','/selected/','/client','/client/{legacy_path:path}',
                 '/healthz','/readyz','/api/auth/captcha','/api/login','/api/app/login','/api/register','/api/session',
-                '/mini-app/','/api/miniapp/config','/api/miniapp/auth',
                 # R100: the new front end's static pages (all data still comes from the APIs above).
                 '/web','/web/','/web/{name}',
                 # R102: the new front end is the main site; only the old icon remains.

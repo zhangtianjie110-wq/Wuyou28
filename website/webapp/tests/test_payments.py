@@ -173,18 +173,8 @@ def test_order_api_requires_auth_csrf_ownership_and_server_pricing(site):
         assert member.get('/api/vip/orders/'+order['id']+suffix).status_code==404
     for suffix in ['/cancel','/check']:
         assert member.post('/api/vip/orders/'+order['id']+suffix,json={},headers=member_csrf).status_code==404
-    assert member.get(order['checkout_url']).status_code==404
-    checkout=admin.get(order['checkout_url'])
-    assert checkout.status_code==200 and checkout.headers['cache-control']=='no-cache'
-    import re
-    import hashlib
-    urls=re.findall(r'(?:src|href)="(/static/[^"]+)"',checkout.text)
-    assert {'vip-checkout.css','vip-checkout.js','vip-payment-client.js'} <= {url.split('/')[-1].split('?')[0] for url in urls}
-    for url in urls:
-        assert re.fullmatch(r'/static/[\w.-]+\?v=[a-f0-9]{20}',url),url
-        asset=admin.get(url)
-        assert asset.status_code==200 and 'immutable' in asset.headers['cache-control']
-        assert url.endswith(hashlib.sha256(asset.content).hexdigest()[:20])
+    # R102: the old checkout page is retired; the link leads to the new site.
+    assert admin.get(order['checkout_url'],follow_redirects=False).headers['location']=='/'
     qr=admin.get(order['qr_url']);assert qr.status_code==200
     assert Image.open(io.BytesIO(qr.content)).width>=200
     # A claim alone never grants VIP.
@@ -213,12 +203,12 @@ def test_member_payment_credits_owner_not_admin(site):
     chain=Chain();app.state.payments.reader=chain
     member=TestClient(app);response=register(member)
     headers={'x-csrf-token':response.json()['csrf']}
-    assert member.get('/combination/auto-simulation.html').status_code==403
+    assert member.get('/api/trends').status_code==403
     order=member.post('/api/vip/orders',json={'plan':0,'method':'usdt'},headers=headers).json()
     chain.fund(order,timestamp=int((order['created']+.001)*1000))
     app.state.payments.poll(force=True)
     assert member.get('/api/account').json()['user']['is_vip']
-    assert member.get('/combination/auto-simulation.html').status_code==200
+    assert member.get('/api/trends').status_code==200
     assert not admin.get('/api/account').json()['user']['is_vip']
 
 

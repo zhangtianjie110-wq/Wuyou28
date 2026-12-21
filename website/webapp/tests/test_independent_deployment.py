@@ -14,7 +14,6 @@ import httpx
 import pytest
 
 from webapp.deploy.build_bundle import source_paths
-from webapp.assets import VersionedStaticFiles
 from webapp.independent_control import atomic, contract, sha, verify_source, website_pointer
 from webapp.store import WebStore
 from webapp.tests.test_independent_simulation import until
@@ -45,7 +44,7 @@ def payload(folder):
 def package(folder):
     files,identity=verify_source(folder)
     return dict(additions=files,source_manifest=identity,execution_contract=contract(files),
-        online_protocol=1,http_assets={'/static/site.css':sha(VersionedStaticFiles(folder/'webapp/static').site_css)})
+        online_protocol=1,http_assets={'/static/wuyou28-icon.png':sha((folder/'webapp/static/wuyou28-icon.png').read_bytes())})
 
 
 @contextmanager

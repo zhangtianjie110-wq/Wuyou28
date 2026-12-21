@@ -43,7 +43,7 @@ def test_guest_draw_history_filters_and_limits(site):
 
 @pytest.mark.parametrize('path', ['/api/overview','/api/draws','/api/account',
     '/api/trends',
-    '/api/admin/users','/api/vip/orders/current','/combination/auto-simulation.html'])
+    '/api/admin/users','/api/vip/orders/current'])
 def test_guest_browsing_does_not_open_private_or_premium_apis(site, path):
     _, client = site
     assert client.get(path).status_code == 401

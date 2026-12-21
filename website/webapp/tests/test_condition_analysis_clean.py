@@ -28,19 +28,3 @@ def test_detail_does_not_fabricate_missing_or_inconsistent_draws(source,fault):
         elif fault=='revised':db.execute("UPDATE occurrence_draws SET number='9+0+0' WHERE issue=102")
         else:db.execute("UPDATE occurrence_hits SET start='[100,\"\",\"0+0+0\",0]' WHERE issue=103")
     with pytest.raises(ValueError):index.detail(c['key'],103)
-
-
-def test_detail_endpoint_is_protected_validated_and_read_only(site):
-    app,client=site
-    endpoint='/combination/occurrence-detail.json'
-    assert client.get(endpoint+'?key=valid&issue=106').status_code==401
-    login(client)
-    calls=[]
-    app.state.combination_runtime.occurrence_index=SimpleNamespace(close=lambda:None,detail=lambda key,issue:(calls.append((key,issue)) or dict(key=key,issue=issue,draws=[])))
-    for query in ('key=valid','key=valid&issue=-1','key=valid&issue=0','key=valid&issue=1%20OR%201','key=valid&issue=1234567890123','issue=106'):
-        assert client.get(endpoint+'?'+query).status_code==422
-    assert not calls
-    response=client.get(endpoint+'?key=valid&issue=106')
-    assert response.status_code==200 and calls==[('valid',106)]
-    assert response.headers['cache-control']=='no-store'
-    assert client.post(endpoint+'?key=valid&issue=106').status_code==405

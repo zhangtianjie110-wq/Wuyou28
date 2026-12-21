@@ -11,7 +11,7 @@ from webapp.deploy.build_bundle import source_paths
 
 ROOT=Path(__file__).absolute().parents[2]
 REPOSITORY=ROOT.parent
-BROWSERS=('browser_draw_header', 'browser_public_auth', 'browser_vip_access', 'browser_account_dialogs', 'browser_miniapp', 'browser_miniapp_recovery', 'browser_robot_notifications', 'browser_shared_loader', 'browser_condition_analysis', 'browser_analysis_paging', 'browser_site_materials', 'browser_site_performance', 'browser_tail_conditions', 'browser_number_association')
+BROWSERS=('browser_web_desktop',)
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8',errors='replace')
@@ -35,8 +35,7 @@ def main():
             for p in sorted(inputs)}
     (out/'source-fingerprints.json').write_text(json.dumps(source,indent=2),encoding='utf-8')
     env={**os.environ,'PYTHONPATH':str(ROOT),'PYTHONIOENCODING':'utf-8',
-         'W28_OPT_EVIDENCE':str(out),'W28_MINIAPP_EVIDENCE':str(out/'miniapp'),
-         'W28_NOTIFY_EVIDENCE':str(out/'notifications'),
+         'W28_OPT_EVIDENCE':str(out),
          'WUYOU28_FULL_HISTORY_DB':str(out/'absent.sqlite3'),'W28_DEPLOY_EVIDENCE':str(out/'installer')}
     results=[]
     def run(name,command,timeout=1800):

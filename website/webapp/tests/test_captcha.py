@@ -83,7 +83,7 @@ def test_public_registration_also_requires_challenge_and_does_not_grant_vip(site
     assert response.status_code == 200, response.text
     assert response.json()['user']['role'] == 'user'
     assert response.json()['user']['is_vip'] is False
-    assert client.get('/combination/omission.html').status_code == 403
+    assert client.get('/api/trends').status_code == 403
 
 
 def test_challenge_is_consumed_before_wrong_password_and_rate_limits_persist(site):

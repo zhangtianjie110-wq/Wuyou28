@@ -225,7 +225,7 @@ def test_public_registration_session_validation_and_permissions(site):
     assert app.state.store.invitations()==[]
     assert member.get('/api/session').json()['user']==result['user']
     assert member.get('/api/account').status_code==200
-    assert member.get('/combination/omission.html').status_code==403
+    assert member.get('/api/trends').status_code==403
     assert member.get('/api/admin/users').status_code==403
     assert TestClient(app).post('/api/register',json={**body,'username':'PUBLIC_USER'}).status_code==400
     headers={'x-csrf-token':result['csrf']}

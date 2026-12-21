@@ -75,33 +75,3 @@ def test_insufficient_intervals_do_not_supply_a_trigger_mean(source):
     assert all(r['gap'] is not None for r in report['hits'])
     with pytest.raises(ValueError, match='样本无效'):
         index.result(c, 100, window=51)
-
-
-def test_window_api_rejects_unknown_counts_and_preserves_old_response(source):
-    import json
-    import threading
-    from types import SimpleNamespace
-    from fastapi import HTTPException
-    from webapp.combinations import response
-
-    c, data, store, runtime, create = source
-    runtime.lock = threading.RLock()
-    runtime.occurrence_index = create()
-    runtime.occurrence_index.build(c)
-    def call(**params):
-        request = SimpleNamespace(query_params=dict(key=c['key'], limit='100') | params)
-        return response('occurrences.json', store.root, runtime=runtime, request=request)
-    for value in ('51', '-50', '50.0', '501', '1 OR 1'):
-        with pytest.raises(HTTPException) as caught:
-            call(window=value)
-        assert caught.value.status_code == 422
-    report = json.loads(call(window='50').body)
-    assert report['ready'] and report['observation']['window'] == 50
-    for compact in ('0', '1'):
-        report = json.loads(call(limit='2000', window='2000', compact=compact).body)
-        assert report['ready'] and report['observation']['window'] == 2000
-        assert report['observation']['samples'] < 2000
-        assert report['observation']['sum'] is None
-    old = json.loads(call().body)
-    assert 'observation' not in old
-    assert len(old['hits']) == 3  # Existing callers still select occurrences.

@@ -23,17 +23,19 @@ def test_web_index_versions_every_asset(client):
         assert client.get(path, follow_redirects=False).headers['location'] == '/'
     r = client.get('/')
     assert r.status_code == 200 and r.headers['cache-control'] == 'no-cache'
-    for name in ('desktop.css', 'mobile.css', 'conditions.js', 'core.js', 'account.js', 'loader.js', 'desktop.js', 'mobile.js'):
+    for name in ('desktop.css', 'conditions.js', 'core.js', 'account.js', 'desktop.js'):
         assert re.search('/web/' + re.escape(name) + r'\?v=[0-9a-f]{20}"', r.text), name
+    assert 'mobile' not in r.text and 'loader.js' not in r.text
     # Pages render with inline style attributes; scripts stay same-origin only.
     csp = r.headers['content-security-policy']
-    assert "style-src 'self' 'unsafe-inline'" in csp and "script-src 'self' ;" in csp
+    assert "style-src 'self' 'unsafe-inline'" in csp and "script-src 'self';" in csp
     assert "'unsafe-inline'" not in client.get('/api/session').headers['content-security-policy']
 
 
 def test_old_site_pages_are_retired(client):
-    for path in ('/mini-app/', '/vip/checkout/abc'):
-        assert client.get(path, follow_redirects=False).status_code in (307, 401)
+    assert client.get('/vip/checkout/abc', follow_redirects=False).status_code in (307, 401)
+    for path in ('/mini-app/', '/api/miniapp/config', '/api/account/miniapp'):
+        assert client.get(path).status_code == 404, path
     for path in ('/static/index.html', '/static/app.js', '/static/site.css'):
         assert client.get(path).status_code == 404, path
     icon = client.get('/static/wuyou28-icon.png')

@@ -19,7 +19,7 @@ def test_nonvip_and_expired_cannot_bypass_premium_apis_but_can_manage_account(si
         body=CombinationSettings(key=KEY,entry='immediate').model_dump();task=save_task(private,body)['id']
         for expires in (0,1):
             grant_vip(app,identity,expires=expires)
-            for path in ['/api/trends','/combination/auto-simulation.html','/combination/condition-analysis.html','/combination/batch-forward-status.json']:
+            for path in ['/api/trends']:
                 response=member.get(path)
                 assert response.status_code==403 and response.headers.get('X-VIP-Required')=='1'
             assert member.post('/api/combination-tasks',json=body,headers=headers).status_code==404
@@ -30,18 +30,13 @@ def test_nonvip_and_expired_cannot_bypass_premium_apis_but_can_manage_account(si
             assert member.get('/api/overview').json()['watches']==[]
         assert member.delete(f'/api/tasks/{task}',headers=headers).status_code==404
         grant_vip(app,identity)
-        for path in ['/api/trends','/combination/auto-simulation.html','/combination/condition-analysis.html']:
-            assert member.get(path).status_code==200,path
-        assert member.get('/combination/batch-simulation.html').status_code==404
+        assert member.get('/api/trends').status_code==200
         assert member.post('/api/combination-tasks',json=body,headers=headers).status_code==404
         assert app.state.store.tasks()==[]
 
 
 def test_admin_bypasses_membership_expiry(site):
     app,admin=site;login(admin);grant_vip(app,1,expires=1)
-    for path in ['/api/trends','/combination/auto-simulation.html','/combination/condition-analysis.html']:
-        assert admin.get(path).status_code==200,path
-
-    assert admin.get('/combination/batch-simulation.html').status_code==404
+    assert admin.get('/api/trends').status_code==200
 
 

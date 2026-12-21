@@ -86,10 +86,6 @@ def test_old_digit_task_and_orders_survive_rejected_start_and_direct_urls(site):
     assert client.patch('/api/tasks/'+str(identity),json=dict(state='running'),headers=headers).status_code==404
     assert client.get('/api/auto-simulation/conditions?category=digit').status_code==422
     assert client.get('/api/auto-simulation/conditions?odds_band=1000').status_code==422
-    analysis=client.get('/combination/occurrences.json',params=dict(key=DIGIT,limit=100))
-    assert analysis.status_code in (200,409)
-    if analysis.status_code==200:
-        assert not analysis.json().get('ready') and not analysis.json().get('total',0)
     assert client.get(f'/api/combination-tasks/{identity}/records').status_code==404
     assert client.get('/api/combination-tasks').status_code==404
     assert store.tasks()[0]['id']==identity

@@ -1,4 +1,4 @@
-"""The website front end (desktop + mobile): R100 served it under /web/,
+"""The website front end (desktop only; phones use the App): R100 served it under /web/,
 R102 makes it the main site at '/' (and /web/ redirects there).
 
 The pages are static files in ``webapp/web/``; every request for data goes to
@@ -47,7 +47,7 @@ class WebClient:
             if name in files and name != 'index.html':
                 return f'{match[1]}{PREFIX}/{name}?v={files[name][1]}"'
             return match[0]
-        self._index = re.sub(r'((?:src|href|data-desktop|data-mobile)=")([\w.-]+)"', versioned, source).encode('utf-8')
+        self._index = re.sub(r'((?:src|href)=")([\w.-]+)"', versioned, source).encode('utf-8')
         self._files, self._signature = files, entries
 
     def index(self):

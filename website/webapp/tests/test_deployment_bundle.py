@@ -54,10 +54,11 @@ with TestClient(app) as client:
     assert client.get('/combination/batch-simulation.html').status_code==404
     assert client.get('/static/free-prediction.js').status_code==404
     assert client.get('/static/telegram.js').status_code==404
-    assert client.get('/api/account/telegram').status_code==410
-    assert client.get('/selected/',follow_redirects=False).headers['location']=='/#trends'
-    for name in ('app.js','trends.js','combination-pages.js','account.js'):
-        assert client.get('/static/'+name).status_code==200
+    assert client.get('/mini-app/').status_code==404
+    assert client.get('/selected/',follow_redirects=False).headers['location']=='/'
+    assert client.get('/static/wuyou28-icon.png').status_code==200
+    for name in ('desktop.js','desktop.css','core.js','account.js'):
+        assert client.get('/web/'+name).status_code==200
 root=Path(sys.argv[1]).resolve()
 assert not any(name.startswith(('telethon','app.simflight.telegram','app.simflight.api_protocol','app.simflight.core')) for name in sys.modules)
 for name,module in list(sys.modules.items()):

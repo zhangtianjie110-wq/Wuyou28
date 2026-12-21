@@ -157,26 +157,6 @@ def test_conflict_blocks_already_warm_condition_statistics_before_next_worker_ti
     assert all(row['appearanceCount'] is None for row in data['items'])
 
 
-def test_backtest_marks_integrity_failure_for_hiding_already_rendered_chart(site):
-    app,client=site;login(client)
-    runtime=app.state.combination_runtime;store=app.state.store
-    config=dict(key='p0,p0,p0:1|1|1',label='synthetic',types=['p0']*3,seq=['1']*3,theory=.001,odds=1000)
-    runtime.seed=dict(routes=[dict(config=config)])
-    runtime.history_seed=[[3512394,draw(3512394)['time'],'1+2+3',6]]
-    store.save_draws([draw(i) for i in range(3512394,3512415)])
-    runtime.refresh()
-    # This test checks invalidation of an already built chart. A first API read
-    # may legitimately return ready=False while its async index is building.
-    runtime.occurrence_index=OccurrenceIndex(runtime)
-    runtime.occurrence_index.build(config)
-    url='/combination/occurrences.json?key=p0,p0,p0:1%7C1%7C1&limit=0&window=0'
-    assert client.get(url).json()['ready']
-    with pytest.raises(ValueError):store.save_draws([dict(draw(3512414),number='2+2+3=7',combination='小单')])
-    response=client.get(url)
-    assert response.status_code==409 and response.headers['X-Wuyou-History-Invalid']=='1'
-    assert '冲突' in response.json()['detail']
-
-
 def test_old_database_initializes_new_evidence_tables_without_changing_existing_rows(tmp_path):
     store=WebStore(tmp_path)
     store.put('web_order_recovery:cancel',dict(delivery='UNKNOWN'))

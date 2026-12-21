@@ -154,10 +154,6 @@ def test_real_api_exposes_cutoff_without_mutating_orders(site):
                    for name in ('tasks','web_task_runs','web_task_orders','task_records')}
     response=client.get('/api/auto-simulation/conditions?filter=favorites')
     assert response.status_code==200 and response.json()['historicalOnly']
-    response=client.get('/combination/occurrences.json',params=dict(key=KEY,limit=0,window=0,compact=1))
-    assert response.status_code==200 and response.json()['historyThrough']==CUTOFF
-    assert response.json()['ready'] and response.json()['historicalOnly']
-    assert not response.json()['liveReady']
     with store.connect() as db:
         for name,rows in protected.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+name)]==rows
 

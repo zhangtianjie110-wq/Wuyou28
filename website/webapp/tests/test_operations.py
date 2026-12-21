@@ -192,42 +192,6 @@ def test_readiness_distinguishes_initial_collection_from_failure(site, monkeypat
     assert client.get('/readyz').json() == {'ok': False, 'state': 'degraded'}
 
 
-def test_content_versions_cache_only_matching_assets_and_keep_html_fresh(site):
-    app, client = site
-    home = client.get('/')
-    assert home.headers['cache-control'] == 'no-cache'
-    scripts = re.findall(r'/static/([\w.-]+)\?v=([a-f0-9]{20})', home.text)
-    assert {'site.css','site.js','account.js'} <= {name for name,_ in scripts}
-    links=re.findall(r'<link\b[^>]*rel="stylesheet"[^>]*>',home.text)
-    assert len(links)==2
-    assert 'href="/static/site.css?v=' in links[0]
-    assert 'id="mobile-material"' in links[1]
-    assert 'href="/static/mobile-material.css?v=' in links[1]
-    assert 'media="(max-width:767px)"' in links[1]
-    from webapp.server import STATIC
-    for name, version in scripts:
-        if name=='site.css':
-            # Hash the expanded stylesheet served to the browser, including imports.
-            raw=client.get('/static/site.css').content
-            assert b'@import' not in raw and b'--beach-paper:' in raw
-        elif name=='site.js':
-            raw=client.get('/static/site.js').content
-            for part in ('app.js','page-modules.js'):
-                assert (STATIC / part).read_bytes() in raw
-        else:raw = (STATIC / name).read_bytes()
-        assert hashlib.sha256(raw).hexdigest().startswith(version)
-        response = client.get(f'/static/{name}?v={version}')
-        assert response.content == raw
-        assert 'immutable' in response.headers['cache-control']
-    name, version = scripts[0]
-    valid = client.get(f'/static/{name}?v={version}')
-    cached = client.get(f'/static/{name}?v={version}', headers={'If-None-Match': valid.headers['etag']})
-    assert cached.status_code == 304 and 'immutable' in cached.headers['cache-control']
-    assert client.get(f'/static/{name}?v=old').headers['cache-control'] == 'no-cache'
-    assert client.get('/static/index.html').headers['cache-control'] == 'no-cache'
-    assert client.get('/api/public/overview').headers['cache-control'] == 'no-store'
-
-
 def test_background_services_start_backup_and_shutdown_cleanly(tmp_path):
     app = create_app(tmp_path / 'data', vault=MemoryVault(KEY), client_factory=SampleClient, background=True)
     with TestClient(app) as client:

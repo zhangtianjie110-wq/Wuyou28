@@ -1,9 +1,0 @@
-.hu-page{max-width:1240px;margin:auto}
-.hu-page .empty{padding:28px 18px}
-.hu-page .empty h3{font-size:14px}
-.hu-page .empty svg{width:26px;height:26px;margin-bottom:8px}
-#main.flight-main{display:flex;flex-direction:column;padding:22px 24px 18px}
-#main.flight-main>#page{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;width:100%}
-.hu-page{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;width:100%;max-width:none;color:#172033;font-size:13px;font-variant-numeric:tabular-nums;--hu-grid:#e1e5eb}
-@media(max-width:767px){
-#main.flight-main{padding:16px 12px}}

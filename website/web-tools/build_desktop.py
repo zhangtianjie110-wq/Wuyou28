@@ -163,7 +163,7 @@ HOME_BODY = r"""function homeBody(){const cols='1fr 1fr 1.6fr 1fr 1fr',n=Math.ma
  const body=rows.length?rows.map((r,k)=>{const x=r.digits,sm=r.sum,land=H.pg==1&&k==0&&S.landed==S.issue;return `<div class="${land?'land':''}" style="display:grid;grid-template-columns:${cols};align-items:center;justify-items:center;text-align:center;height:66px;margin:0 34px;${k?'border-top:1px solid var(--line)':''}">
   <span class="num" style="font-size:15px">${r.issue}</span><span class="num" style="font-size:14px;color:var(--muted);font-weight:500">${r.time.slice(0,5)}</span>
   <span style="display:flex;gap:8px;align-items:center">${x.map(v=>`<span class="key s" style="width:44px;height:42px;font:700 19px Inter;color:var(--ink2);cursor:default">${v}</span>`).join('<span class="op" style="font-size:16px;width:12px">+</span>')}</span>
-  <span><span class="key s" style="width:56px;height:42px;font:800 19px Inter;color:var(--ink)" data-ana="${sm}">${pad(sm)}</span></span><span>${combo(sm)}</span></div>`}).join('')
+  <span><span class="key s" style="width:56px;height:42px;font:800 19px Inter;color:var(--ink);cursor:default">${pad(sm)}</span></span><span>${combo(sm)}</span></div>`}).join('')
   :H.err?msg('没取到开奖记录，<button class="lnk" data-act="homeRetry">点这里重试</button>'):H.busy||H.total==null?msg('加载中…'):!homeCount()?msg('今天还没有开奖记录'):msg('加载中…');
  return `<section class="glass" id="hist" style="padding:0 0 10px;margin-top:28px"><div class="hhead"><span class="h2" style="font-size:20px">开奖历史</span></div>
  <div style="display:grid;grid-template-columns:${cols};margin:8px 34px 4px;justify-items:center;text-align:center" class="th"><span>期号</span><span>时间</span><span>号码</span><span>和值</span><span>组合</span></div>
@@ -221,13 +221,12 @@ function pageMsg(){const sys=S.msgKind=='sys',all=sys?[]:msgItems();
 """
 
 ME_PAGE = r"""/* ========== 我的页 ==========
-   账号、会员到期：/api/session；昵称：/api/account、/api/account/profile；Telegram：/api/account/miniapp；
+   账号、会员到期：/api/session；昵称：/api/account、/api/account/profile；
    改密码：/api/settings/password；邀请码、用户管理只有管理员能看（/api/admin/*）。 */
-const ME={profile:null,mini:null,inv:null,newCode:'',busy:false};
+const ME={profile:null,inv:null,newCode:'',busy:false};
 const isAdmin=()=>W28.user&&W28.user.role=='admin';
 function meLoad(){if(!S.user)return;
  W28.api('/api/account').then(r=>{ME.profile=r.profile;if(S.page=='me')render(true)}).catch(()=>{});
- W28.api('/api/account/miniapp').then(r=>{ME.mini=r;if(S.page=='me')render(true)}).catch(()=>{});
  if(isAdmin())W28.api('/api/admin/invitations').then(r=>{ME.inv=r.items;if(S.page=='me')render(true)}).catch(()=>{})}
 const ymd=t=>{const d=new Date(t*1000+8*3600000);return d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'};
 const md=t=>{const d=new Date(t*1000+8*3600000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'};
@@ -235,13 +234,12 @@ function invRows(){const now=Date.now()/1000;return (ME.inv||[]).map(v=>{const u
  return {c:'#'+v.id,s:used?'已使用':dead?'已过期':'未使用',d:used?v.used_by+' 注册':dead?md(v.expires)+' 过期':'还剩 '+Math.max(1,Math.ceil((v.expires-now)/86400))+' 天'}})}
 function pageMe(){const u=W28.user||{},nick=ME.profile?.nickname||S.user||'',now=Date.now()/1000,vip=u.vip_expires>now,days=vip?Math.ceil((u.vip_expires-now)/86400):0,admin=isAdmin();
  const row=(a,b,act,extra='')=>`<div class="row mrw" ${act?`data-mx="${act}" style="cursor:pointer"`:''}><span class="mk">${a}</span><span style="flex:1"></span>${b}${act?'<span class="mgo">'+MIC.chev+'</span>':''}${extra}</div>`;
- const tg=!ME.mini?'…':!ME.mini.enabled?'未开通':ME.mini.linked?'<span style="color:#12a150">已绑定</span>':'未绑定';
  const inv=invRows(),invited=(ME.inv||[]).filter(v=>v.used_by).length;
  const stats=[['收藏',S.fav.length,'个','fav'],['会员剩余',days,'天','']].concat(admin?[['已邀请',invited,'人','']]:[]);
  return `<div class="wrap">
  <section class="glass mhero"><span class="av" style="width:76px;height:76px;flex:none"></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><b style="font:800 24px Inter,NotoSC">${esc(nick)}</b>${admin?'<span class="vipb">管理员</span>':vip?'<span class="vipb">会员</span>':''}</div><div class="cap" style="margin-top:6px;font-size:14px">账号 ${esc(u.username||S.user||'')}　${vip?'会员到期 '+ymd(u.vip_expires):'还没有开通会员'}</div></div><button class="key t1 mbtn" data-mx="renew">${vip?'续费':'开通'}</button></section>
  <div class="grid" style="grid-template-columns:repeat(${stats.length},1fr);gap:16px;margin:0 0 24px">${stats.map(x=>`<div class="key mstat" ${x[3]?'data-mx="favs" style="cursor:pointer"':''}><div class="k1">${x[1]}<small>${x[2]}</small></div><div class="k2">${x[0]}</div></div>`).join('')}</div>
- <div class="mh">账号安全</div><section class="glass mbox">${row('昵称',`<b class="mv">${esc(nick)}</b>`,'nick')}${row('登录密码','<b class="mv">修改</b>','pwd')}${row('Telegram',`<b class="mv">${tg}</b>`,'tg')}</section>
+ <div class="mh">账号安全</div><section class="glass mbox">${row('昵称',`<b class="mv">${esc(nick)}</b>`,'nick')}${row('登录密码','<b class="mv">修改</b>','pwd')}</section>
  ${admin?`<div class="mh" style="display:flex;align-items:center">邀请码<span style="flex:1"></span><button class="btn glass" data-mx="geninv" style="height:34px;font-size:12.5px">生成邀请码</button></div><section class="glass mbox">${ME.newCode?`<div class="row mrw"><b class="mcode" style="width:auto;letter-spacing:.02em;font-size:14px">${esc(ME.newCode)}</b><span class="mst on" style="margin-left:12px">新生成</span><span style="flex:1"></span><span class="cap">只显示这一次，请复制保存</span><button class="btn glass" data-mx="copyinv" style="height:32px;font-size:12.5px;margin-left:12px">复制</button></div>`:''}${inv.length?inv.slice(0,8).map(v=>`<div class="row mrw"><b class="mcode">${v.c}</b><span class="mst ${v.s=='未使用'?'on':''}">${v.s}</span><span style="flex:1"></span><span class="cap">${esc(v.d)}</span></div>`).join(''):ME.newCode?'':`<div class="row mrw"><span class="cap">${ME.inv?'还没有邀请码':'加载中…'}</span></div>`}</section>
  <div class="mh">管理</div><section class="glass mbox">${row('用户管理','<b class="mv">打开</b>','users')}</section>`:''}
  <div style="display:flex;justify-content:center;margin:28px 0 8px"><button class="key mbtn" data-act="logout" style="color:#e5362c;width:200px">退出登录</button></div></div>`}
@@ -262,7 +260,6 @@ document.addEventListener('click',e=>{const mk=e.target.closest('[data-mk]');if(
  if(v=='geninv'){if(ME.busy)return;ME.busy=true;return W28.api('/api/admin/invitations',{method:'POST'}).then(r=>{ME.newCode=r.code;toast('邀请码已生成');meLoad()}).catch(e=>toast(e.message)).finally(()=>{ME.busy=false;render(true)})}
  if(v=='copyinv'){try{navigator.clipboard.writeText(ME.newCode).then(()=>toast('邀请码已复制'),()=>toast('复制失败，请手动选中复制'))}catch(err){toast('复制失败，请手动选中复制')}return}
  if(v=='renew')return toast('开通或续费会员请联系管理员');
- if(v=='tg')return toast(ME.mini&&ME.mini.linked?'已绑定 Telegram，解绑请在 Telegram 小程序里操作':'绑定 Telegram 请在 Telegram 小程序里操作');
  if(v=='users')return W28Account.open('users');if(v=='favs'){S.condKind='fav';return go('cond')}});
 function pageEnter(){if(S.page=='msg')msgEnter();if(S.page=='me')meLoad()}
 """
@@ -287,6 +284,10 @@ def finish(js):
     js = rep(js, "let NAV=new URLSearchParams(location.search).get('nav')||'rail';", "const NAV='rail';")
     js = rep(js, r"\ndocument\.addEventListener\('click',e=>\{const b=e\.target\.closest\('\[data-nav\]'\).*?\n", "\n", regex=True)
     js = rep(js, r"\ndocument\.addEventListener\('click',e=>\{const b=e\.target\.closest\('\[data-tv\]'\).*?\n", "\n", regex=True)
+    # 首页点和值不进分析页（开奖卡的和值球、开奖历史的和值键都不跳）
+    js = rep(js, "${i==3?'cursor:pointer;':''}--dl:${(3-i)*.12}s\" ${i==3&&!drawing?`data-ana=\"${sum}\"`:''}>", "--dl:${(3-i)*.12}s\">")
+    # 翻页只留按钮，居中，不写「共 N 页」
+    js = rep(js, '${k(\'›\',p+1,0,p>=n)}<span class="cap pgall">共 ${n} 页</span></div>`}', "${k('›',p+1,0,p>=n)}</div>`}")
     js = js.replace('/* ========== 加载 / 空 / 失败（原型里从头像菜单「预览状态」切换） ========== */', '/* ========== 加载 / 空 / 失败 ========== */')
     return js
 
