@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -273,7 +273,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         combination_document = request.url.path in ('/combination/omission.html', '/combination/batch-simulation.html', '/combination/condition-analysis.html', '/combination/auto-simulation.html')
         miniapp_document = request.url.path == '/mini-app/'
         # R100: the new front end (/web/) builds its pages with inline style attributes.
-        web_document = request.url.path == '/web/'
+        web_document = request.url.path in ('/', '/web/')
         if combination_document and not miniapp.settings.token:
             response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         elif not miniapp_document and not combination_document:
@@ -361,20 +361,12 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         set_auth_cookie(response,request,COOKIE,token,max_age=7*86400 if remember else None)
         return {'csrf':csrf,'user':user}
 
-    @app.get('/')
-    async def index():
-        return static.home()
-
+    # R102: the new front end (webapp/web/) is the main site at '/'; it is
+    # mounted by web_client below. The old pages are retired: the Telegram
+    # mini-app and VIP checkout entry points now lead to the new site.
     @app.get('/mini-app/')
     async def miniapp_index():
-        from fastapi.responses import HTMLResponse
-        html = static.home().body.decode('utf-8')
-        html = html.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-miniapp="1">')
-        html = html.replace('width=device-width, initial-scale=1',
-                            'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content')
-        html = html.replace('<meta name="theme-color" content="#2463eb">',
-                            '<meta name="theme-color" content="#e9e5dc">')
-        return HTMLResponse(html)
+        return RedirectResponse('/', status_code=307)
 
     @app.get('/api/miniapp/config')
     async def miniapp_config():
@@ -419,8 +411,8 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     @app.get('/combination/{name:path}', dependencies=[Depends(authorized)])
     def combination_asset(name: str, request: Request):
-        require_vip(request.state.user)
-        return combinations.response(name, store.root, runtime=combination_runtime, store=store, request=request)
+        # R102: the old condition-center pages are retired with the old site.
+        raise HTTPException(404)
 
     @app.get('/healthz')
     async def health(request: Request):
@@ -590,8 +582,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     @app.get('/vip/checkout/{order_id}', dependencies=[Depends(authorized)])
     async def vip_checkout(order_id: str, request: Request):
-        owned_order(request, order_id)
-        return static.checkout()
+        return RedirectResponse('/', status_code=307)
 
     @app.post('/api/account/profile', dependencies=[Depends(authorized)])
     async def save_account_profile(body: AccountProfile, request: Request):
@@ -842,7 +833,10 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         return {'ok': True}
 
 
-    app.mount('/static', static, name='static')
+    # R102: of the old site's static files only the icon is still served.
+    @app.get('/static/wuyou28-icon.png', include_in_schema=False)
+    def site_icon():
+        return FileResponse(STATIC / 'wuyou28-icon.png', headers={'Cache-Control': 'public, max-age=604800'})
     from .web_client import mount_web
     mount_web(app)
     from .redesign_client import mount_client

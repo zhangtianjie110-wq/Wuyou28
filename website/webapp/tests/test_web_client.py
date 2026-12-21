@@ -1,4 +1,4 @@
-"""R100: the new front end is served under /web/ with versioned, cacheable assets."""
+"""R100/R102: the new front end is the main site at / with versioned, cacheable assets under /web/."""
 import re
 
 from fastapi.testclient import TestClient
@@ -18,19 +18,31 @@ def client(tmp_path):
 
 
 def test_web_index_versions_every_asset(client):
-    assert client.get('/web', follow_redirects=False).headers['location'] == '/web/'
-    r = client.get('/web/')
+    # R102: the new front end is the main site; /web/ only redirects there.
+    for path in ('/web', '/web/'):
+        assert client.get(path, follow_redirects=False).headers['location'] == '/'
+    r = client.get('/')
     assert r.status_code == 200 and r.headers['cache-control'] == 'no-cache'
-    for name in ('desktop.css', 'mobile.css', 'conditions.js', 'core.js', 'loader.js', 'desktop.js', 'mobile.js'):
-        assert re.search(re.escape(name) + r'\?v=[0-9a-f]{20}"', r.text), name
+    for name in ('desktop.css', 'mobile.css', 'conditions.js', 'core.js', 'account.js', 'loader.js', 'desktop.js', 'mobile.js'):
+        assert re.search('/web/' + re.escape(name) + r'\?v=[0-9a-f]{20}"', r.text), name
     # Pages render with inline style attributes; scripts stay same-origin only.
     csp = r.headers['content-security-policy']
     assert "style-src 'self' 'unsafe-inline'" in csp and "script-src 'self' ;" in csp
-    assert "'unsafe-inline'" not in client.get('/').headers['content-security-policy']
+    assert "'unsafe-inline'" not in client.get('/api/session').headers['content-security-policy']
+
+
+def test_old_site_pages_are_retired(client):
+    for path in ('/mini-app/', '/vip/checkout/abc'):
+        assert client.get(path, follow_redirects=False).status_code in (307, 401)
+    for path in ('/static/index.html', '/static/app.js', '/static/site.css'):
+        assert client.get(path).status_code == 404, path
+    icon = client.get('/static/wuyou28-icon.png')
+    assert icon.status_code == 200 and icon.headers['content-type'] == 'image/png'
+    assert 'W28Account' in client.get('/web/account.js').text
 
 
 def test_web_assets_cache_and_compress(client):
-    index = client.get('/web/').text
+    index = client.get('/').text
     url = re.search(r'core\.js\?v=[0-9a-f]{20}', index)[0]
     r = client.get('/web/' + url, headers={'accept-encoding': 'gzip'})
     assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip'

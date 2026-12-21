@@ -1,4 +1,5 @@
-"""R100: the new website front end (desktop + mobile), served under /web/.
+"""The website front end (desktop + mobile): R100 served it under /web/,
+R102 makes it the main site at '/' (and /web/ redirects there).
 
 The pages are static files in ``webapp/web/``; every request for data goes to
 the existing public/app APIs.  index.html is rewritten so each asset URL
@@ -44,7 +45,7 @@ class WebClient:
         def versioned(match):
             name = match[2]
             if name in files and name != 'index.html':
-                return f'{match[1]}{name}?v={files[name][1]}"'
+                return f'{match[1]}{PREFIX}/{name}?v={files[name][1]}"'
             return match[0]
         self._index = re.sub(r'((?:src|href|data-desktop|data-mobile)=")([\w.-]+)"', versioned, source).encode('utf-8')
         self._files, self._signature = files, entries
@@ -75,13 +76,14 @@ class WebClient:
 def mount_web(app, client=None):
     client = client or WebClient()
 
-    @app.get(PREFIX, include_in_schema=False)
-    def web_redirect():
-        return RedirectResponse(PREFIX + '/', status_code=307)
-
-    @app.get(PREFIX + '/', include_in_schema=False)
+    @app.get('/', include_in_schema=False)
     def web_index():
         return client.index()
+
+    @app.get(PREFIX, include_in_schema=False)
+    @app.get(PREFIX + '/', include_in_schema=False)
+    def web_redirect():
+        return RedirectResponse('/', status_code=307)
 
     @app.get(PREFIX + '/{name}', include_in_schema=False)
     def web_asset(name: str, request: Request):

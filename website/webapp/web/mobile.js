@@ -268,6 +268,7 @@ function pageAuth(mode){const L=mode=='login';if(!AU.q&&!AU.qBusy)setTimeout(new
  ${L?`${authField('user',AIC.user,'账号','text')}${authField('pw',AIC.lock,'密码',AU.showPw?'text':'password',eye)}${authField('cap',AIC.shield,'验证码答案','text',cap)}
   <div style="display:flex;align-items:center;font:500 13.5px NotoSC;color:var(--ink2);padding:2px 4px"><button type="button" class="chk ${AU.remember?'':'off'}" data-act="au-rem">${AIC.check}</button><span style="margin-left:8px">记住登录状态（7 天）</span><span style="flex:1"></span><button type="button" class="lnk" data-act="au-forgot">忘记密码？</button></div>
   <button class="cta" type="submit" style="margin-top:6px">登录</button>
+  <div style="text-align:center;font:500 13.5px NotoSC;color:var(--ink2)">有邀请码？<button type="button" class="lnk" data-act="au-reg">注册账号</button></div>
 `
  :''}
  </form></section></div>`}
@@ -283,7 +284,7 @@ function bindAuth(){const f=document.getElementById('auform');if(!f)return;f.ons
  f.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{const k=i.id.slice(3);AU[k]=i.value;if(AU.err[k]){delete AU.err[k];i.closest('.fld').classList.remove('err');const n=i.closest('.fld').nextElementSibling;if(n&&/err-t/.test(n.className))n.remove()}
   if(k=='pw'&&S.page=='register'){const lv=pwLevel(i.value);f.querySelectorAll('.pwbar i').forEach((b,j)=>b.style.background=lv>j?['','#e5362c','#f08a00','#18a058'][lv]:'');document.getElementById('pwtip').textContent=`密码强度：${['未填写','弱','中','强'][lv]} · 8 位以上，字母加数字`}}))}
 function meMenu(el){const old=document.getElementById('memenu');if(old)return old.remove();const r=el.getBoundingClientRect();const d=document.createElement('div');d.id='memenu';d.className='memenu';d.style.top=(r.bottom+10)+'px';d.style.right=(innerWidth-r.right)+'px';
- d.innerHTML=`<div style="padding:10px 14px 8px"><div style="font:700 14px Inter,NotoSC">${esc(S.user||'无忧')}</div><div class="cap" style="font-size:12px">收藏 ${S.fav.length} 个</div></div><button data-act="logout" style="border-top:1px solid var(--line);border-radius:0 0 12px 12px">退出登录</button>`;document.body.appendChild(d)}
+ d.innerHTML=`<div style="padding:10px 14px 8px"><div style="font:700 14px Inter,NotoSC">${esc(S.user||'无忧')}</div><div class="cap" style="font-size:12px">收藏 ${S.fav.length} 个</div></div><button data-act="account" style="border-top:1px solid var(--line)">账号设置</button><button data-act="logout" style="border-top:1px solid var(--line);border-radius:0 0 12px 12px">退出登录</button>`;document.body.appendChild(d)}
 /* 消息：收藏的组合开出（App 在手机上本地算，这里一样用开奖历史本地算，看最近 480 期） */
 function bellItems(){return W28.n&&S.fav.length?W28.hitsSince(S.fav,Math.max(0,W28.n-480)).slice(0,60):[]}
 function hasNews(){const h=bellItems()[0];return !!h&&h.issue>+lsGet('wy28seen',0)}
@@ -326,6 +327,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('#memenu,[data-act=me
   case 'cnt-count':return cntSheet('count');case 'cnt-recs':return cntSheet('recs');
   case 'fclear':S.filter=F0();W28.saveFilter(S.filter,S.condDir);S.condShow=60;return render(true);
   case 'me':return meMenu(el);
+  case 'au-reg':return W28Account.register();
+  case 'account':document.getElementById('memenu')?.remove();return W28Account.open();
   case 'logout':document.getElementById('memenu')?.remove();W28.logout().then(()=>{S.user=null;AU.fail=false;location.hash='login'});return;
   case 'au-q':newCaptcha();return render(true);
   case 'au-eye':AU.showPw=!AU.showPw;return render(true);

@@ -458,7 +458,7 @@ const W28 = (() => {
     condition(key) { buildConditions(); return condByKey.get(key) },
     start, poll, retry, timing,
     timeOf, loadTimes, draws, beijingDay,
-    session, captcha, login, logout,
+    session, captcha, login, logout, api,
     syncFavorites, toggleFav, loadFilter, saveFilter, hitsSince,
   };
 })();

@@ -14,7 +14,9 @@ def private_routes(app):
                 '/healthz','/readyz','/api/auth/captcha','/api/login','/api/app/login','/api/register','/api/session',
                 '/mini-app/','/api/miniapp/config','/api/miniapp/auth',
                 # R100: the new front end's static pages (all data still comes from the APIs above).
-                '/web','/web/','/web/{name}')
+                '/web','/web/','/web/{name}',
+                # R102: the new front end is the main site; only the old icon remains.
+                '/static/wuyou28-icon.png')
                 or route.path.startswith('/api/public/'))
         assert private or public,('Route requires explicit access classification',route.path)
         if private:
