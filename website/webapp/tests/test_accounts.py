@@ -99,8 +99,6 @@ def test_private_workspaces_keys_tasks_and_records(site,monkeypatch):
     assert member.get('/api/tasks/'+str(task)+'/records').status_code==404
     assert member.delete('/api/tasks/'+str(task),headers=csrf).status_code==404
     assert member.patch('/api/tasks/'+str(task),json={'state':'paused'},headers=csrf).status_code==404
-    overview=member.get('/api/overview').json()
-    assert overview['watches']==[] and overview['tasks']==[]
     assert app.state.account_context(identity)[2].load()==''
     app.state.account_context(identity)[2].save(KEY)
     assert app.state.account_context(identity)[2].load()==KEY
@@ -225,14 +223,13 @@ def test_public_registration_session_validation_and_permissions(site):
     assert app.state.store.invitations()==[]
     assert member.get('/api/session').json()['user']==result['user']
     assert member.get('/api/account').status_code==200
-    assert member.get('/api/trends').status_code==403
     assert member.get('/api/admin/users').status_code==403
     assert TestClient(app).post('/api/register',json={**body,'username':'PUBLIC_USER'}).status_code==400
     headers={'x-csrf-token':result['csrf']}
     assert member.post('/api/logout',json={},headers=headers).status_code==200
     assert member.get('/api/session').status_code==401
     assert member.post('/api/login',json={'username':body['username'],'password':PASSWORD,'remember':True}).status_code==200
-    assert member.get('/api/overview').json()['tasks']==[]
+    assert member.get('/api/account').status_code==200
 
 
 def test_public_registration_duplicate_is_atomic_without_invitations(tmp_path):

@@ -91,19 +91,6 @@ def test_real_tail_gap_fails_without_partial_publication(successors,tmp_path):
     assert successors.summary()['last']==6
 
 
-def test_public_omissions_uses_same_genuine_history_without_database_mutations(site,successors,monkeypatch):
-    from webapp import next_draw_history
-    monkeypatch.setattr(next_draw_history,'history',lambda store=None:successors)
-    app,client=site
-    with app.state.store.connect() as db:before='\n'.join(db.iterdump())
-    response=client.get('/api/public/omissions')
-    assert response.status_code==200
-    result=response.json()
-    assert result['last']==result['total']==6
-    assert result['dimensions']['sum'][0]['current']==0
-    with app.state.store.connect() as db:assert '\n'.join(db.iterdump())==before
-
-
 def test_incremental_summary_matches_full_scan_after_each_validated_append(successors,tmp_path):
     import sqlite3
     from types import SimpleNamespace
@@ -146,5 +133,3 @@ def test_interval_cache_is_owned_by_each_store_copy(successors,tmp_path,monkeypa
     assert copies[0]._interval_maxima is not None and copies[1]._interval_maxima is not None
     assert successors.summary()['dimensions']['sum'][27]['maxInterval'] is None
     assert copies[0]._interval_maxima['sum'] is not copies[1]._interval_maxima['sum']
-
-

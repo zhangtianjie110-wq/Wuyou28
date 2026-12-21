@@ -138,26 +138,6 @@ def test_unclassified_errors_and_source_revisions_cannot_use_gap_fallback(tmp_pa
         assert catalog.history_stats.request() is None
 
 
-def test_real_api_exposes_cutoff_without_mutating_orders(site):
-    app,client=site;login(client)
-    store=app.state.store;source(store)
-    runtime=app.state.combination_runtime
-    runtime.seed=dict(routes=[dict(config=universe[KEY])])
-    runtime.history_seed=[[FIRST,draw(FIRST)['time'],'0+1+2',3]]
-    runtime.occurrence_index=OccurrenceIndex(runtime)
-    runtime.occurrence_index.configs=universe
-    catalog=app.state.auto_simulation;catalog.index=dict(last=FIRST)
-    runtime.refresh();runtime.occurrence_index.sync_source();catalog.history_stats._scan();catalog.refresh()
-    runtime.occurrence_index.build(universe[KEY])
-    with store.connect() as db:
-        protected={name:[tuple(r) for r in db.execute('SELECT * FROM '+name)]
-                   for name in ('tasks','web_task_runs','web_task_orders','task_records')}
-    response=client.get('/api/auto-simulation/conditions?filter=favorites')
-    assert response.status_code==200 and response.json()['historicalOnly']
-    with store.connect() as db:
-        for name,rows in protected.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+name)]==rows
-
-
 def test_gap_fallback_does_not_relax_full_archive_origin_or_internal_continuity(tmp_path):
     class FullRuntime(CombinationRuntime):
         @property

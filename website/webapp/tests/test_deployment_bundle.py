@@ -55,7 +55,7 @@ with TestClient(app) as client:
     assert client.get('/static/free-prediction.js').status_code==404
     assert client.get('/static/telegram.js').status_code==404
     assert client.get('/mini-app/').status_code==404
-    assert client.get('/selected/',follow_redirects=False).headers['location']=='/'
+    assert client.get('/selected/').status_code==404
     assert client.get('/static/wuyou28-icon.png').status_code==200
     for name in ('desktop.js','desktop.css','core.js','account.js'):
         assert client.get('/web/'+name).status_code==200

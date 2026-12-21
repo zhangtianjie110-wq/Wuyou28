@@ -43,15 +43,6 @@ class Input(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
 
-class FavoriteChange(Input):
-    key: str = Field(min_length=1, max_length=200)
-    saved: bool = Field(strict=True)
-
-
-class FavoriteImport(Input):
-    keys: list[str] = Field(max_length=2500)
-
-
 class AppLogin(Input):
     username: str = Field(min_length=3, max_length=32)
     password: str = Field(min_length=1, max_length=256)
@@ -523,33 +514,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         set_auth_cookie(response,request,SIGNED_OUT,'1',max_age=7*86400)
         return {'ok': True}
 
-    @app.get('/api/public/overview')
-    def public_overview():
-        rows = store.draws(page_size=12)
-        latest, stamp = store.cached('kj', limit=1)
-        status = service.status()
-        # Public browsing only reads shared draw data, never an account workspace
-        # or upstream configuration/error details.
-        public_status = dict(state=status['state'] if status['state'] in ('online','waiting') else 'waiting',
-                             error='开奖数据暂未更新，正在等待同步。' if status['error'] else '',
-                             draw_status=status['draw_status'], captured_at=stamp)
-        return dict(status=public_status, draws=rows,
-                    countdown=latest.get('countdown','') if latest else '', countdown_at=stamp,
-                    user=None, watches=[], tasks=[])
-
-    @app.get('/api/overview', dependencies=[Depends(authorized)])
-    def overview(request: Request, compact: bool = False):
-        private_store,private_service,_=request.state.account
-        rows = store.draws(page_size=12)
-        latest, stamp = store.cached('kj', limit=1)
-        return dict(status=service.status(), draws=rows, countdown=latest.get('countdown','') if latest else '',
-                    countdown_at=stamp, user=request.state.user,
-                    watches=[], tasks=[] if compact else private_store.tasks(),
-                    **({'operations': operations.summary()} if not compact and request.state.user['role']=='admin' else {}))
-
-
     @app.get('/api/public/draws')
-    @app.get('/api/draws', dependencies=[Depends(authorized)])
     def draws(page: int=Query(1,ge=1,le=1000000), page_size: int=Query(50,ge=1,le=100),
                     issue: str=Query('',max_length=20), day: str=Query('',max_length=10)):
         if issue and not issue.isdigit():
@@ -584,79 +549,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         except (OSError, ValueError, KeyError, sqlite3.Error) as error:
             raise HTTPException(503, '完整真实历史暂时无法读取，请稍后重试') from error
 
-    @app.get('/api/public/omissions')
-    def omissions():
-        from .next_draw_history import history
-        try:
-            return history(store).summary()
-        except (OSError, ValueError, KeyError):
-            logging.getLogger(__name__).exception('Real omission history unavailable')
-            raise HTTPException(503, '完整真实历史暂时无法读取，请稍后重试')
-
-    @app.get('/api/public/trends')
-    @app.get('/api/trends', dependencies=[Depends(authorized)])
-    def trends(limit: int=Query(25,ge=20,le=100)):
-        if limit not in (20,25,50,100):
-            raise HTTPException(422, '统计期数需为20、25、50或100')
-        return store.draws(page_size=limit)
-
-    @app.get('/api/trend-orders', dependencies=[Depends(authorized)])
-    def trend_orders(request: Request, issues: str=Query('',max_length=2100), limit: int | None=Query(None)):
-        if limit is not None and (limit not in (20,25,50,100) or issues):
-            raise HTTPException(422,'期数无效')
-        draws=store.draws(page_size=limit) if limit is not None else None
-        selected=([row['nbr'] for row in draws['items']] if draws is not None else
-                  list(dict.fromkeys(issues.split(','))) if issues else [])
-        if len(selected)>100 or any(not i.isascii() or not i.isdecimal() or len(i)>20 for i in selected):
-            raise HTTPException(422,'期号无效')
-        from .trend_orders import totals
-        result=dict(items=totals(request.state.account[0],selected),unit='cents')
-        if draws is not None:result['draws']=draws
-        return result
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    @app.get('/api/combination-favorites', dependencies=[Depends(authorized)])
-    def combination_favorites(request: Request):
-        from .mobile import favorites
-        return favorites(request.state.account[0])
-
-    @app.post('/api/combination-favorites', dependencies=[Depends(authorized)])
-    async def import_combination_favorites(body: FavoriteImport, request: Request):
-        from .mobile import favorites
-        return await asyncio.to_thread(favorites, request.state.account[0], initial=body.keys)
-
-    @app.patch('/api/combination-favorites', dependencies=[Depends(authorized)])
-    async def change_combination_favorite(body: FavoriteChange, request: Request):
-        from .mobile import favorites
-        return await asyncio.to_thread(favorites, request.state.account[0], key=body.key, saved=body.saved)
-
     # iOS app: the same favorites as the website, plus the app's single sums
     # and the issue each favorite was starred at (see app_sync.py).
     @app.get('/api/app/favorites', dependencies=[Depends(authorized)])
@@ -686,49 +578,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         value = body.filter.model_dump() if body.filter is not None else None
         return await asyncio.to_thread(save_filter, request.state.account[0], value, body.sort)
 
-    @app.get('/api/combination-summary', dependencies=[Depends(authorized)])
-    async def combination_summary(request: Request):
-        from .mobile import summary
-        return await asyncio.to_thread(summary, request.state.account[0], virtual_only=True)
-
-    @app.get('/api/auto-simulation', dependencies=[Depends(authorized)])
-    def simulation_summary(request: Request):
-        require_vip(request.state.user)
-        return auto_simulation.summary()
-
-    @app.get('/api/auto-simulation/conditions', dependencies=[Depends(authorized)])
-    def simulation_conditions(request: Request, page: int = Query(1,ge=1,le=1000000000),
-                              filter: Literal['all','active','favorites'] = 'all',
-                              sort: Literal['','odds','omission','average','appearances'] = 'omission', direction: Literal['asc','desc'] = 'desc',
-                              active_only: bool = False, search: str = Query('', max_length=200),
-                              category: Literal['all','sum','tail'] = 'all',
-                              odds_band: Literal['all','1300-3000','3500-6000','6500-9000','10000-14000','15000-18000'] = 'all',
-                              sum_value: int | None = Query(None,ge=0,le=27),
-                              tail_value: int | None = Query(None,ge=0,le=9)):
-        from .mobile import favorites
-        require_vip(request.state.user)
-        return auto_simulation.conditions(page=page,filter=filter,
-                    favorites=favorites(request.state.account[0])['keys'],sort=sort,direction=direction,active_only=active_only,search=search,category=category,odds_band=odds_band,sum_value=sum_value,tail_value=tail_value)
-
-    @app.get('/api/auto-simulation/filter', dependencies=[Depends(authorized)])
-    def filter_conditions(request: Request, page: int = Query(1,ge=1,le=1000000000),
-                          filter: Literal['all','favorites'] = 'all',
-                          sort: str = Query('odds',pattern='^(odds|average|share|previous|current)$'),
-                          direction: str = Query('desc',pattern='^(asc|desc)$')):
-        require_vip(request.state.user)
-        from .mobile import favorites
-        result = auto_simulation.conditions(page=page,filter=filter,favorites=favorites(request.state.account[0])['keys'],
-            sort=sort, direction=direction, criteria=None,window=0)
-        fields = ('key','number','seq','odds','averageOmission','intervalShare','previousMultiple','currentMultiple')
-        return dict(result, items=[{name: row.get(name) for name in fields} for row in result['items']])
-
-    @app.get('/api/auto-simulation/condition', dependencies=[Depends(authorized)])
-    def simulation_condition(request: Request, key: str = Query(min_length=1,max_length=200), count: int = Query(default=100,ge=0,le=1000), through: int | None = Query(default=None,ge=1)):
-        require_vip(request.state.user)
-        if count not in (50,100,200,500,1000,0): raise HTTPException(422,'Unsupported appearance count')
-        try: return auto_simulation.condition(key,count,through) if through is not None else auto_simulation.condition(key,count)
-        except ValueError as error: raise HTTPException(400,str(error))
-
     @app.post('/api/settings/password', dependencies=[Depends(authorized)])
     async def set_password(body: Password,request: Request):
         user=request.state.user
@@ -744,5 +593,4 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         return FileResponse(STATIC / 'wuyou28-icon.png', headers={'Cache-Control': 'public, max-age=604800'})
     from .web_client import mount_web
     mount_web(app)
-    from .redesign_client import mount_client
-    return mount_client(app, authorized)
+    return app

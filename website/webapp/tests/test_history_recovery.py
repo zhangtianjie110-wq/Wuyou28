@@ -144,26 +144,3 @@ def test_background_worker_rechecks_gaps_even_while_individual_retries_wait(tmp_
             assert scheduled==[('3512414',dict(recheck=True))]
         finally:await service.close()
     asyncio.run(scenario())
-
-
-def test_catalog_during_gap_hides_warm_statistics_and_exposes_cause(site):
-    app,client=site;login(client)
-    runtime=app.state.combination_runtime;catalog=app.state.auto_simulation
-    runtime.occurrence_index=OccurrenceIndex(runtime)
-    runtime.history_version='4';runtime.occurrence_index.source_signature=(4,None)
-    runtime.history_error=None;runtime.report=dict(ready=True);catalog.report=dict(ready=True)
-    with app.state.store.connect() as db:
-        db.executemany('INSERT INTO occurrence_draws VALUES(?,?,?,?)',[
-            (i,'2026-01-01 00:00:00','1+2+3',6) for i in range(1,5)])
-    catalog.history_stats._scan()
-    assert client.get('/api/auto-simulation/conditions').json()['statisticsReady']
-    error='开奖历史缺少第 3512395—3512413 期（19期），正在自动重试补齐'
-    runtime.history_error=error;runtime.report=dict(ready=False)
-    catalog.report=dict(ready=False,error=error)
-    data=client.get('/api/auto-simulation/conditions').json()
-    assert data['ready'] and not data['historyReady'] and not data['statisticsReady']
-    assert data['historyError']==error and len(data['items'])==25
-    assert all(item['appearanceCount'] is None and item['averageOmission'] is None
-               and item.get('currentOmission') is None for item in data['items'])
-    runtime.history_error=None;runtime.report=dict(ready=True);catalog.report=dict(ready=True)
-    assert client.get('/api/auto-simulation/conditions').json()['statisticsReady']

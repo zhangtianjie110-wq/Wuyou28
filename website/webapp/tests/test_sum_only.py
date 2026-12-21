@@ -54,17 +54,6 @@ def test_historical_decoder_does_not_register_invalid_routes(key):
     assert historical_digit_number(key) is None
 
 
-def test_retired_favorite_reads_and_sum_writes_preserve_stored_digit_keys(site):
-    app,client=site;headers=login(client);store=app.state.account_context(1)[0]
-    store.put(FAVORITES,[DIGIT,SUM,ACTIVE])
-    assert client.get('/api/combination-favorites').json()['keys']==[ACTIVE]
-    assert store.get(FAVORITES)==[DIGIT,SUM,ACTIVE]
-    favorites(store,key='sum,sum:0|11',saved=True)
-    assert DIGIT in store.get(FAVORITES)
-    assert DIGIT not in favorites(store)['keys']
-    assert client.patch('/api/combination-favorites',json=dict(key=DIGIT,saved=True),headers=headers).status_code==400
-
-
 def test_old_digit_task_and_orders_survive_rejected_start_and_direct_urls(site):
     app,client=site;headers=login(client);store=app.state.account_context(1)[0]
     task=save_task(store,CombinationSettings(key=ACTIVE).model_dump())
@@ -84,8 +73,6 @@ def test_old_digit_task_and_orders_survive_rejected_start_and_direct_urls(site):
     before=snapshot()
     assert client.post('/api/combination-tasks',json=dict(key=DIGIT),headers=headers).status_code==404
     assert client.patch('/api/tasks/'+str(identity),json=dict(state='running'),headers=headers).status_code==404
-    assert client.get('/api/auto-simulation/conditions?category=digit').status_code==422
-    assert client.get('/api/auto-simulation/conditions?odds_band=1000').status_code==422
     assert client.get(f'/api/combination-tasks/{identity}/records').status_code==404
     assert client.get('/api/combination-tasks').status_code==404
     assert store.tasks()[0]['id']==identity

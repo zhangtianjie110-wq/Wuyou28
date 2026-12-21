@@ -143,20 +143,6 @@ def test_slow_single_repair_does_not_occupy_live_or_prediction_executor(tmp_path
     asyncio.run(scenario())
 
 
-def test_conflict_blocks_already_warm_condition_statistics_before_next_worker_tick(site):
-    app,client=site;login(client)
-    runtime=app.state.combination_runtime;catalog=app.state.auto_simulation
-    store=app.state.store
-    store.save_draws([draw(3512394)])
-    runtime.history_error=None;runtime.history_version='3512394';runtime.report=dict(ready=True)
-    catalog.report=dict(ready=True)
-    with pytest.raises(ValueError):store.save_draws([dict(draw(3512394),number='2+2+3=7',combination='小单')])
-    data=client.get('/api/auto-simulation/conditions').json()
-    assert not data['historyReady'] and not data['statisticsReady']
-    assert '3512394' in data['historyError'] and '冲突' in data['historyError']
-    assert all(row['appearanceCount'] is None for row in data['items'])
-
-
 def test_old_database_initializes_new_evidence_tables_without_changing_existing_rows(tmp_path):
     store=WebStore(tmp_path)
     store.put('web_order_recovery:cancel',dict(delivery='UNKNOWN'))

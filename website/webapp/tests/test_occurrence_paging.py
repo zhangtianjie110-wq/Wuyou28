@@ -103,28 +103,3 @@ def test_summary_cache_is_bounded_and_index_shutdown_joins_worker(source):
     future=index.executor.submit(lambda:index.compact_result(c,50,1))
     index.close()
     assert future.done() and all(not thread.is_alive() for thread in index.executor._threads)
-
-
-def test_concurrent_account_requests_share_only_public_catalog_data(site,monkeypatch):
-    from fastapi.testclient import TestClient
-    from .test_accounts import register
-    from .vip_support import grant_vip
-    app,admin=site;admin_csrf=login(admin);member=TestClient(app)
-    registered=register(member,'paging_user');assert registered.status_code==200,registered.text
-    identity=registered.json();grant_vip(app,identity['user']['id'])
-    monkeypatch.setattr(app.state.auto_simulation.history_stats,'request',lambda:None)
-    keys=[r['key'] for r in admin.get('/api/auto-simulation/conditions?sort=odds').json()['items'][:2]]
-    member_csrf={'x-csrf-token':identity['csrf']}
-    for client,csrf,key in ((admin,admin_csrf,keys[0]),(member,member_csrf,keys[1])):
-        assert client.patch('/api/combination-favorites',json=dict(key=key,saved=True),headers=csrf).status_code==200
-    def read_account(pair):
-        client,key=pair
-        for _ in range(10):
-            response=client.get('/api/auto-simulation/conditions?sort=odds').json()
-            assert [r['key'] for r in response['items'] if r['saved']]==[key]
-            own=client.get('/api/auto-simulation/conditions?sort=odds&filter=favorites').json()
-            assert own['total']==1 and own['items'][0]['key']==key
-            assert client.get('/api/combination-favorites').json()['keys']==[key]
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(read_account,[(admin,keys[0]),(member,keys[1])]))
-    assert len(app.state.auto_simulation._universe_query_cache)<=16

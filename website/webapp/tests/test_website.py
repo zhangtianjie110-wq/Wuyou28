@@ -41,42 +41,19 @@ def login(client):
 
 def test_home_overview_and_history_use_synced_draws(site):
     app,c=site;login(c)
-    assert c.get('/api/overview').json()['draws']['items']==[]
+    assert c.get('/api/public/draws').json()['items']==[]
     asyncio.run(app.state.service.fetch('kj',{'limit':100}))
-    response=asyncio.run(app.state.service.fetch('kj',{'limit':1}))
-    overview=c.get('/api/overview').json()
-    assert overview['countdown']==response['payload']['countdown']=='02:40'
-    assert overview['countdown_at']==response['captured_at']
-    assert overview['status']['state']=='online' and overview['draws']['total']==100
-    assert len(overview['draws']['items'])==12
+    first=c.get('/api/public/draws?page_size=12').json()
+    assert first['total']==100 and len(first['items'])==12
     for limit in (20,50,100):
-        rows=c.get(f'/api/draws?page_size={limit}').json()['items']
-        assert len(rows)==limit and rows[:12]==overview['draws']['items']
+        rows=c.get(f'/api/public/draws?page_size={limit}').json()['items']
+        assert len(rows)==limit and rows[:12]==first['items']
         assert all(int(a['nbr'])>int(b['nbr']) for a,b in zip(rows,rows[1:]))
-
-
-def test_compact_overview_keeps_auth_and_skips_task_and_admin_aggregation(site,monkeypatch):
-    app,client=site
-    assert client.get('/api/overview?compact=true').status_code==401
-    login(client)
-    baseline=client.get('/api/overview').json()
-    calls=[]
-    monkeypatch.setattr(app.state.store,'tasks',lambda:calls.append('tasks') or [])
-    compact=client.get('/api/overview?compact=true').json()
-    assert not calls and 'operations' not in compact
-    for field in ('user','draws','countdown','countdown_at'):
-        assert compact[field]==baseline[field]
-    assert client.get('/api/overview').status_code==200
-    assert calls==['tasks']
-
-
-
-
 
 
 def test_authentication_session_csrf_and_logout(site):
     app,c=site
-    assert c.get('/api/overview').status_code==401
+    assert c.get('/api/account').status_code==401
     assert c.get('/').status_code==200
     assert c.post('/api/login',json={'password':'wrong'}).status_code==401
     headers=login(c)
@@ -189,7 +166,7 @@ def test_history_import_is_read_only_and_idempotent(site,tmp_path):
     assert app.state.store.import_history(path)==1
     assert app.state.store.import_history(path)==0
     assert hashlib.sha256(path.read_bytes()).hexdigest()==before
-    login(c);assert c.get('/api/draws').json()['total']==1
+    login(c);assert c.get('/api/public/draws').json()['total']==1
 
 
 
@@ -381,4 +358,4 @@ def test_secure_cookie_with_public_origin(tmp_path,monkeypatch):
         r=c.post('/api/login',json={'password':PASSWORD},headers={'Origin':'https://personal.example'})
         assert 'Secure' in r.headers['set-cookie']
         assert r.headers['strict-transport-security']
-        assert c.get('/api/overview').status_code==200
+        assert c.get('/api/account').status_code==200

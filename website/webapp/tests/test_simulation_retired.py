@@ -73,7 +73,7 @@ def test_removed_execution_is_not_shipped_and_shared_analysis_remains(site):
     from webapp.deploy.build_bundle import source_paths
     names={p.relative_to(WEB.parent).as_posix() for p in source_paths(WEB.parent)}
     assert not names&{'webapp/simulation.py','webapp/simulation_runtime.py','webapp/simulation_cleanup.py'}
-    for path in ('/api/auto-simulation/conditions','/api/combination-favorites'):
-        assert client.get(path).status_code==200,path
+    for path in ('/api/auto-simulation/conditions','/api/combination-favorites','/api/overview','/api/trends'):
+        assert client.get(path).status_code==404,path
     assert client.get('/combination/auto-simulation.html').status_code==404
-    assert client.get('/selected/',follow_redirects=False).headers['location']=='/'
+    assert client.get('/selected/').status_code==404

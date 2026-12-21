@@ -203,12 +203,10 @@ def test_member_payment_credits_owner_not_admin(site):
     chain=Chain();app.state.payments.reader=chain
     member=TestClient(app);response=register(member)
     headers={'x-csrf-token':response.json()['csrf']}
-    assert member.get('/api/trends').status_code==403
     order=member.post('/api/vip/orders',json={'plan':0,'method':'usdt'},headers=headers).json()
     chain.fund(order,timestamp=int((order['created']+.001)*1000))
     app.state.payments.poll(force=True)
     assert member.get('/api/account').json()['user']['is_vip']
-    assert member.get('/api/trends').status_code==200
     assert not admin.get('/api/account').json()['user']['is_vip']
 
 

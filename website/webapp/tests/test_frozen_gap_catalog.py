@@ -40,21 +40,3 @@ def test_retired_ids_cannot_be_selected_searched_or_favorited(site):
         assert all(row['key']!=c['key'] for row in engine.conditions(search=c['key'])['items'])
         assert engine.conditions(filter='favorites',favorites=[c['key']])['total']==0
         with pytest.raises(ValueError):engine.condition(c['key'])
-
-
-def test_retired_saved_task_reads_leave_database_unchanged(site):
-    app,client=site;login(client)
-    store=app.state.store
-    # Preserve a route too long for the legacy quote path, including its ID.
-    c=all_configurations()['pattern,pattern,pattern,pattern,pattern,pattern,pattern:对子|对子|对子|对子|对子|对子|对子']
-    assert c['key'] not in universe
-    with store.connect() as db:
-        db.execute("INSERT INTO tasks(id,name,min_rate,window,state,created) VALUES(91,?,0,20,'paused',0)",(c['number'],))
-    store.put('task_config:91',dict(combination=dict(key=c['key'],amount=1,entry='condition',signal_plan='completed-w100-m2')))
-    # Initialize the normal progress schema before comparing the read path.
-    client.get('/api/combination-tasks')
-    with store.connect() as db:before=list(db.iterdump())
-    result=client.get('/api/combination-tasks')
-    assert result.status_code==404
-    assert client.get('/api/auto-simulation/condition',params=dict(key=c['key'])).status_code==400
-    with store.connect() as db:assert list(db.iterdump())==before

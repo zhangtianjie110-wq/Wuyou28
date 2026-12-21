@@ -159,9 +159,6 @@ def test_health_detects_stale_draw_even_with_fresh_cache_and_protects_details(si
     assert client.get('/readyz').json() == {'ok': True, 'state': 'ready'}
     client.post('/api/login', json={'password': PASSWORD})
     report = client.get('/api/admin/health').json()
-    reminder = client.get('/api/overview').json()['operations']
-    assert set(reminder) == {'ok', 'state', 'checked_at', 'failed'}
-    assert KEY not in str(reminder)
     assert isinstance(report['alerts'], list)
     assert report['checks']['databases']['count'] == 1
     assert KEY not in str(report)
@@ -233,9 +230,6 @@ def test_maintenance_health_requires_fresh_cache_and_no_transport_fault(site,mon
     monkeypatch.setattr(operations,'age_seconds',lambda stamp:0)
     report=app.state.operations.collect()['checks']['synchronization']
     assert report['ok'] and report['draw_status']['state']=='maintenance'
-    public=client.get('/api/public/overview').json()
-    assert not public['status']['error'] and public['status']['draw_status']['expected']
-    assert public['user'] is None and public['tasks']==[]
     app.state.service.last_error='transport failed'
     assert not app.state.operations.collect()['checks']['synchronization']['ok']
     app.state.service.last_error=''

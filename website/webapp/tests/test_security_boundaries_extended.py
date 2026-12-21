@@ -10,7 +10,7 @@ def private_routes(app):
         if not isinstance(route,APIRoute):continue
         private=any(getattr(dependency.call,'__name__','') in ('authorized','administrator','workspace')
                     for dependency in route.dependant.dependencies)
-        public=(route.path in ('/','/selected/','/client','/client/{legacy_path:path}',
+        public=(route.path in ('/',
                 '/healthz','/readyz','/api/auth/captcha','/api/login','/api/app/login','/api/register','/api/session',
                 # R100: the new front end's static pages (all data still comes from the APIs above).
                 '/web','/web/','/web/{name}',
@@ -36,7 +36,7 @@ def test_every_private_route_rejects_anonymous_identity_spoofing(site):
                                 json={} if method not in ('GET','HEAD') else None)
         assert response.status_code==401,(method,path,response.status_code,response.text)
         checked.append((method,path))
-    assert len(checked)>=39
+    assert len(checked)>=20
     assert protected_rows(app.state.store)==before
 
 
@@ -50,7 +50,7 @@ def test_every_private_mutation_requires_csrf_even_with_admin_session(site):
         response=client.request(method,path,json={})
         assert response.status_code==403,(method,path,response.status_code,response.text)
         checked.append((method,path))
-    assert len(checked)>=15
+    assert len(checked)>=10
     assert protected_rows(app.state.store)==before
 
 

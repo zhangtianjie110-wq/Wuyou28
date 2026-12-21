@@ -72,21 +72,3 @@ project:x.samples.map(c=>RollRules.simulationProject(c.types,c.seq,1).at(-1))}))
         assert js['number']==c['number'] and js['odds']==pricing.project(markets(c['key']),1)[0]/100
     for c,js in zip(samples,result['project'],strict=True):
         assert pricing.project(markets(c['key']),1)==(js['returned'],js['returnedMax'])
-
-
-
-
-
-
-def test_tail_filter_favorites_settings_and_invalid_routes(site):
-    app,client=site;headers=login(client)
-    page=client.get('/api/auto-simulation/conditions',params=dict(category='tail',sort='odds')).json()
-    assert page['total']==0 and page['items']==[]
-    assert client.patch('/api/combination-favorites',json=dict(key=KEY,saved=True),headers=headers).status_code==400
-    assert client.post('/api/combination-tasks',json=dict(key=KEY),headers=headers).status_code==404
-    assert client.get('/api/auto-simulation/conditions?category=all&filter=favorites').json()['total']==0
-    with pytest.raises(ValueError):settings_data(dict(key=KEY))
-    for key in ('tail:0','tail,tail:0|1','tail,tail,tail:0|1|2','tail,tail,tail,tail:0|1|2|10','tail,sum,tail,tail:0|1|2|3'):
-        with pytest.raises(ValueError):CombinationSettings(key=key)
-    for legs in ([('0',100)],[('0',1),('10',64),('20',34)],[('0',0),('10',64),('20',36)]):
-        with pytest.raises(ValueError):pricing.validate(legs)

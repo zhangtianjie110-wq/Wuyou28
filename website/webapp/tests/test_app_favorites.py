@@ -44,42 +44,6 @@ def test_web_account_login_wrong_password_and_session(site):
     assert session['user']['username'] == 'member01' and session['csrf']
 
 
-def test_favorites_shared_both_ways(site):
-    app, c = site
-    h = member(app, c)
-    assert c.get('/api/app/favorites').json() == {'keys': [], 'starts': {}}
-    # App stars a single sum (app only) and a two-draw chain the website offers.
-    assert c.patch('/api/app/favorites', json={'key': '13', 'saved': True, 'start': 500}, headers=h).status_code == 200
-    r = c.patch('/api/app/favorites', json={'key': '00 13', 'saved': True, 'start': 501}, headers=h)
-    assert r.json() == {'keys': ['13', '00 13'], 'starts': {'13': 500, '00 13': 501}}
-    assert c.patch('/api/app/favorites', json={'key': '尾37', 'saved': True}, headers=h).json()['keys'] == ['13', '00 13', '尾37']
-    c.patch('/api/app/favorites', json={'key': '尾37', 'saved': False}, headers=h)
-    assert c.get('/api/combination-favorites').json()['keys'] == ['sum,sum:0|13']
-    # Website stars a three-draw chain; the app sees it.
-    assert c.patch('/api/combination-favorites', json={'key': 'sum,sum,sum:24|17|13', 'saved': True}, headers=h).status_code == 200
-    assert c.get('/api/app/favorites').json()['keys'] == ['13', '00 13', '24 17 13']
-    # Website removes the app's chain; it disappears from the app too.
-    c.patch('/api/combination-favorites', json={'key': 'sum,sum:0|13', 'saved': False}, headers=h)
-    assert c.get('/api/app/favorites').json() == {'keys': ['13', '24 17 13'], 'starts': {'13': 500}}
-    # App removes the web favorite.
-    r = c.patch('/api/app/favorites', json={'key': '24 17 13', 'saved': False}, headers=h)
-    assert r.json()['keys'] == ['13']
-    assert c.get('/api/combination-favorites').json()['keys'] == []
-
-
-def test_merge_from_phone_never_removes(site):
-    app, c = site
-    h = member(app, c)
-    c.patch('/api/combination-favorites', json={'key': 'sum,sum:0|9', 'saved': True}, headers=h)
-    r = c.post('/api/app/favorites', json={'keys': ['07', '00 13', '01 01'], 'starts': {'07': 9}}, headers=h)
-    assert r.status_code == 200, r.text
-    assert r.json() == {'keys': ['00 09', '07', '00 13', '01 01'], 'starts': {'07': 9}}
-    # Merging again is harmless and keeps the first start issue.
-    r = c.post('/api/app/favorites', json={'keys': ['07'], 'starts': {'07': 99}}, headers=h)
-    assert r.json()['starts'] == {'07': 9}
-    assert set(c.get('/api/combination-favorites').json()['keys']) == {'sum,sum:0|9', 'sum,sum:0|13'}
-
-
 def test_accounts_are_separate_and_input_checked(site):
     app, c = site
     h = member(app, c)
@@ -93,13 +57,6 @@ def test_accounts_are_separate_and_input_checked(site):
     app.state.store.register('member02', 'secret1234567')
     assert app_login(c, 'member02', 'secret1234567').status_code == 200
     assert c.get('/api/app/favorites').json() == {'keys': [], 'starts': {}}
-
-
-def test_untouched_website_row_stays_missing_for_browser_import(site):
-    app, c = site
-    h = member(app, c)
-    c.patch('/api/app/favorites', json={'key': '05', 'saved': True}, headers=h)
-    assert c.get('/api/combination-favorites').json()['initialized'] is False
 
 
 def test_app_login_without_image_challenge(site):
