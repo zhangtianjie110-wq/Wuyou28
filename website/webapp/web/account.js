@@ -28,12 +28,12 @@ const W28Account = (() => {
 @media (max-width:760px){#acct{align-items:flex-end}#acct .box{width:100vw;max-height:88vh;border-radius:20px 20px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}`;
   let tab = 'pw', box = null, state = {};
 
-  function open() {
+  function open(start = 'pw') {
     if (!document.getElementById('acct-css')) {
       const s = document.createElement('style'); s.id = 'acct-css'; s.textContent = CSS; document.head.appendChild(s);
     }
     close();
-    tab = 'pw'; state = {};
+    tab = start; state = {};
     box = document.createElement('div'); box.id = 'acct';
     box.addEventListener('click', onClick);
     box.addEventListener('submit', onSubmit);
@@ -85,7 +85,7 @@ ${tab === 'reg' ? regView() : tab === 'pw' ? pwView() : tab === 'inv' ? invView(
     const rows = state.inv.map(i => {
       const status = i.used_by ? '已被 ' + esc(i.used_by) + ' 使用' : i.expires <= now ? '已失效' : '有效，' + day(i.expires) + ' 到期';
       const live = !i.used_by && i.expires > now;
-      return `<div class="row"><div class="grow"><div>邀请码 #${i.id}</div><div class="cap">${day(i.created)} 生成 · ${status}</div></div>${live ? `<button class="sm red" data-ac="revoke" data-id="${i.id}">作废</button>` : ''}</div>`;
+      return `<div class="row"><div class="grow"><div>邀请码 #${i.id}</div><div class="cap">${day(i.created)} 生成　${status}</div></div>${live ? `<button class="sm red" data-ac="revoke" data-id="${i.id}">作废</button>` : ''}</div>`;
     }).join('');
     return `<button class="go" style="margin-top:0" data-ac="invite" ${state.busy ? 'disabled' : ''}>生成新邀请码</button>${fresh}
 <div class="msg err">${esc(state.err || '')}</div>${rows || '<div class="empty">还没有邀请码</div>'}`;
@@ -96,7 +96,7 @@ ${tab === 'reg' ? regView() : tab === 'pw' ? pwView() : tab === 'inv' ? invView(
     const rows = state.users.map(u => {
       const isAdmin = u.id === 1 || u.role === 'admin';
       const reset = state.reset === u.id ? `<form data-form="reset" data-id="${u.id}" style="display:flex;gap:8px;margin-top:8px"><input type="password" name="pw" placeholder="新密码（10～64 个字符）" autocomplete="new-password" maxlength="256" required><button class="sm">确定</button></form>` : '';
-      return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div>${esc(u.username)}${isAdmin ? '（管理员）' : ''}</div><div class="cap">${day(u.created)} 注册 · ${u.disabled ? '已禁用' : '正常'}</div></div>
+      return `<div class="row" style="flex-wrap:wrap"><div class="grow"><div>${esc(u.username)}${isAdmin ? '（管理员）' : ''}</div><div class="cap">${day(u.created)} 注册　${u.disabled ? '已禁用' : '正常'}</div></div>
 ${isAdmin ? '' : `<button class="sm" data-ac="reset" data-id="${u.id}">重置密码</button><button class="sm ${u.disabled ? '' : 'red'}" data-ac="toggle" data-id="${u.id}" data-off="${u.disabled ? 0 : 1}">${u.disabled ? '启用' : '禁用'}</button>`}<div style="flex-basis:100%">${reset}</div></div>`;
     }).join('');
     return `<div class="msg ${state.err ? 'err' : 'ok'}" style="margin-top:0">${esc(state.err || state.ok || '')}</div>${rows || '<div class="empty">没有用户</div>'}`;

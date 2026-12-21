@@ -239,5 +239,6 @@ def build(kind):
     print(kind, len(css), len(js))
 
 
-for k in SRC:
-    build(k)
+if __name__ == '__main__':
+    for k in SRC:
+        build(k)
