@@ -11,8 +11,10 @@ def private_routes(app):
         private=any(getattr(dependency.call,'__name__','') in ('authorized','administrator','workspace')
                     for dependency in route.dependant.dependencies)
         public=(route.path in ('/','/selected/','/client','/client/{legacy_path:path}',
-                '/healthz','/readyz','/api/auth/captcha','/api/login','/api/register','/api/session',
-                '/mini-app/','/api/miniapp/config','/api/miniapp/auth')
+                '/healthz','/readyz','/api/auth/captcha','/api/login','/api/app/login','/api/register','/api/session',
+                '/mini-app/','/api/miniapp/config','/api/miniapp/auth',
+                # R100: the new front end's static pages (all data still comes from the APIs above).
+                '/web','/web/','/web/{name}')
                 or route.path.startswith('/api/public/'))
         assert private or public,('Route requires explicit access classification',route.path)
         if private:

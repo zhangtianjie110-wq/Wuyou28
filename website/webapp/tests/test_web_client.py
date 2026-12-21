@@ -1,0 +1,48 @@
+"""R100: the new front end is served under /web/ with versioned, cacheable assets."""
+import re
+
+from fastapi.testclient import TestClient
+import pytest
+
+from webapp.server import create_app
+from webapp.tests.samples import KEY, SampleClient
+from webapp.vault import MemoryVault
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(tmp_path / 'site', vault=MemoryVault(KEY), client_factory=SampleClient, background=False,
+                     legacy_history=tmp_path / 'legacy.db', account_vault_factory=lambda root, identity: MemoryVault())
+    with TestClient(app) as c:
+        yield c
+
+
+def test_web_index_versions_every_asset(client):
+    assert client.get('/web', follow_redirects=False).headers['location'] == '/web/'
+    r = client.get('/web/')
+    assert r.status_code == 200 and r.headers['cache-control'] == 'no-cache'
+    for name in ('desktop.css', 'mobile.css', 'conditions.js', 'core.js', 'loader.js', 'desktop.js', 'mobile.js'):
+        assert re.search(re.escape(name) + r'\?v=[0-9a-f]{20}"', r.text), name
+    # Pages render with inline style attributes; scripts stay same-origin only.
+    csp = r.headers['content-security-policy']
+    assert "style-src 'self' 'unsafe-inline'" in csp and "script-src 'self' ;" in csp
+    assert "'unsafe-inline'" not in client.get('/').headers['content-security-policy']
+
+
+def test_web_assets_cache_and_compress(client):
+    index = client.get('/web/').text
+    url = re.search(r'core\.js\?v=[0-9a-f]{20}', index)[0]
+    r = client.get('/web/' + url, headers={'accept-encoding': 'gzip'})
+    assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip'
+    assert r.headers['cache-control'] == 'public, max-age=31536000, immutable'
+    assert r.headers['content-type'].startswith('text/javascript') and 'const W28' in r.text
+    assert client.get('/web/core.js?v=stale').headers['cache-control'] == 'no-cache'
+    again = client.get('/web/core.js', headers={'if-none-match': r.headers['etag']})
+    assert again.status_code == 304
+    font = client.get('/web/inter-latin-400-normal.woff2')
+    assert font.status_code == 200 and font.headers['content-type'] == 'font/woff2'
+
+
+@pytest.mark.parametrize('path', ['/web/index.html', '/web/missing.js', '/web/..%2Fserver.py', '/web/.hidden', '/web/web_client.py'])
+def test_web_rejects_unknown_files(client, path):
+    assert client.get(path).status_code == 404

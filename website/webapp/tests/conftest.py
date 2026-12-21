@@ -8,6 +8,13 @@ from webapp.captcha import Captchas
 
 
 @pytest.fixture(autouse=True)
+def public_registration_for_older_tests(monkeypatch):
+    # R100 closes public sign-up by default; earlier account tests register
+    # freely, so they run with it opened. test_web_sync.py covers the default.
+    monkeypatch.setenv('WUYOU28_PUBLIC_REGISTRATION', '1')
+
+
+@pytest.fixture(autouse=True)
 def isolated_history_archive(monkeypatch, tmp_path):
     # Never let a machine/registry archive or repository data affect isolated tests.
     # Archive-specific fixtures/tests may explicitly replace this path afterwards.

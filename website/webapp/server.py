@@ -72,6 +72,26 @@ class AppFavoriteMerge(Input):
     starts: dict[Annotated[str, Field(min_length=1, max_length=8)], Annotated[int, Field(ge=0, le=20_000_000, strict=True)]] = Field(default_factory=dict, max_length=500)
 
 
+# R100: the condition filter the app and the website share (same fields as the app).
+Multiple = Annotated[float, Field(ge=0, le=1000, allow_inf_nan=False)]
+
+
+class ConditionFilter(Input):
+    curLo: Multiple = 0
+    curHi: Multiple | None = None
+    lastLo: Multiple = 0
+    lastHi: Multiple | None = None
+    oddLo: Annotated[float, Field(ge=100, le=20000, allow_inf_nan=False)] = 100
+    oddHi: Annotated[float, Field(ge=100, le=20000, allow_inf_nan=False)] | None = None
+    shareK: Annotated[float, Field(gt=0, le=10, allow_inf_nan=False)] = 2.5
+    shareP: Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)] | None = None
+
+
+class ConditionFilterInput(Input):
+    filter: ConditionFilter | None = None
+    sort: Literal['desc', 'asc'] = 'desc'
+
+
 class VipOrderInput(Input):
     plan: int = Field(ge=0, le=4, strict=True)
     method: Literal['usdt','trx']
@@ -251,6 +271,8 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         response.headers['X-Content-Type-Options'] = 'nosniff'
         combination_document = request.url.path in ('/combination/omission.html', '/combination/batch-simulation.html', '/combination/condition-analysis.html', '/combination/auto-simulation.html')
         miniapp_document = request.url.path == '/mini-app/'
+        # R100: the new front end (/web/) builds its pages with inline style attributes.
+        web_document = request.url.path == '/web/'
         if combination_document and not miniapp.settings.token:
             response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         elif not miniapp_document and not combination_document:
@@ -264,7 +286,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
             'https://web.telegram.org' if miniapp_document else "'none'")
         response.headers['Content-Security-Policy'] = ("default-src 'self'; script-src 'self' "
             + ('https://telegram.org/js/telegram-web-app.js ' if miniapp_document else '') + '; '
-            + ("style-src 'self' 'unsafe-inline'; " if combination_document else "style-src 'self'; ")
+            + ("style-src 'self' 'unsafe-inline'; " if combination_document or web_document else "style-src 'self'; ")
             + "img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; "
             + 'frame-ancestors ' + ancestors + '; '
             + "base-uri 'none'; form-action 'self'")
@@ -469,6 +491,11 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
     @app.post('/api/register')
     async def register(body: Register,request: Request,response: Response):
+        from .web_sync import registration_open
+        # R100: public sign-up is closed unless the operator opts in; an
+        # administrator's invitation code still lets a new account register.
+        if not body.invitation.strip() and not registration_open(store):
+            raise HTTPException(403, '暂不开放注册，请向管理员索取邀请码')
         ip=request.client.host if request.client else 'unknown'
         if not store.admit_login(ip):raise HTTPException(429,'尝试次数过多，请15分钟后重试')
         captchas.verify(request.cookies.get(CAPTCHA_COOKIE,''),body.captcha_id,body.captcha_code,'register')
@@ -641,6 +668,20 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         except (OSError, ValueError, KeyError, sqlite3.Error) as error:
             raise HTTPException(503, '完整真实历史暂时无法读取，请稍后重试') from error
 
+    # R100: draw time, digits and sum for up to 500 issues in one request.
+    @app.get('/api/public/draw-times')
+    def public_draw_times(issues: str=Query(min_length=1, max_length=5000)):
+        from .next_draw_history import history
+        from .web_sync import draw_times, parse_issues
+        try:
+            wanted = parse_issues(issues)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        try:
+            return draw_times(history(store), wanted)
+        except (OSError, ValueError, KeyError, sqlite3.Error) as error:
+            raise HTTPException(503, '完整真实历史暂时无法读取，请稍后重试') from error
+
     @app.get('/api/public/omissions')
     def omissions():
         from .next_draw_history import history
@@ -731,6 +772,18 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         from .app_sync import merge
         return await asyncio.to_thread(merge, request.state.account[0], body.keys, body.starts)
 
+    # R100: the condition filter saved on the account (website and app share it).
+    @app.get('/api/app/condition-filter', dependencies=[Depends(authorized)])
+    async def app_condition_filter(request: Request):
+        from .web_sync import load_filter
+        return await asyncio.to_thread(load_filter, request.state.account[0])
+
+    @app.put('/api/app/condition-filter', dependencies=[Depends(authorized)])
+    async def save_app_condition_filter(body: ConditionFilterInput, request: Request):
+        from .web_sync import save_filter
+        value = body.filter.model_dump() if body.filter is not None else None
+        return await asyncio.to_thread(save_filter, request.state.account[0], value, body.sort)
+
     @app.get('/api/combination-summary', dependencies=[Depends(authorized)])
     async def combination_summary(request: Request):
         from .mobile import summary
@@ -784,5 +837,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
 
 
     app.mount('/static', static, name='static')
+    from .web_client import mount_web
+    mount_web(app)
     from .redesign_client import mount_client
     return mount_client(app, authorized)
