@@ -69,7 +69,6 @@ const S = {
   maint: 0,
   late: false,
   offline: false,
-  missTail: null,
   landed: null,
   get fav() {
     return W28.fav;

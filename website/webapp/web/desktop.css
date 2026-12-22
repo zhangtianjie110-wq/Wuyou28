@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .key .big b{font:800 50px/50px Inter;letter-spacing:-.03em}
 .key.t1 .k2,.key.t2 .k2,.key.t3 .k2{opacity:.95}
 .key .badge{position:absolute;top:-8px;right:-6px;font:800 10px/18px NotoSC;color:#fff;background:#0a5fe0;padding:0 6px;border-radius:9px;box-shadow:0 0 0 2px #fff}
-.key.pick{outline:3px solid rgba(10,95,224,.35);outline-offset:4px}
+.key.still{pointer-events:none}/* 只看不能点 */
 .grid{display:grid;gap:22px 18px}
 
 /* 号码球（首页开奖卡） */

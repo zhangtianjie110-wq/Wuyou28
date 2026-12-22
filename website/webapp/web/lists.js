@@ -11,22 +11,10 @@ function pageMiss() {
  <div class="grid" style="grid-template-columns:repeat(${tail ? 5 : 7},1fr)">${list
    .map(x => {
      const t = tierP(x.p);
-     return `<div class="key ${tail ? 'cn ' : ''}t${t} ${tail && x.n == missTail() ? 'pick' : ''}" style="height:96px" ${tail ? `data-tailmiss="${x.n}"` : `data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail ? '尾' + x.n : pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`;
+     return `<div class="key ${tail ? 'cn still ' : ''}t${t}" style="height:96px" ${tail ? '' : `data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail ? '尾' + x.n : pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`;
    })
-   .join('')}</div>${tail ? tailNext() : ''}`
+   .join('')}</div>`
  }</div>`;
-}
-/* 尾数下面：上一期是这个尾数时，下一期各尾数的遗漏；默认看最新一期的尾数，点上面的尾数切换 */
-const missTail = () => S.missTail ?? (W28.sumAt(W28.n) ?? 0) % 10;
-function tailNext() {
-  const a = missTail();
-  return `<div class="h2" style="font-size:16px;margin:34px 4px 16px">上一期尾${a}，下一期开出<span class="cap" style="margin-left:10px">${S.missTail == null ? '最新一期就是尾' + a + '，' : ''}点上面的尾数可以切换</span></div>
- <div class="grid" style="grid-template-columns:repeat(5,1fr)">${TAILS.slice(a * 10, a * 10 + 10)
-   .map(
-     c =>
-       `<div class="key cn t${tierM(c.m)}" style="height:96px" data-cond="${c.key}"><div class="k1" style="font-size:26px">尾${a} 尾${c.tail % 10}</div><div class="k2" style="font-size:16px;margin-top:5px">${Math.round(c.m * 100)}%</div></div>`,
-   )
-   .join('')}</div>`;
 }
 function condList(f = S.filter) {
   let L;
@@ -82,10 +70,6 @@ function pageCond() {
 }
 CLICK.miss = v => {
   S.missKind = v;
-  render(true);
-};
-CLICK.tailmiss = v => {
-  S.missTail = +v;
   render(true);
 };
 CLICK.ck = v => {

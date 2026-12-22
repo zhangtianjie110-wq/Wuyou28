@@ -474,7 +474,7 @@ const W28 = (() => {
   return {
     on,
     get n() { return n }, get recent() { return recent },
-    get user() { return user }, get fav() { return fav }, sumAt: issue => issue >= 1 && issue <= n ? sums[issue - 1] : null,
+    get user() { return user }, get fav() { return fav },
     analysis, misses, tailMisses, passes, filterOn,
     conditions() { buildConditions(); return conds },
     tails() { buildConditions(); return tails },
