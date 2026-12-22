@@ -1,0 +1,85 @@
+"""Real processes: R102 -> R103 idle engine upgrade, data untouched, then rollback to base."""
+import importlib.util, json, os, sys
+from pathlib import Path
+
+import httpx
+
+from webapp.independent_control import verify_source, website_pointer
+from webapp.store import WebStore
+from webapp.tests.test_independent_deployment import free_port, supervisor
+from webapp.tests.test_independent_simulation import until
+from webapp.tests.test_web_simulation import draw
+from webapp.tests.test_website import PASSWORD
+
+R95 = Path(os.environ['BASE_PACKAGE']); R96 = Path(os.environ['NEW_PACKAGE'])
+spec = importlib.util.spec_from_file_location('new_engine', R96 / 'engine_release.py')
+tool = importlib.util.module_from_spec(spec); spec.loader.exec_module(tool)
+
+
+def dump(private):
+    with private.connect() as db:
+        return [tuple(r) for r in db.execute("SELECT * FROM web_task_orders ORDER BY run_id")], \
+               [tuple(r) for r in db.execute("SELECT * FROM draws ORDER BY nbr")]
+
+
+def test_upgrade_and_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(tool, 'upstream_preflight', lambda: None)  # no internet in the sandbox
+    # conftest opens sign-up for the old unit tests; the real server has it closed.
+    monkeypatch.delenv('WUYOU28_PUBLIC_REGISTRATION', raising=False)
+    install = tmp_path / 'i'; install.mkdir()
+    data = tmp_path / 'd'; store = WebStore(data); store.set_password(PASSWORD)
+    member = WebStore(data / 'users/2')
+    draw(store, 100)
+    with member.connect() as db:
+        db.execute('''INSERT INTO web_task_orders(task_id,run_id,issue,slot,account_id,chat_id,
+            amount,legs,settlement_rule,created_at,send_before,nonce,content,delivery,acceptance)
+            VALUES(999,'legacy','1',0,'real','old',100,'[]','PAN','','',99,'unresolved','UNKNOWN','AWAITING')''')
+    original = [dump(s) for s in (store, member)]
+    old = json.loads((R95 / 'release.json').read_bytes())
+    assert verify_source(R95 / 'payload', old['source_manifest'])[0] == old['additions']
+    monkeypatch.setattr(tool.online, 'HERE', R95)
+    port = free_port()
+    tool.online.provision(install, data, Path(os.environ.get('E2E_PYTHON', sys.executable)), old, web_port=port, worker_port=free_port())
+    backup = install / 'release-backups/web-r103-test'
+    with supervisor(install) as old_process:
+        tool.online.verify_web(install, website_pointer(install), timeout=60)
+        tool.prepare(install, tool.package(), backup, 0)
+        until(lambda: old_process.poll() is not None)
+    monkeypatch.setattr(tool.online, 'HERE', R96)
+    tool.activate_stopped(install, tool.package(), backup)
+    assert [dump(s) for s in (store, member)] == original
+    with supervisor(install) as updated:
+        tool.finish(install, tool.package(), backup)
+        assert tool.online.worker_identity(install)[2]['source_manifest'] == tool.package()['source_manifest']
+        with httpx.Client(base_url=f'http://127.0.0.1:{port}', trust_env=False, timeout=15) as client:
+            health = client.get('/healthz').json()
+            assert health['source_manifest'] == tool.package()['source_manifest']
+            assert client.get('/').status_code == 200
+            # R99: the iOS app sign-in and favorites routes are live.
+            assert client.post('/api/app/login', json={'username': 'nobody1', 'password': 'wrongpass123'}).status_code == 401
+            assert client.get('/api/app/favorites').status_code == 401
+            # R102: the new web is the main site; /web/ leads to it; old pages, mini app and checkout are gone.
+            assert 'desktop.js' in client.get('/').text
+            assert client.get('/web/avatar.jpg').headers['content-type'] == 'image/jpeg'
+            assert client.get('/web/').headers['location'] == '/'
+            for gone in ('/mini-app/', '/api/miniapp/config', '/api/overview', '/api/trends', '/api/vip/orders/current', '/static/site.js'):
+                assert client.get(gone).status_code == 404, gone
+            assert client.post('/api/admin/users/2/vip', json={'days': 30}).status_code == 401
+            assert client.get('/api/app/condition-filter').status_code == 401
+            assert client.get('/api/public/draw-times', params={'issues': '1,2'}).status_code in (200, 503)
+            assert client.post('/api/register', json={'username': 'newuser1', 'password': 'secret1234567',
+                'confirm_password': 'secret1234567', 'invitation': '', 'captcha_id': 'x', 'captcha_code': '1'}).status_code == 403
+            assert set(client.get('/healthz', headers={'x-forwarded-for': '203.0.113.5'}).json()) == {'ok', 'app'}
+        assert tool.draw_report(install) == 0
+        member.put('after-update', 'preserve live write')
+        tool.rollback_prepare(install, tool.package(), backup, 0)
+        until(lambda: updated.poll() is not None)
+    tool.activate_stopped(install, tool.package(), backup, rollback=True)
+    assert website_pointer(install)['manifest'] == old['source_manifest']
+    with supervisor(install):
+        tool.finish(install, tool.package(), backup)
+        assert tool.online.worker_identity(install)[2]['source_manifest'] == old['source_manifest']
+        assert not tool.activity(data)
+    assert member.get('after-update') == 'preserve live write'
+    assert [dump(s) for s in (store, member)] == original
+    assert json.loads((backup / 'switch.json').read_text())['state'] == 'rolled-back'

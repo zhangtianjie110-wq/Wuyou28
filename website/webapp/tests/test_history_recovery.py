@@ -1,0 +1,114 @@
+"""Missing upstream draws recover without restarts or changing order evidence."""
+import asyncio
+from datetime import datetime, timedelta
+import time
+
+import pytest
+
+from app.yu28 import YU28Error, parse_latest_response
+from webapp.service import RainService
+from webapp.store import WebStore
+from webapp.vault import MemoryVault
+from .samples import KEY, SampleClient
+from .test_website import site, login
+
+
+def draw(issue):
+    stamp=datetime(2026,11,29,14,23,30)+timedelta(seconds=(issue-3512394)*210)
+    return dict(nbr=str(issue),time=str(stamp),number='1+2+3=6',combination='小双')
+
+
+def test_actual_gap_range_has_bounded_retries_including_old_installations(tmp_path):
+    store=WebStore(tmp_path)
+    store.save_draws([draw(3512394),draw(3512414)])
+    quality=store.history_quality()
+    assert quality['missing_issues']==19
+    assert quality['gaps']==[dict(first='3512395',last='3512413',count=19)]
+    for _ in range(15):store.history_repair_result('3512413','upstream unavailable')
+    with store.connect() as db:
+        at=db.execute('SELECT retry_at FROM history_repairs').fetchone()[0]
+        assert 0<at-time.time()<=300
+        db.execute('UPDATE history_repairs SET retry_at=?',(time.time()+60000,))
+    # Unseen gaps take priority; the old deferred retry becomes eligible after
+    # other gaps are waiting, rather than starving them.
+    assert store.next_history_gap()=='3512412'
+    for issue in range(3512395,3512413):store.history_repair_result(str(issue),'404')
+    assert store.next_history_gap()=='3512413'
+
+
+def test_history_response_must_match_before_any_draw_or_cache_write(tmp_path):
+    class WrongClient(SampleClient):
+        def fetch_draw_by_issue(self,issue):
+            return parse_latest_response(dict(countdown='',data=[draw(3512420)]))
+    async def scenario():
+        store=WebStore(tmp_path);store.save_draws([draw(3512394),draw(3512414)])
+        service=RainService(store,MemoryVault(KEY),client_factory=WrongClient)
+        with store.connect() as db:before=[tuple(r) for r in db.execute('SELECT * FROM draws ORDER BY nbr')]
+        try:
+            assert await service.repair_one()
+            with store.connect() as db:
+                assert [tuple(r) for r in db.execute('SELECT * FROM draws ORDER BY nbr')]==before
+                assert db.execute("SELECT count(*) FROM responses WHERE key LIKE 'qh:%'").fetchone()[0]==0
+            assert store.history_quality()['missing_issues']==19
+        finally:await service.close()
+    asyncio.run(scenario())
+
+
+def test_404_batch_retries_then_recovers_every_row(tmp_path,monkeypatch):
+    monkeypatch.setenv('WUYOU28_FULL_HISTORY_DB',str(tmp_path/'absent.sqlite3'))
+    available=[False];calls=[]
+    class Client(SampleClient):
+        def fetch_draw_by_issue(self,issue):
+            if not available[0]:raise YU28Error('not yet available',404)
+            return parse_latest_response(dict(countdown='',data=[draw(int(issue))]))
+        def fetch_text_trend(self,limit=1):
+            calls.append(limit)
+            issues=range(3512414,3512393,-1) if available[0] else (3512414,3512394)
+            return dict(countdown='',data=[parse_latest_response(dict(countdown='',data=[draw(i)])) for i in issues])
+    async def scenario():
+        store=WebStore(tmp_path/'data');store.save_draws([draw(3512394)])
+        store.save_draws([draw(3512414)])
+        service=RainService(store,MemoryVault(KEY),client_factory=Client,repair_history=True,legacy_polling=False)
+        try:
+            # Neither order evidence nor unrelated configuration is touched by recovery.
+            store.put('web_order_recovery:sent',dict(status='UNKNOWN',nonce=123))
+            with store.connect() as db:
+                protected={t:[tuple(r) for r in db.execute('SELECT * FROM '+t)] for t in
+                           ('web_task_orders','web_task_runs','task_records','schemes','tasks')}
+            assert await service.repair_one()
+            assert not service.blocked
+            service._schedule_history_batch('3512414',recheck=True)
+            await service.history_refresh
+            assert store.history_quality()['missing_issues']==19
+            previous=service.history_refresh
+            service._schedule_history_batch('3512414',recheck=True)
+            assert service.history_refresh is previous  # No unbounded request burst.
+            available[0]=True
+            service.history_batch_at=time.monotonic()-61
+            with store.connect() as db:
+                db.execute("UPDATE responses SET captured_at='2020-01-01T00:00:00+00:00'")
+            service._schedule_history_batch('3512414',recheck=True)
+            await service.history_refresh
+            assert calls==[100,100] and store.history_quality()['missing_issues']==0
+            assert store.get('web_order_recovery:sent')==dict(status='UNKNOWN',nonce=123)
+            with store.connect() as db:
+                for t,rows in protected.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+t)]==rows
+        finally:
+            await service.close()
+    asyncio.run(scenario())
+
+
+def test_background_worker_rechecks_gaps_even_while_individual_retries_wait(tmp_path,monkeypatch):
+    async def scenario():
+        store=WebStore(tmp_path);store.save_draws([draw(3512394),draw(3512414)])
+        for issue in range(3512395,3512414):store.history_repair_result(str(issue),'404')
+        service=RainService(store,MemoryVault(KEY),repair_history=True)
+        scheduled=[]
+        monkeypatch.setattr(service,'_schedule_history_batch',lambda issue,**kw:scheduled.append((issue,kw)))
+        async def end_loop(delay):raise asyncio.CancelledError
+        monkeypatch.setattr('webapp.service.asyncio.sleep',end_loop)
+        try:
+            with pytest.raises(asyncio.CancelledError):await service._history_loop()
+            assert scheduled==[('3512414',dict(recheck=True))]
+        finally:await service.close()
+    asyncio.run(scenario())

@@ -1,0 +1,109 @@
+"""Desktop web acceptance: sign in and open every page of the site at '/'."""
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from .browser_support import isolated_server
+from .samples import PASSWORD, draw
+
+PAGES = ('home', 'miss', 'cond', 'ana', 'msg', 'me')
+
+
+def launch(pw):
+    # Windows acceptance machines use Edge; elsewhere the bundled Chromium.
+    if os.name == 'nt':
+        return pw.chromium.launch(channel='msedge', headless=True)
+    path = os.environ.get('W28_CHROMIUM')
+    return pw.chromium.launch(headless=True, **({'executable_path': path} if path else {}))
+
+
+def main():
+    evidence = Path(os.environ.get('W28_OPT_EVIDENCE', Path(__file__).resolve().parents[2]/'maintenance'/'web-desktop'))/'web-desktop'
+    evidence.mkdir(parents=True, exist_ok=True)
+    errors = []
+    with isolated_server() as (app, base), sync_playwright() as pw:
+        app.state.store.save_draws([draw(n) for n in range(1, 160)])
+        app.state.captchas._new_code = lambda: '6 + 2'
+        browser = launch(pw)
+        try:
+            page = browser.new_page(viewport={'width': 1440, 'height': 900})
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(base+'/')
+            expect(page.locator('.capt img')).to_be_visible()
+            for old in ('loader.js', 'mobile', 'telegram'):
+                assert old not in page.content().lower(), old
+            page.fill('#au-user', 'admin')
+            page.fill('#au-pw', PASSWORD)
+            page.fill('#au-cap', '8')
+            page.locator('.cta').click()
+            expect(page.locator('#dcard')).to_be_visible(timeout=60000)
+            # R103: top menu (avatar → 我的, bell → 消息) and the sunflower avatar.
+            expect(page.locator('.tn-pill a')).to_have_count(4)
+            assert 'avatar.jpg' in page.evaluate("getComputedStyle(document.querySelector('.tn-c .av')).backgroundImage")
+            page.locator('.tn-pill a[href="#cond"]').click()
+            expect(page.locator('.tn-pill a.on')).to_have_text('条件')
+            page.locator('.tn-bell').click()
+            expect(page).to_have_url(base+'/#msg')
+            for name in PAGES:
+                page.goto(base+'/#'+name)
+                page.wait_for_timeout(800)
+                page.screenshot(path=str(evidence/(name+'.png')))
+            # Pagers carry only the page buttons, no "共 N 页" caption.
+            page.goto(base+'/#cond')
+            page.wait_for_timeout(800)
+            assert page.locator('.pgall').count() == 0
+            page.goto(base+'/#me')
+            expect(page.locator('[data-act=nick]')).to_be_visible()
+            assert 'Telegram' not in page.inner_text('body')
+            # Keys have a visible edge below: text is centred in face plus edge (within 1 px).
+            page.goto(base+'/#miss')
+            page.wait_for_timeout(500)
+            off = page.evaluate("""()=>{const k=document.querySelector('.grid .key'),r=k.getBoundingClientRect(),
+              a=k.firstElementChild.getBoundingClientRect(),b=k.lastElementChild.getBoundingClientRect();
+              return (a.top-r.top)-(r.bottom+5-b.bottom)}""")
+            assert abs(off) <= 2, off
+            # Membership is no longer shown anywhere; invitations are revoked with a second click.
+            page.goto(base+'/#me')
+            assert '会员' not in page.inner_text('body')
+            store = app.state.store
+            member = store.register('member01', PASSWORD, store.invite(1)['code'])
+            page.locator('[data-act=geninv]').click()
+            revoke = page.locator('[data-inv]').first
+            revoke.click()
+            expect(revoke).to_have_text('确定作废？')
+            revoke.click()
+            expect(page.get_by_text('邀请码已作废')).to_be_visible()
+            page.locator('[data-act=users]').click()
+            expect(page.locator('#acct')).to_contain_text('member01')
+            assert '会员' not in page.inner_text('#acct')
+            page.locator('[data-ac=toggle]').click()
+            page.locator('[data-ac=toggle]').click()
+            expect(page.get_by_text('已禁用').first).to_be_visible()
+            assert store.user(member['id'])['disabled']
+            page.screenshot(path=str(evidence/'users.png'))
+            page.keyboard.press('Escape')
+            # Signing out needs the server: without it the page says so and stays signed in.
+            page.route('**/api/logout', lambda route: route.abort())
+            page.locator('[data-act=logout]').click()
+            expect(page.get_by_text('没有退出成功')).to_be_visible()
+            assert page.evaluate('S.user') == 'admin'
+            page.unroute('**/api/logout')
+            page.locator('[data-act=logout]').click()
+            expect(page.locator('.authcard')).to_be_visible()
+            # Signing in returns to the page that was asked for.
+            page.goto(base+'/#cond')
+            expect(page.locator('.capt img')).to_be_visible()
+            page.fill('#au-user', 'admin')
+            page.fill('#au-pw', PASSWORD)
+            page.fill('#au-cap', '8')
+            page.locator('.cta').click()
+            expect(page.locator('.kc').first).to_be_visible(timeout=20000)
+            assert page.url.endswith('/#cond')
+        finally:
+            browser.close()
+    assert not errors, errors
+
+
+if __name__ == '__main__':
+    main()
