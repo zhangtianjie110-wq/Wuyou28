@@ -213,7 +213,7 @@ function ST(kind){const s=kind=='ana'&&S.load=='ok'&&ANA&&!ANA.count?'empty':S.l
 function retry(){S.load='loading';render(true);W28.retry()}
 /* ========== 开奖卡（照 App 的节奏） ==========
    倒计时到 0 → 「开奖中」：跳动蓝点、空球、进度条来回流动；
-   倒计时到 0 起四个球轮流弹跳，出结果 → 依次高高弹起、翻出号码、落稳（全程约 2 秒，见 DA）；
+   倒计时到 0 起四个球里的数字一直滚，出结果 → 从左到右逐个停住，和值最后停（全程约 2 秒，见 DA）；
    然后上一期从上方落进开奖历史，蓝底 1.5 秒内褪掉。维护和延迟时卡片大小不变，里面换成状态说明。 */
 const mmss=s=>pad(Math.floor(s/60))+':'+pad(s%60);
 const DIC={wrench:SV('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',M_(18,20),2),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',M_(40,48),2)};
@@ -230,33 +230,30 @@ function drawCard(){const d=curDigits(),sum=d[0]+d[1]+d[2],ph=S.phase||'count',d
   <div style="display:flex;align-items:baseline;${hide}"><span style="font:600 ${M_(14,16)}px NotoSC">第 <span class="num">${wait?S.issue+1:S.issue}</span> 期</span><span style="flex:1"></span>${drawing?`<span style="display:flex;align-items:center;gap:8px;align-self:center"><i class="pdot"></i><b style="font:700 ${M_(15,17)}px NotoSC;color:var(--blue)">开奖中</b></span>`:`<span style="font:600 ${M_(14,16)}px NotoSC">下期 <span class="num" id="cd">${mmss(S.secs)}</span></span>`}</div>
   <div class="balls" style="display:flex;align-items:center;justify-content:space-between;margin:${M_('16px 2px 16px','14px 120px 18px')};${hide}">${balls.slice(0,3).join(`<span class="op" style="font-size:${opf}px;width:${opw}px">+</span>`)}<span class="op" style="font-size:${opf}px;width:${opw}px">=</span>${balls[3]}</div>
   <div class="bar${drawing?' flow':''}" style="${hide}"><b id="cdbar" style="width:${Math.max(0,210-S.secs)/210*100}%"></b></div></section>`}
-/* 开奖动画「弹跳落定」：画面只由时间算出来（w = 开始等结果后的秒数，r = 结果到了以后的秒数，没到是 -1）。
-   首页中途重画，会从同一时刻接着动，不会从头再播；等多久都一直弹，结果到了才落稳。 */
-const DA={on:false,w0:0,r0:0,prev:null,raf:0,END:2,T:.5,HOPS:[[.56,48],[.3,15],[.17,4]]};
+/* 开奖动画「数字滚轮」：画面只由时间算出来（w = 开始等结果后的秒数，r = 结果到了以后的秒数，没到是 -1）。
+   首页中途重画，会从同一时刻接着滚，不会从头再播；等多久都一直滚，结果到了才逐个停。 */
+const DA={on:false,w0:0,r0:0,prev:null,raf:0,END:2.1,STOP:[.55,.88,1.21,1.72]};
 const noMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const full=d=>[...d,d[0]+d[1]+d[2]];
 function drawStart(prev){DA.on=true;DA.w0=performance.now();DA.r0=0;DA.prev=full(prev)}
 function drawResult(prev){if(!DA.on)drawStart(prev);DA.r0=performance.now()}
 function drawStop(){DA.on=false;cancelAnimationFrame(DA.raf);DA.raf=0}
-function drawFrame(balls,vals,w,r){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),arc=u=>4*u*(1-u),near=(u,k)=>Math.max(0,1-u/k),T=DA.T;
- balls.forEach((b,i)=>{const off=i*.12,t=w-off,d=b.firstElementChild,sh=b._sh;let y=0,sq=0,rot=0,txt=DA.prev[i],op=1;
-  if(r<0){op=1-cl(w/.2);if(t>0){const u=t%T/T,g=cl(t/.4+.3);y=30*g*arc(u);sq=(near(u,.12)+near(1-u,.12))*.5*g}}
-  else{/* 在结果到了以后的下一次着地时起跳；刚开始等就到了的，直接起跳 */
-   const w0=w-r,n=w0<.05?0:Math.max(0,Math.ceil((w0+i*.13-off)/T)),z=w-(n*T+off);
-   if(z<0){if(t>0){const u=t%T/T;y=30*arc(u);sq=(near(u,.12)+near(1-u,.12))*.5}op=n?1-cl(w/.2):1}
-   else{let a=z,k=0;while(k<3&&a>=DA.HOPS[k][0])a-=DA.HOPS[k++][0];
-    if(k<3){const u=a/DA.HOPS[k][0];y=DA.HOPS[k][1]*arc(u);sq=near(u,.14)*(k?1-k*.35:.6)+(k<2?near(1-u,.08)*(k?.4:1):0)}
-    const e=cl(z/.6);rot=(1-e*e*(3-2*e))*-360;txt=vals[i];op=cl((z-.1)/.15)}}
-  if(d.textContent!=txt)d.textContent=txt;d.style.opacity=op;d.style.transform=`rotate(${rot}deg)`;
-  b.style.transform=`translateY(${-y}px) scale(${1+sq*.13},${1-sq*.15})`;
-  sh.style.transform=`scale(${1-y/110})`;sh.style.opacity=cl(w/.2)*(r<0?1:1-cl((r-1.6)/.35))*(.9-y/95)})}
+/* 第 i 个球滚到第几格：0.5 秒内加速到匀速；停的时候用三次曲线从当时的位置和速度滑到结果 */
+function reelAt(i,val,w,r){const N=i==3?28:10,V=i==3?17:15,wrap=x=>((x%N)+N)%N,t0=t=>Math.max(0,t-i*.07);
+ const pos=t=>DA.prev[i]+(t<.5?V*t*t:V*(t-.25)),vel=t=>V*Math.min(1,t/.5);
+ if(r<0)return{N,p:pos(t0(w)),v:vel(t0(w)),z:-1};
+ const T=DA.STOP[i],t=t0(w-r),p=pos(t),v=vel(t),far=Math.ceil(p+Math.max(v,8)*T*.42),end=far+wrap(val-far),q=Math.min(1,r/T);
+ return q==1?{N,p:end,v:0,z:r-T}:{N,p:p*(2*q**3-3*q*q+1)+v*T*(q**3-2*q*q+q)+end*(3*q*q-2*q**3),v:v*(1-q),z:-1}}
+function drawFrame(balls,vals,w,r){balls.forEach((b,i)=>{const {N,p,v,z}=reelAt(i,vals[i],w,r),n=Math.floor(p),f=p-n,win=b.lastElementChild,h=b.offsetHeight*.82;
+ [n,n+1].forEach((x,k)=>{const c=win.children[k],t=String(x%N);if(c.textContent!=t)c.textContent=t;c.style.transform=`translateY(${(f-k)*h}px) scaleY(${1+v*.012})`});
+ win.style.opacity=1-v*.022;b.style.transform=`scale(${z<0?1:1+Math.exp(-8*z)*Math.sin(17*z)*.17})`})}
 /* 每次重画后调用：把动画接到新画出来的球上 */
 function drawSetup(){cancelAnimationFrame(DA.raf);DA.raf=0;const ph=S.phase;
  if(ph!='wait'&&ph!='roll'){DA.on=false;return}
  const row=document.querySelector('#dcard .balls');if(!row||noMotion())return;
  if(ph=='wait'&&!DA.on)drawStart(curDigits());if(!DA.on)return;
  const balls=[...row.querySelectorAll('.ball')],vals=full(curDigits());
- balls.forEach(b=>{const h=document.createElement('i');h.className='bsh';h.style.left=b.offsetLeft+b.offsetWidth/2+'px';row.prepend(h);b._sh=h});
+ balls.forEach(b=>{b.firstElementChild.style.opacity=0;const h=document.createElement('span');h.className='bw';h.setAttribute('aria-hidden','true');h.innerHTML='<i></i><i></i>';b.append(h)});
  document.getElementById('cdbar').style.animationDelay=(DA.w0-performance.now())/1000+'s';
  const run=()=>{const now=performance.now();drawFrame(balls,vals,(now-DA.w0)/1000,DA.r0?(now-DA.r0)/1000:-1);DA.raf=row.isConnected?requestAnimationFrame(run):0};run()}
 const rh=()=>{if(S.page=='home')render(true)};

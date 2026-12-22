@@ -1,5 +1,7 @@
-"""Draw animation acceptance: the bounce plays once, survives re-renders and ends on the real result."""
-import os
+"""Draw animation acceptance: the number reels stop once, survives re-renders and ends on the real result."""
+import base64
+import time
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -7,23 +9,39 @@ from .browser_support import isolated_server
 from .browser_web_desktop import launch
 from .samples import PASSWORD, draw
 
-# Records what the first ball shows on every frame, plus how high it jumps.
-WATCH = '''()=>{window.LOG=[];const f=()=>{const b=document.querySelectorAll('#dcard .ball');
- if(b.length){const m=/translateY\\((-?[\\d.]+)px/.exec(b[0].style.transform);
- LOG.push({t:performance.now(),ph:S.phase,y:m?-m[1]:0,txt:[...b].map(x=>+x.firstElementChild.style.opacity===0?'':x.innerText).join()})}
- requestAnimationFrame(f)};f()}'''
+# Records every frame: phase and the position of each reel (from the page's own time function).
+WATCH = '''()=>{window.LOG=[];const real=drawFrame;drawFrame=(b,v,w,r)=>{real(b,v,w,r);
+ LOG.push({w,r,ph:S.phase,p:b.map((_,i)=>reelAt(i,v[i],w,r).p),shown:b.map(x=>x.lastElementChild.children[0].textContent)})}}'''
+
+
+def until(page, expression, seconds):
+    # The page's CSP forbids wait_for_function (it needs eval), so poll instead.
+    end = time.monotonic()+seconds
+    while not page.evaluate(expression):
+        assert time.monotonic() < end, 'timed out: '+expression
+        page.wait_for_timeout(50)
+
+
+def history(last, after):
+    """The draw-history feed the page reads: issue n is 4+4+(n mod 10)."""
+    return dict(last=last, after=after, seconds=99, maintenanceUntil=None,
+        sums=base64.b64encode(bytes(8+n % 10 for n in range(after+1, last+1))).decode(),
+        recent=[] if after == last else [dict(issue=n, minutes=n % 1440, digits=[4, 4, n % 10])
+                                         for n in range(last, max(0, last-100), -1)])
 
 
 def main():
     errors = []
     with isolated_server() as (app, base), sync_playwright() as pw:
-        store = app.state.store
-        store.save_draws([draw(n) for n in range(1, 160)])
+        app.state.store.save_draws([draw(n) for n in range(1, 160)])
         app.state.captchas._new_code = lambda: '6 + 2'
         browser = launch(pw)
         try:
             page = browser.new_page(viewport={'width': 1440, 'height': 900})
             page.on('pageerror', lambda error: errors.append(str(error)))
+            feed = dict(last=159)
+            page.route('**/api/public/draw-history*', lambda route: route.fulfill(json=history(
+                feed['last'], int(parse_qs(urlsplit(route.request.url).query)['after'][0]))))
             page.goto(base+'/')
             page.fill('#au-user', 'admin')
             page.fill('#au-pw', PASSWORD)
@@ -31,24 +49,25 @@ def main():
             page.locator('.cta').click()
             expect(page.locator('#dcard .ball')).to_have_count(4, timeout=60000)
             # The page decides "waiting" from W28.timing(); drive it directly.
-            page.evaluate('''()=>{window.REAL=W28.timing;window.WAITING=false;
-              W28.timing=()=>({secs:WAITING?0:99,maint:0,late:false,offline:false,waiting:WAITING})}''')
+            # Waiting for an issue ends by itself once that issue is in, as on the real page.
+            page.evaluate('''()=>{window.WAITFOR=0;
+              W28.timing=()=>{const waiting=W28.n<WAITFOR;return {secs:waiting?0:99,maint:0,late:false,offline:false,waiting}}}''')
 
             def result(issue):
-                store.save_draws([draw(issue)])
+                feed['last'] = issue
                 page.evaluate('()=>W28.poll()')
-                page.wait_for_function(f'W28.n==={issue}', timeout=20000)
+                until(page, f'W28.n==={issue}', 20)
 
             def settled(issue):
-                page.wait_for_function("S.phase==='count'", timeout=5000)
+                until(page, "S.phase==='count'", 5)
                 last = issue % 10
                 expect(page.locator('#dcard .ball')).to_have_text(['4', '4', str(last), str(8+last)])
-                assert page.locator('#dcard .bsh').count() == 0
+                assert page.locator('#dcard .bw').count() == 0
                 assert page.locator('#dcard .ball').first.get_attribute('style').find('transform') < 0
 
             # 1. Slow network: a long wait with home re-rendered throughout, then the result.
             page.evaluate(WATCH)
-            page.evaluate('()=>{WAITING=true;tick();window.RR=setInterval(()=>rh(),130)}')
+            page.evaluate('()=>{WAITFOR=160;tick();window.RR=setInterval(()=>rh(),130)}')
             page.wait_for_timeout(2500)
             result(160)
             settled(160)
@@ -56,17 +75,16 @@ def main():
             log = page.evaluate('LOG')
             roll = [x for x in log if x['ph'] == 'roll']
             wait = [x for x in log if x['ph'] == 'wait']
-            assert max(x['y'] for x in wait) > 25, 'balls do not bounce while waiting'
-            high = [x['y'] > 40 for x in roll]
-            tosses = sum(b and not a for a, b in zip([False]+high, high))
-            assert tosses == 1, f'result toss played {tosses} times'
-            for a, b in zip(log, log[1:]):
-                if b['ph'] != 'count' and b['t']-a['t'] < 20:
-                    assert abs(a['y']-b['y']) < 12, ('jump', a, b)
-            assert roll[-1]['t']-roll[0]['t'] < 2300
+            assert len(roll) > 20 and len(wait) > 20
+            assert wait[-1]['p'][0]-wait[0]['p'][0] > 20, 'reels do not run while waiting'
+            for a, b in zip(log, log[1:]):                    # never restarts, never runs backwards
+                assert b['w'] >= a['w'] and all(y >= x-1e-6 for x, y in zip(a['p'], b['p'])), (a, b)
+            stops = [next(x['r'] for x in roll if x['p'][i] == roll[-1]['p'][i]) for i in range(4)]
+            assert stops == sorted(stops) and stops[0] < stops[1] < stops[2] < stops[3], stops
+            assert roll[-1]['shown'] == ['4', '4', '0', '8']
+            assert roll[-1]['r'] < 2.4
 
             # 2. The result arrives before the countdown ends: no waiting phase at all.
-            page.evaluate('()=>{WAITING=false;tick()}')
             result(161)
             assert page.evaluate('S.phase') == 'roll'
             page.evaluate("()=>{location.hash='cond'}")       # 3. leave and come back half way
@@ -75,11 +93,10 @@ def main():
             settled(161)
 
             # 4. The result arrives while another page is open: no late replay on return.
-            page.evaluate('()=>{WAITING=true;tick()}')
+            page.evaluate('()=>{WAITFOR=162;tick()}')
             page.wait_for_timeout(300)
             page.evaluate("()=>{location.hash='miss'}")
             page.wait_for_timeout(300)
-            page.evaluate('()=>{WAITING=false}')
             result(162)
             page.evaluate("()=>{location.hash='home'}")
             page.wait_for_timeout(100)
@@ -88,9 +105,8 @@ def main():
 
             # 5. Reduced motion: result shown at once.
             page.emulate_media(reduced_motion='reduce')
-            page.evaluate('()=>{WAITING=true;tick()}')
-            assert page.locator('#dcard .bsh').count() == 0
-            page.evaluate('()=>{WAITING=false}')
+            page.evaluate('()=>{WAITFOR=163;tick()}')
+            assert page.locator('#dcard .bw').count() == 0
             result(163)
             assert page.evaluate('S.phase') == 'count'
             settled(163)
