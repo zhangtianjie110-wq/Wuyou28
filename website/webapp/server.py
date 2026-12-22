@@ -92,6 +92,8 @@ class ConditionFilter(Input):
     oddHi: Annotated[float, Field(ge=100, le=20000, allow_inf_nan=False)] | None = None
     shareK: Annotated[float, Field(gt=0, le=10, allow_inf_nan=False)] = 2.5
     shareP: Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)] | None = None
+    # R109: only the last shareN appearances count towards shareP (None: all). The app does not send it.
+    shareN: Annotated[int, Field(ge=1, le=10000)] | None = None
 
 
 class ConditionFilterInput(Input):
@@ -608,6 +610,8 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     async def save_app_condition_filter(body: ConditionFilterInput, request: Request):
         from .web_sync import save_filter
         value = body.filter.model_dump() if body.filter is not None else None
+        if value is not None and 'shareN' not in body.filter.model_fields_set:
+            del value['shareN']             # sent by the app: save_filter keeps the website's choice
         return await asyncio.to_thread(save_filter, request.state.account[0], value, body.sort)
 
     @app.post('/api/settings/password', dependencies=[Depends(authorized)])
