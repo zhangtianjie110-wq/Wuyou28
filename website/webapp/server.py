@@ -30,7 +30,7 @@ from .captcha import Captchas, CaptchaLimit
 from .backups import BackupService
 from .operations import OperationsMonitor
 from .performance import RequestPerformance, PerformanceMiddleware
-from . import limits
+from . import limits, login_sessions
 
 STATIC = Path(__file__).parent / 'static'
 COOKIE = 'wuyou28_session'
@@ -57,6 +57,26 @@ class AppFavoriteChange(Input):
 class AppFavoriteMerge(Input):
     keys: list[Annotated[str, Field(min_length=1, max_length=8)]] = Field(max_length=500)
     starts: dict[Annotated[str, Field(min_length=1, max_length=8)], Annotated[int, Field(ge=0, le=20_000_000, strict=True)]] = Field(default_factory=dict, max_length=500)
+
+
+# R108: messages kept on the account (see app_messages.py).
+MessageId = Annotated[str, Field(min_length=3, max_length=20)]
+Issue = Annotated[int, Field(ge=1, le=20_000_000, strict=True)]
+
+
+class AppMessageChoice(Input):
+    ids: Annotated[list[MessageId], Field(max_length=500)] | None = None
+    through: Issue | None = None
+
+
+class AppMessage(Input):
+    issue: Issue
+    key: str = Field(min_length=1, max_length=8)
+    read: bool = Field(default=True, strict=True)
+
+
+class AppMessageMerge(Input):
+    items: list[AppMessage] = Field(max_length=500)
 
 
 # R100: the condition filter the app and the website share (same fields as the app).
@@ -129,6 +149,7 @@ def history_path():
 
 def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None):
     store = WebStore(root or default_root())
+    login_sessions.prepare(store)
     vault = vault or KeyVault(store.root)
     options = {'client_factory': client_factory} if client_factory else {}
     service = RainService(store, vault, repair_history=True, legacy_polling=False, **options)
@@ -249,7 +270,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     async def database_error(_request, _exc):
         return JSONResponse({'detail': '数据暂时不可用，请稍后重试'}, status_code=503)
 
-    async def authorized(request: Request):
+    async def authorized(request: Request, response: Response):
         session = await asyncio.to_thread(store.session, request.cookies.get(COOKIE, ''))
         if session is None:
             raise HTTPException(401, '请先登录')
@@ -259,6 +280,8 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         request.state.user = await asyncio.to_thread(store.user, session['user_id'])
         if premium_request(request.url.path, request.method):
             require_vip(request.state.user)
+        if request.url.path not in ('/api/logout', '/api/settings/password'):
+            await asyncio.to_thread(renew_login, session, request, response)
         request.state.account = await asyncio.to_thread(account_context, session['user_id'])
         return session
 
@@ -281,8 +304,17 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         if old:store.logout(old)
         token,csrf=store.create_session(user['id'],remember)
         if request.cookies.get(SIGNED_OUT):set_auth_cookie(response,request,SIGNED_OUT,'',max_age=0)
-        set_auth_cookie(response,request,COOKIE,token,max_age=7*86400 if remember else None)
+        set_auth_cookie(response,request,COOKIE,token,max_age=login_sessions.remember(store,token) if remember else None)
         return {'csrf':csrf,'user':user}
+
+    def renew_login(session, request, response):
+        """R108: a remembered sign-in that is in use moves its expiry forward (same token)."""
+        try:
+            age = login_sessions.renew(store, session)
+        except sqlite3.Error:
+            return      # the sign-in is still valid; the next request tries again
+        if age:
+            set_auth_cookie(response, request, COOKIE, request.cookies[COOKIE], max_age=age)
 
     # R102: the new front end (webapp/web/) is the main site at '/'; it is
     # mounted by web_client below. The old pages and the Telegram mini-app are retired.
@@ -403,6 +435,7 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     def session(request: Request, response: Response):
         existing = store.session(request.cookies.get(COOKIE, ''))
         if existing is not None:
+            renew_login(existing, request, response)
             return {'csrf': existing['csrf'], 'user': store.user(existing['user_id'])}
         # Local direct entry still issues an ordinary session; API permissions and
         # CSRF checks remain in force. Proxied/public requests must sign in.
@@ -512,15 +545,58 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         from .app_sync import state
         return await asyncio.to_thread(state, request.state.account[0])
 
+    # R108: messages count a favorite from the moment it is added, so they are
+    # brought up to date before the favorites change.
+    def update_messages(account_store):
+        from .app_messages import state
+        from .next_draw_history import history
+        try:
+            state(account_store, history(store))
+        except (OSError, ValueError, KeyError, sqlite3.Error):
+            logging.getLogger(__name__).warning('Messages could not be updated before a favorite change')
+
     @app.patch('/api/app/favorites', dependencies=[Depends(authorized)])
     async def change_app_favorite(body: AppFavoriteChange, request: Request):
         from .app_sync import change
+        await asyncio.to_thread(update_messages, request.state.account[0])
         return await asyncio.to_thread(change, request.state.account[0], body.key, body.saved, body.start)
 
     @app.post('/api/app/favorites', dependencies=[Depends(authorized)])
     async def merge_app_favorites(body: AppFavoriteMerge, request: Request):
         from .app_sync import merge
+        await asyncio.to_thread(update_messages, request.state.account[0])
         return await asyncio.to_thread(merge, request.state.account[0], body.keys, body.starts)
+
+    # R108: "a favorite came up" messages, the same on every phone and on the website.
+    async def account_messages(request, action, *arguments, **options):
+        from .next_draw_history import history
+        def run():
+            try:
+                source = history(store)
+            except (OSError, ValueError, KeyError) as error:
+                raise HTTPException(503, '完整真实历史暂时无法读取，请稍后重试') from error
+            return action(request.state.account[0], source, *arguments, **options)
+        return await asyncio.to_thread(run)
+
+    @app.get('/api/app/messages', dependencies=[Depends(authorized)])
+    async def app_messages(request: Request):
+        from .app_messages import state
+        return await account_messages(request, state)
+
+    @app.post('/api/app/messages/read', dependencies=[Depends(authorized)])
+    async def read_app_messages(body: AppMessageChoice, request: Request):
+        from .app_messages import read
+        return await account_messages(request, read, ids=body.ids, through=body.through)
+
+    @app.post('/api/app/messages/delete', dependencies=[Depends(authorized)])
+    async def delete_app_messages(body: AppMessageChoice, request: Request):
+        from .app_messages import delete
+        return await account_messages(request, delete, ids=body.ids, through=body.through)
+
+    @app.post('/api/app/messages/import', dependencies=[Depends(authorized)])
+    async def import_app_messages(body: AppMessageMerge, request: Request):
+        from .app_messages import merge
+        return await account_messages(request, merge, [item.model_dump() for item in body.items])
 
     # R100: the condition filter saved on the account (website and app share it).
     @app.get('/api/app/condition-filter', dependencies=[Depends(authorized)])

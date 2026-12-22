@@ -77,7 +77,7 @@ def test_invitation_registration_roles_and_validation(site):
     assert admin.patch('/api/admin/users/2',json={'disabled':True}).status_code==403
     other=TestClient(app)
     assert other.post('/api/login',json={'username':'MEMBER_ONE','password':PASSWORD,'remember':True}).status_code==200
-    assert 'Max-Age=604800' in other.post('/api/login',json={'username':'member_one','password':PASSWORD,'remember':True}).headers['set-cookie']
+    assert 'Max-Age=2592000' in other.post('/api/login',json={'username':'member_one','password':PASSWORD,'remember':True}).headers['set-cookie']
     assert 'Max-Age' not in other.post('/api/login',json={'username':'member_one','password':PASSWORD}).headers['set-cookie']
 
 

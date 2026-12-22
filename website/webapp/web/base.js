@@ -70,6 +70,7 @@ const S = {
   late: false,
   offline: false,
   landed: null,
+  msgNew: new Set(),
   get fav() {
     return W28.fav;
   },

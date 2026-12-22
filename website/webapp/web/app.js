@@ -74,7 +74,10 @@ function go(p) {
   }
 }
 function pageEnter() {
-  if (S.page == 'msg') S.msgSeen = +lsGet('wy28seen', 0);
+  if (S.page == 'msg') {
+    S.msgNew.clear();
+    W28.messages().catch(() => {}); // 手机上读过、删过的，打开时取最新的
+  }
   if (S.page == 'me') meLoad();
 }
 addEventListener('hashchange', () => {
@@ -210,19 +213,29 @@ W28.on('history', () => {
     live();
   }
   homeTop();
+  W28.messages().catch(() => {});
 });
 W28.on('fav', () => live());
+W28.on('messages', () => live());
 W28.on('error', m => toast(m));
 W28.on('signedout', m => {
   toLogin(S.page == 'login' ? S.want : S.page);
   toast(m || '登录已失效，请重新登录');
 });
+/* 登录后取一次消息，每次开奖后再取。R108 以前「全部删除」只记在这台电脑上，第一次时发到服务器 */
+function loadMessages() {
+  const cut = +lsGet('wy28msgcut', 0);
+  W28.messages(...(cut ? ['delete', { through: cut }] : []))
+    .then(() => ['wy28msgcut', 'wy28seen'].forEach(k => localStorage.removeItem(k)))
+    .catch(() => {});
+}
 /* 登录以后：下载开奖历史，拿收藏和账号上保存的筛选 */
 function signedIn(user) {
   S.user = user.username;
   Object.assign(ME, { profile: null, inv: null, newCode: '', busy: false, all: false, sure: 0 });
   W28.start();
   W28.syncFavorites();
+  loadMessages();
   W28.loadFilter().then(r => {
     if (!r) return;
     S.filter = { ...F0(), ...r.filter };
@@ -251,7 +264,7 @@ setInterval(checkVersion, 600000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   checkVersion();
-  if (S.page == 'msg') live(); // 切回来看到了，算已读
+  if (S.user) W28.messages().catch(() => {}); // 离开时在手机上读过的，红点一起消掉
 });
 /* ========== 启动 ========== */
 (async () => {

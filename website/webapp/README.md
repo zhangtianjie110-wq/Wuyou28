@@ -6,7 +6,7 @@
 - 遗漏：和值、尾数的当前遗漏。
 - 条件：二串、三串、尾数、收藏，可以筛选和排序。
 - 分析：一到三串或尾数的遗漏走势、出现记录。
-- 消息：收藏的号码开出时提醒。
+- 消息：收藏的号码开出时提醒，存在账号上，和 App 是同一份。
 - 我的：昵称、改密码；管理员还有邀请码和用户管理。
 
 百分比和倍数全站统一：遗漏（或间隔）÷ 赔率。
@@ -44,6 +44,8 @@
 | `next_draw_history.py` `public_history.py` | 全部历史的内存索引，网页和 App 下载的历史从这里来 |
 | `store.py` `accounts.py` | 数据库、账号 |
 | `app_sync.py` `web_sync.py` `mobile.py` | 收藏、筛选的账号同步 |
+| `app_messages.py` | 收藏开奖消息：有人来取时按收藏和开奖历史算出来，存在账号自己的数据库里 |
+| `login_sessions.py` | 记住的登录自动续期：30 天没用才失效，从登录算起最长 180 天 |
 | `backups.py` `operations.py` `performance.py` | 每日备份、健康检查、请求耗时 |
 | `independent_control.py` `independent_supervisor.py` `simulation_worker.py` | 启动和更新用的进程管理 |
 

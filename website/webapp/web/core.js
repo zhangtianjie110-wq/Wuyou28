@@ -387,7 +387,7 @@ const W28 = (() => {
   const captcha = () => api('/api/auth/captcha?purpose=login');
   async function login(username, password, remember, captchaId, code) {
     const r = await api('/api/login', {method: 'POST', body: {username, password, remember, captcha_id: captchaId, captcha_code: code}});
-    csrf = r.csrf; user = r.user;
+    csrf = r.csrf; user = r.user; msgs = [];
     return user;
   }
   /** 退出登录。服务器没有确认就抛出错误、保持登录（登录标记只有服务器能清掉，不能假装已经退出） */
@@ -397,11 +397,11 @@ const W28 = (() => {
     try { await api('/api/logout', {method: 'POST'}) } catch (e) {
       if (e.status !== 401) { user = was; throw e }    // 401：已经失效，等于退出了
     }
-    active = false; csrf = ''; fav = []; starts = {}; emit('fav', fav);
+    active = false; csrf = ''; fav = []; msgs = []; emit('fav', fav);
   }
 
   /* ---------- 收藏（/api/app/favorites） ---------- */
-  let fav = [], starts = {};             // starts：收藏时的期号（App 用它判断「收藏以后」才开出的）
+  let fav = [];
   const toApp = key => key[0] === 't' ? '尾' + pad2(+key.slice(1)) : key.split('-').map(x => pad2(+x)).join(' ');
   function fromApp(key) {
     if (/^尾\d\d$/.test(key)) return 't' + (+key.slice(1));
@@ -418,21 +418,17 @@ const W28 = (() => {
     return favQueue;
   }
   function apply(r) {
-    const keys = [], from = {};
+    const keys = [];
     for (const k of r.keys) {
       const u = fromApp(k);
-      if (!u || keys.includes(u)) continue;
-      keys.push(u);
-      // 网页或别处新收藏、没有起始期的，从现在算起，不把以前开过的当成新消息（App：applyFavorites）
-      from[u] = r.starts && Number.isInteger(r.starts[k]) ? r.starts[k] : (starts[u] ?? n);
+      if (u && !keys.includes(u)) keys.push(u);
     }
-    fav = keys; starts = from; emit('fav', fav);
+    fav = keys; emit('fav', fav);
   }
   /** 收藏 / 取消收藏；先改本地，失败了改回来 */
   function toggleFav(key) {
     const saved = !fav.includes(key);
     fav = saved ? [...fav, key] : fav.filter(k => k !== key);
-    if (saved) starts[key] = n;
     emit('fav', fav);
     const job = favQueue.then(() => api('/api/app/favorites', {method: 'PATCH', body: {key: toApp(key), saved, ...(saved ? {start: n} : {})}}))
       .then(r => { apply(r); return true })
@@ -454,21 +450,19 @@ const W28 = (() => {
     return api('/api/app/condition-filter', {method: 'PUT', body}).catch(e => emit('error', '筛选没有同步到账号：' + e.message));
   }
 
-  /* ---------- 消息：收藏的组合开出（App 在手机上本地算，网页一样本地算） ---------- */
-  function hitsSince(keys, from) {
-    const out = [];
-    for (let issue = n; issue > from && out.length < 100; issue--) {
-      for (const key of keys) {
-        let hit = false;
-        if (key[0] === 't') { const t = +key.slice(1); hit = issue >= 2 && sums[issue - 2] % 10 === Math.floor(t / 10) && sums[issue - 1] % 10 === t % 10 }
-        else {
-          const nums = key.split('-').map(Number), w = nums.length;
-          hit = issue >= w && nums.every((x, j) => sums[issue - w + j] === x);
-        }
-        if (hit && issue > (starts[key] ?? 0)) out.push({issue, key});
-      }
-    }
-    return out;
+  /* ---------- 消息：收藏的组合开出（存在账号上，和 App 是同一份：/api/app/messages） ---------- */
+  let msgs = [], msgJob = Promise.resolve();
+  function messages(action, body) {
+    const who = user;
+    msgJob = msgJob.catch(() => {}).then(async () => {
+      if (!who || who !== user) return;                  // 换了账号，上一个人的不用了
+      const r = await api('/api/app/messages' + (action ? '/' + action : ''), action ? {method: 'POST', body} : undefined);
+      if (who !== user) return;
+      msgs = r.items.map(m => ({...m, key: fromApp(m.key)})).filter(m => m.key);
+      for (const m of msgs) times.set(m.issue, m.time);
+      emit('messages', msgs);
+    });
+    return msgJob;
   }
 
   return {
@@ -482,6 +476,6 @@ const W28 = (() => {
     start, retry, poll, timing,
     timeOf, loadTimes, draws, beijingDay,
     session, captcha, login, logout, api,
-    syncFavorites, toggleFav, loadFilter, saveFilter, hitsSince,
+    syncFavorites, toggleFav, loadFilter, saveFilter, messages, get msgs() { return msgs },
   };
 })();

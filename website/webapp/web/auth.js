@@ -43,7 +43,7 @@ function pageAuth() {
  <section class="glass authcard"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:24px"><span class="mark" style="width:64px;height:64px;border-radius:18px;font:800 24px/64px Inter">28</span><div style="font:800 26px NotoSC">欢迎回来</div></div>
  ${AU.fail ? `<div class="aubanner">${SIC.err.replace(/width="28" height="28"/, 'width="18" height="18"')}${esc(AU.fail)}</div>` : ''}<form id="auform" style="display:flex;flex-direction:column;gap:14px" novalidate>
  ${authField('user', AIC.user, '账号', 'text', 'username')}${authField('pw', AIC.lock, '密码', AU.showPw ? 'text' : 'password', 'current-password', eye)}${authField('cap', AIC.shield, '验证码：算出右边的结果', 'text', 'off', cap)}
-  <div style="display:flex;align-items:center;font:500 13.5px NotoSC;color:var(--ink2);padding:2px 4px"><button type="button" class="chk ${AU.remember ? '' : 'off'}" data-act="au-rem">${AIC.check}</button><span style="margin-left:8px">记住登录状态（7 天）</span><span style="flex:1"></span><button type="button" class="lnk" data-act="au-forgot">忘记密码？</button></div>
+  <div style="display:flex;align-items:center;font:500 13.5px NotoSC;color:var(--ink2);padding:2px 4px"><button type="button" class="chk ${AU.remember ? '' : 'off'}" data-act="au-rem">${AIC.check}</button><span style="margin-left:8px">记住登录状态</span><span style="flex:1"></span><button type="button" class="lnk" data-act="au-forgot">忘记密码？</button></div>
   <button class="cta" type="submit" style="margin-top:6px">登录</button>
   <div style="text-align:center;font:500 13.5px NotoSC;color:var(--ink2)">有邀请码？<button type="button" class="lnk" data-act="au-reg">注册账号</button></div>
  </form></section></div>`;

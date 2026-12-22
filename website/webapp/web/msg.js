@@ -1,8 +1,7 @@
 /* 消息页 */
 'use strict';
 /* ========== 消息页 ==========
-   收藏开奖：收藏的组合开出（和 App 一样用开奖历史在本地算，看最近 480 期）。
-   打开消息页时，之前的算已读；「全部删除」记下当时的期号，之前的不再显示（都存在这台电脑的浏览器里）。
+   收藏开奖：收藏的组合开出。消息存在账号上，电脑和手机看到的是同一份；打开消息页就算已读，删除也两边一起删。
    系统通知：服务器还没有通知接口，先显示空状态。 */
 const MSV = d =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -33,13 +32,14 @@ function favTier(k) {
   const c = W28.condition(k);
   return c ? tierM(c.m) : 0;
 }
-function msgItems() {
-  const cut = +lsGet('wy28msgcut', 0);
-  return bellItems().filter(h => h.issue > cut);
-}
-/* 看着「收藏开奖」时，新来的也算已读，铃铛不亮红点；这次打开以后来的，行首仍有小红点 */
+/* 看着「收藏开奖」时，新来的也算已读，铃铛不亮红点；这次打开时还没读的，行首留着小红点 */
 function msgRead() {
-  if (W28.n && S.msgKind != 'sys' && !document.hidden) lsSet('wy28seen', W28.n);
+  if (S.msgKind == 'sys' || document.hidden) return;
+  const ids = W28.msgs.filter(m => !m.read).map(m => m.id);
+  if (!ids.length) return;
+  for (const m of W28.msgs) m.read = true;
+  for (const id of ids) S.msgNew.add(id);
+  W28.messages('read', { ids }).catch(() => {}); // 没有成功时，下次取回来还是未读，再标一次
 }
 const mfmt = s => {
   if (!s) return '…';
@@ -51,7 +51,7 @@ const mfmt = s => {
 };
 function pageMsg() {
   const sys = S.msgKind == 'sys',
-    all = sys ? [] : msgItems();
+    all = sys ? [] : W28.msgs;
   const top = `<div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr"><span></span><div class="pills glass"><button data-mk="fav" class="${sys ? '' : 'on'}">收藏开奖</button><button data-mk="sys" class="${sys ? 'on' : ''}">系统通知</button></div><span style="display:flex;justify-content:flex-end"><button class="btn glass" data-act="delall" ${all.length ? '' : 'style="opacity:.45;pointer-events:none"'}>${MIC.trash}全部删除</button></span></div>`;
   if (sys) return `<div class="wrap">${top}${MEMPTY('没有系统通知')}</div>`;
   if (!all.length)
@@ -69,23 +69,18 @@ function pageMsg() {
         if (S.page == 'msg') render(true);
       },
     );
-  return `<div class="wrap">${top}<section class="glass" style="padding:6px 0">${L.map(m => `<div class="mrow" data-cond="${m.key}" style="cursor:pointer">${m.issue > (S.msgSeen || 0) ? '<i class="mdot"></i>' : ''}<span class="key s mcap t${favTier(m.key)}">${favCap(m.key)}</span><div style="flex:1;min-width:0"><div class="mt">收藏的${favKind(m.key)}开出了</div><div class="md">第 ${m.issue} 期</div></div><span class="mtm">${mfmt(W28.timeOf(m.issue))}</span></div>`).join('')}</section>${N > 1 ? pager(N, P, 'm') : ''}</div>`;
+  return `<div class="wrap">${top}<section class="glass" style="padding:6px 0">${L.map(m => `<div class="mrow" data-cond="${m.key}" style="cursor:pointer">${S.msgNew.has(m.id) ? '<i class="mdot"></i>' : ''}<span class="key s mcap t${favTier(m.key)}">${favCap(m.key)}</span><div style="flex:1;min-width:0"><div class="mt">收藏的${favKind(m.key)}开出了</div><div class="md">第 ${m.issue} 期</div></div><span class="mtm">${mfmt(W28.timeOf(m.issue))}</span></div>`).join('')}</section>${N > 1 ? pager(N, P, 'm') : ''}</div>`;
 }
-/* 消息：收藏的组合开出（App 在手机上本地算，这里一样用开奖历史本地算，看最近 480 期） */
-function bellItems() {
-  return W28.n && S.fav.length ? W28.hitsSince(S.fav, Math.max(0, W28.n - 480)).slice(0, 60) : [];
-}
-function hasNews() {
-  const h = bellItems()[0];
-  return !!h && h.issue > +lsGet('wy28seen', 0);
-}
+const hasNews = () => W28.msgs.some(m => !m.read);
 CLICK.mk = v => {
   Object.assign(S, { msgKind: v, mpg: 1 });
   render(true);
 };
 ACT.delall = () => {
-  if (W28.n) lsSet('wy28msgcut', W28.n);
   S.mpg = 1;
-  render(true);
-  toast('已全部删除');
+  if (!W28.msgs.length) return;
+  W28.messages('delete', { through: W28.msgs[0].issue }).then(
+    () => toast('已全部删除'),
+    e => toast('没有删除成功：' + e.message),
+  );
 };

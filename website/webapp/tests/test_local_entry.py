@@ -20,7 +20,7 @@ def test_local_entry_requires_opt_in_and_keeps_csrf(site):
     data = response.json()
     assert data['auto_login'] is True and data['user']['id'] == 1
     cookie = response.headers['set-cookie']
-    assert 'HttpOnly' in cookie and 'SameSite=strict' in cookie and 'Max-Age=604800' in cookie
+    assert 'HttpOnly' in cookie and 'SameSite=strict' in cookie and 'Max-Age=2592000' in cookie
     assert client.get('/api/account').json()['user']['id'] == 1
     assert client.post('/api/account/profile', json={'nickname': '测试昵称'}).status_code == 403
     assert client.post('/api/account/profile', json={'nickname': '测试昵称'},
