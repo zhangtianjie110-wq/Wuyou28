@@ -2,7 +2,7 @@
   "id": "wuyou28-web-r109-20261223",
   "online_protocol": 1,
   "website_reference": "maintenance/website-draw-accounting-20261117",
-  "source_manifest": "4504e397d08c3b6b1aeec677e5fed5581b03cb39b398c3b2c10b678ed1e8d3ad",
+  "source_manifest": "b6433d0bd6d64ffe752067e398a80c9b356cbf37f8576a59fd21da74feec56f1",
   "execution_contract": {
     "app/yu28_store.py": "4ee60077721f0f6dc9457a2b056b61b2ab7cd2107cbe742e46b3f783475f168b",
     "app/simflight/modes.py": "1ad21836c90448707a68ad46579b8470bccba6177d92b8fe731ce5cfc55ecf93",
@@ -129,7 +129,7 @@
     "webapp/web/conditions.js": "084cf666db1dc3d7c9056c46c381a7b692d2885ce35c6663c3dd0b0da1d9512b",
     "webapp/web/core.js": "c554058ced9c0a6ccbbb84460c71da28ce008c880a6c3513075befb90ef68de9",
     "webapp/web/desktop.css": "26af3101ade53af9b74b6a11196b39591d1648cd2f7e80e258ba096657480e59",
-    "webapp/web/filter.js": "f2e2e298c41cef30a3b5bb3a3a2f96a7dc860bfcd98a57dc5934c194f5d0ee8a",
+    "webapp/web/filter.js": "73fb9ac82fcba5a62d571dd7f006d40bd981ae62193c2bb443a3b8d2b1744df7",
     "webapp/web/home.js": "1bf13a23e528cdc1cff8aca72c1aa568b85740458798f11ca5f5cae9a23b3485",
     "webapp/web/index.html": "89222730557cca1bbe4a55a75fec8a70cb3c382019f67d92a6a381848e62049f",
     "webapp/web/inter-latin-400-normal.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
@@ -149,14 +149,14 @@
     "webapp/zhima_catalog.py": "fedbadb90dd435676337ff40e32b16b70448c728d5b96c929d10eaff10c9960a"
   },
   "http_assets": {
-    "/": "655aa2f7cf3a322394e3d15791c53f08bbaeecd55ab33845f91017933e15d07f",
+    "/": "0cc510d3e8591823769d42b40168e65b110687c209f24bce4d48e37dd29f4966",
     "/web/desktop.css?v=5edec5f38ad396069392": "5edec5f38ad396069392a70ceaa01ae5847cd7478f241109f30ff11425a78127",
     "/web/conditions.js?v=084cf666db1dc3d7c905": "084cf666db1dc3d7c9056c46c381a7b692d2885ce35c6663c3dd0b0da1d9512b",
     "/web/core.js?v=c554058ced9c0a6ccbbb": "c554058ced9c0a6ccbbb84460c71da28ce008c880a6c3513075befb90ef68de9",
     "/web/base.js?v=49e31e8477378c43088e": "49e31e8477378c43088e025447c3c14908eceaa6e562a68b3721a3243845e82e",
     "/web/home.js?v=1bf13a23e528cdc1cff8": "1bf13a23e528cdc1cff8aca72c1aa568b85740458798f11ca5f5cae9a23b3485",
     "/web/lists.js?v=81ecb2b5a2b3305a3b43": "81ecb2b5a2b3305a3b43077ccba973945b7773a93e67a87cbf2984d85d43722c",
-    "/web/filter.js?v=f2e2e298c41cef30a3b5": "f2e2e298c41cef30a3b5bb3a3a2f96a7dc860bfcd98a57dc5934c194f5d0ee8a",
+    "/web/filter.js?v=73fb9ac82fcba5a62d57": "73fb9ac82fcba5a62d571dd7f006d40bd981ae62193c2bb443a3b8d2b1744df7",
     "/web/chart.js?v=ae1a549d20a0337f42d7": "ae1a549d20a0337f42d7cedfca54332389a667fae048e16b016c018f7c0c3cf8",
     "/web/ana.js?v=c529f4413bcb4cc7eadd": "c529f4413bcb4cc7eadd825210f45142ce6dd39dc57ccd295316ebab1d94446e",
     "/web/auth.js?v=5c020ce83d8048cd52c2": "5c020ce83d8048cd52c274a84e0e2ea33eb7199c5f1d728fc3cbc968c9f3d4b9",
@@ -179,7 +179,8 @@
   "supported_website_manifests": [
     "097af099cf544d55686155e400040caf1eaef746bc2870a3e29689fccb17c290",
     "1566c724a39e79cd25059dbe5cf15071c9f801dee0085168530c3deedc7edcd0",
-    "b245e020ff4de9694b5144e1203951b26b46ad97d6e194a07163c0b0d4dee64d"
+    "b245e020ff4de9694b5144e1203951b26b46ad97d6e194a07163c0b0d4dee64d",
+    "4504e397d08c3b6b1aeec677e5fed5581b03cb39b398c3b2c10b678ed1e8d3ad"
   ],
   "supported_execution_contracts": [
     {

@@ -9,8 +9,8 @@ $python = Join-Path $root '.venv-web\Scripts\python.exe'
 $env:PYTHONUTF8 = '1'
 $env:PYTHONPATH = Join-Path $PSScriptRoot 'payload'
 $checksums = @{
-    'release.json' = '3798a1e4f6dde70994673bd31aa1b806e52e4c27248a09b6e38a630b3e943d7a'
-    'engine_release.py' = 'b09914fe80a2315237cbbc8bc453ea51f1b9a6323640347059d10259a0404311'
+    'release.json' = '69bf7b12c4c5c3c3d9e933aef8b6c94a10425861bbcb72d08a1a1e09d3fd5181'
+    'engine_release.py' = '0cfbd07f6f96cb498fe3354db7129d3e5e94126456a45aee6319e6f102d294da'
     'online_release.py' = '7ad2471b1134bb29b7674bd6aa6c946550ef91fd96b5d69664b6d33b594926e2'
 }
 foreach ($name in $checksums.Keys) {

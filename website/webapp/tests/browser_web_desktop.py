@@ -53,10 +53,15 @@ def main():
             page.goto(base+'/#cond')
             page.wait_for_timeout(800)
             assert page.locator('.pgall').count() == 0
-            # R109: tails have the filter too (no odds tab), and the share can look at the last N appearances only.
+            # R109: tails have the filter too, with the same five tabs, and the share can look at the last N appearances only.
             page.locator('[data-ck=tail]').click()
             page.locator('[data-act=filter]').click()
-            expect(page.locator('.ftab')).to_have_text(['当前倍数', '上次倍数', '出现占比', '最近出现'])
+            expect(page.locator('.ftab')).to_have_text(['当前倍数', '上次倍数', '实际赔率', '出现占比', '最近出现'])
+            # Every tail pays 100: the odds never hide one, and the page says so.
+            page.locator('[data-ftab="2"]').click()
+            page.locator('[data-side="0"] [data-fw="300"]').click()
+            expect(page.locator('#fnote')).to_contain_text('不会筛掉尾数')
+            expect(page.locator('#fcount')).to_have_text('查看 100 个条件')
             page.locator('[data-ftab="4"]').click()
             expect(page.locator('.fw-list')).to_have_count(1)
             page.locator('[data-side="0"] [data-fw="50"]').click()

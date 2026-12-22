@@ -100,8 +100,9 @@ function keepOrder(side) {
 }
 const TABN = ['当前倍数', '上次倍数', '实际赔率', '出现占比', '最近出现'];
 const tabHTML = i => TABN[i] + (fSet(FD, i) ? '<i></i>' : '');
-/* 「出现占比」「最近出现」下面的说明：现在选的是什么意思，有没有起作用，次数不够的有多少 */
-function shareNote(L) {
+/* 滚轮下面的说明：现在选的是什么意思，有没有起作用，次数不够的有多少 */
+function noteHTML(L) {
+  if (FD._tab == 2) return '尾数的赔率都是 100，这一项不会筛掉尾数<br>选了只对二串、三串起作用';
   const { shareK: k, shareP: p, shareN: n } = FD;
   if (p == null) return n == null ? '在「出现占比」里选好最低占比才开始筛选' : `已选最近 ${n} 次出现，现在还没起作用<br>要在「出现占比」里选好最低占比才开始筛选`;
   const few = n == null ? 0 : L.filter(c => c.times < n).length;
@@ -111,7 +112,7 @@ function drawCount() {
   const L = condList(FD),
     note = document.getElementById('fnote');
   document.getElementById('fcount').textContent = `查看 ${L.length} 个条件`;
-  if (note) note.innerHTML = shareNote(L);
+  if (note) note.innerHTML = noteHTML(L);
 }
 function wheelHTML(side) {
   const s = fSpec(side);
@@ -126,16 +127,15 @@ function wheelHTML(side) {
 ACT.filter = () => {
   FD = JSON.parse(JSON.stringify(S.filter));
   FD._tab = S.filterTab || 0;
-  if (S.condKind == 'tail' && FD._tab == 2) FD._tab = 0;
   drawFilter();
 };
 function drawFilter() {
-  const tabs = S.condKind == 'tail' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4],
-    share = FD._tab >= 3;
+  const share = FD._tab >= 3,
+    note = share || (FD._tab == 2 && S.condKind == 'tail');
   openSheet(`<div style="display:flex;align-items:center;margin-bottom:18px"><span class="h2">筛选条件</span></div>
- <div style="display:flex;gap:8px;padding:5px;border-radius:999px;background:var(--kbd)">${tabs.map(i => `<button class="ftab ${i == FD._tab ? 'on' : ''}" data-ftab="${i}">${tabHTML(i)}</button>`).join('')}</div>
- <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}${FD._tab == 4 ? '' : `<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${share ? '' : '~'}</span>${wheelHTML(1)}`}</div>${share ? '<div class="cap" id="fnote" style="height:40px;margin-top:14px;font-size:12px;line-height:20px;text-align:center"></div>' : ''}
- <div style="display:flex;gap:12px;margin-top:${share ? 10 : 20}px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount"></button></div>`);
+ <div style="display:flex;gap:8px;padding:5px;border-radius:999px;background:var(--kbd)">${TABN.map((_, i) => `<button class="ftab ${i == FD._tab ? 'on' : ''}" data-ftab="${i}">${tabHTML(i)}</button>`).join('')}</div>
+ <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}${FD._tab == 4 ? '' : `<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${share ? '' : '~'}</span>${wheelHTML(1)}`}</div>${note ? '<div class="cap" id="fnote" style="height:40px;margin-top:14px;font-size:12px;line-height:20px;text-align:center"></div>' : ''}
+ <div style="display:flex;gap:12px;margin-top:${note ? 10 : 20}px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount"></button></div>`);
   layer.querySelector('.sheet').style.width = '520px';
   drawCount();
   layer.querySelectorAll('.fw-list').forEach(el => {
@@ -282,8 +282,7 @@ CLICK.ftab = v => {
   drawFilter();
 };
 ACT.freset = () => {
-  // 尾数看不到「实际赔率」，重置时留着二串、三串用的那一项
-  FD = { ...F0(), ...(S.condKind == 'tail' ? { oddLo: FD.oddLo, oddHi: FD.oddHi } : {}), _tab: FD._tab };
+  FD = { ...F0(), _tab: FD._tab };
   drawFilter();
 };
 ACT.fapply = () => {
