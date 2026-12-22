@@ -12,7 +12,8 @@ repo = Path(__file__).resolve().parents[3]
 here = repo / 'website/release/r109'
 sha = lambda b: hashlib.sha256(b).hexdigest()
 EARLIER_BUILDS = ['b245e020ff4de9694b5144e1203951b26b46ad97d6e194a07163c0b0d4dee64d',
-                  '4504e397d08c3b6b1aeec677e5fed5581b03cb39b398c3b2c10b678ed1e8d3ad']
+                  '4504e397d08c3b6b1aeec677e5fed5581b03cb39b398c3b2c10b678ed1e8d3ad',
+                  'b6433d0bd6d64ffe752067e398a80c9b356cbf37f8576a59fd21da74feec56f1']
 dump = lambda v, **k: (json.dumps(v, indent=2, **k) + '\n').encode()
 if out.exists(): raise SystemExit('output exists: %s' % out)
 shutil.copytree(base, out, ignore=shutil.ignore_patterns('__pycache__', 'R108*.md', 'README.md', 'SHA256SUMS.txt'))
@@ -58,44 +59,15 @@ release = dict(id='wuyou28-web-r109-20261223', online_protocol=1, website_refere
     from_r108=diff(old['additions']), from_r107=diff(older['additions']))
 (out / 'release.json').write_bytes(dump(release, ensure_ascii=False))
 
-def swap(name, *pairs):
-    p = out / name; b = p.read_bytes()
-    for a, c in pairs:
-        assert a.encode() in b, (name, a); b = b.replace(a.encode(), c.encode())
-    p.write_bytes(b)
-swap('engine_release.py', ('R108 idle-only engine migration on top of R106 or R107: remembered sign-ins extend themselves, favorite messages live on the account.',
-     'R109 idle-only engine migration on top of R107, R108 or an earlier R109 build: tails can be filtered, share of appearances over the last N.'),
-     ('R108 install', 'R109 install'), ('draws added after R108', 'draws added after R109'), ('is not R108', 'is not R109'), ('R108 UPDATE', 'R109 UPDATE'),
-     # Running the package again once it is installed: say so and stop, before any probe, fence or backup.
-     ('def prepare(root, release, backup, seconds):\n',
-      'INSTALLED = 10     # exit code of "installed"; update.ps1 stops there\n\n\n'
-      'def installed(root, release):\n'
-      '    """Website and engine both run this release and no update is half done. Reads only."""\n'
-      '    config=runtime(root)\n'
-      "    return (website_pointer(root)['manifest']==config['worker_manifest']==release['source_manifest']\n"
-      "            and not (Path(config['data_root'])/FENCE).exists())\n\n\n"
-      'def prepare(root, release, backup, seconds):\n'),
-     ("choices=['prepare',", "choices=['installed','prepare',"),
-     ("    if args.action=='probe':", "    if args.action=='installed':sys.exit(INSTALLED if installed(root,release) else 0)\n    if args.action=='probe':"))
-tools = [(sha((base / n).read_bytes()), sha((out / n).read_bytes())) for n in ('release.json', 'engine_release.py')]
-swap('update.ps1', *tools, ('web-r108-', 'web-r109-'), ('R108 WEB', 'R109 WEB'),
-     ("$lock = [IO.File]::Open(", "& $python $script:engineTool installed --root $root\n"
-      "if ($LASTEXITCODE -eq 10) {\n    Write-Host '已经是最新版本 R109，不用再装。' -ForegroundColor Green\n    exit 0\n}\n"
-      "if ($LASTEXITCODE -ne 0) { throw 'Installed version check failed; nothing was changed.' }\n$lock = [IO.File]::Open("))
-swap('rollback.ps1', *tools, ('web-r108-', 'web-r109-'), ('the R108 update backup', 'the R109 update backup'))
-swap('tests/test_engine_e2e.py', ('R106 or R107 -> R108', 'R107 or R108 -> R109'), ('web-r108-test', 'web-r109-test'),
-     ("        tool.prepare(install, tool.package(), backup, 0)\n", "        assert not tool.installed(install, tool.package())\n        tool.prepare(install, tool.package(), backup, 0)\n"),
-     ("        tool.finish(install, tool.package(), backup)\n        assert tool.online.worker_identity(install)[2]['source_manifest'] == tool.package()['source_manifest']\n",
-      "        assert not tool.installed(install, tool.package())       # not until the update is verified\n"
-      "        tool.finish(install, tool.package(), backup)\n"
-      "        # Running the package a second time only reports that it is installed.\n"
-      "        monkeypatch.setattr(sys, 'argv', ['engine_release.py', 'installed', '--root', str(install)])\n"
-      "        with pytest.raises(SystemExit) as stop: tool.main()\n"
-      "        assert stop.value.code == tool.INSTALLED == 10 and not (data / tool.FENCE).exists()\n"
-      "        assert tool.online.worker_identity(install)[2]['source_manifest'] == tool.package()['source_manifest']\n"),
-     ("import httpx\n", "import httpx\nimport pytest\n"))
-for n in ('update.ps1', 'rollback.ps1', 'engine_release.py'): assert b'R108' not in (out / n).read_bytes().replace(b'R107, R108 or', b''), n
-for n in ('README.md', 'R109部署说明.md'): shutil.copyfile(here / n, out / n)
+# The scripts are kept in release/r109; only the checksums of what they run are filled in here.
+for n in ('engine_release.py', 'online_release.py', 'tests/test_engine_e2e.py', 'tests/test_interrupted.py', 'README.md', 'R109部署说明.md'):
+    shutil.copyfile(here / n, out / n)
+for n in ('update.ps1', 'rollback.ps1'):
+    text = (here / n).read_bytes().decode()
+    for name in ('release.json', 'engine_release.py', 'online_release.py'):
+        text, found = re.subn(r"('%s' = ')[0-9a-f]{64}'" % re.escape(name), lambda m: m[1] + sha((out / name).read_bytes()) + "'", text)
+        assert found == 1, (n, name)
+    (out / n).write_bytes(text.encode())
 for junk in list(out.rglob('__pycache__')): shutil.rmtree(junk)
 names = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
 (out / 'SHA256SUMS.txt').write_bytes(''.join(f'{sha((out / n).read_bytes())}  {n}\n' for n in names).encode())

@@ -9,6 +9,7 @@ import importlib.util
 from itertools import zip_longest
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import sys
 import time
@@ -147,6 +148,77 @@ def installed(root, release):
             and not (Path(config['data_root'])/FENCE).exists())
 
 
+INTERRUPTED = 11   # exit code of "interrupted"; update.ps1 restores the previous source first
+UNRESOLVED = ('stopped', 'ready', 'rollback-ready', 'stopped-for-rollback')
+
+
+def interrupted(root):
+    """What an update that never finished left behind: (its release, its backup) or None. Reads only.
+
+    The fence names the release. The backup is None when that update stopped before writing its
+    journal: source pointers only change after the journal exists, so they are still the old ones.
+    """
+    fence=Path(runtime(root)['data_root'])/FENCE
+    if not fence.exists():return None
+    owner=dict(id=read(fence)['release'])
+    found=[]
+    for path in (root/'release-backups').glob('*/switch.json'):
+        # An older journal belongs to an update before this fence.
+        if path.stat().st_mtime+2<fence.stat().st_mtime:continue
+        journal=read(path)
+        if (journal['release'],journal['root'])==(owner['id'],str(root.resolve())) and journal['state'] in UNRESOLVED:found.append(path)
+    require(len(found)<2,'More than one unfinished update; inspect release-backups')
+    return owner,found[0].parent if found else None
+
+
+def interrupted_restore(root, step):
+    """Back to the source from before the unfinished update; update.ps1 starts the service between the steps."""
+    found=interrupted(root)
+    require(found is not None,'No unfinished update')
+    owner,backup=found
+    data=Path(runtime(root)['data_root'])
+    if step=='stop':stop_all(root,data)
+    elif step=='restore':
+        if backup:return activate_stopped(root,owner,backup,rollback=True)
+        with idle_lock(root):(root/'independent/shutdown.json').unlink(missing_ok=True)
+    else:
+        if backup:return finish(root,owner,backup)
+        online.verify_web(root,website_pointer(root),timeout=120)
+        config,_,_=online.worker_identity(root)
+        require(config['worker_manifest']==website_pointer(root)['manifest'],'Engine source identity mismatch')
+        require(not activity(data),'Installer must never start or resume betting')
+        (data/FENCE).unlink()
+        print('PREVIOUS SOURCE RUNNING; LIVE DATA PRESERVED',flush=True)
+
+
+def stop_all(root, data):
+    """Graceful stop behind the fence, also when the supervisor or the engine has already exited."""
+    require(not activity(data),'Executing tasks cannot be stopped for recovery')
+    try:RemoteSimulation(load_config(data),1)._request('/shutdown-migration',{})
+    except Exception:
+        # A failed worker must already have released its process lock.
+        with process_lock(data/'simulation-worker.lock'):pass
+    atomic(root/'independent/shutdown.json',dict(requested=time.time()))
+    end=time.monotonic()+120
+    while True:
+        try:
+            with idle_lock(root):break
+        except (OSError,ValueError):
+            require(time.monotonic()<end,'Recovery shutdown not confirmed; no rollback')
+            time.sleep(.5)
+
+
+def check_space(root, data):
+    """Before anything stops: room for the database backup, the one a recovery takes, and the new source."""
+    size=sum(p.stat().st_size for path in databases(data) for p in (path,Path(str(path)+'-wal')) if p.exists())
+    source=sum(p.stat().st_size for p in (HERE/'payload').rglob('*') if p.is_file())
+    free=shutil.disk_usage(root).free
+    need=2*size+source+1024**3
+    gb=lambda n:f'{n/1024**3:.2f} GB'
+    print(f'磁盘空间：这次更新会新增约 {gb(size+source)}（数据库备份 {gb(size)}，程序 {gb(source)}），剩余 {gb(free)}',flush=True)
+    require(free>=need,f'磁盘空间不够：至少要剩余 {gb(need)}，现在只有 {gb(free)}。网站没有停，没有做任何改动')
+
+
 def prepare(root, release, backup, seconds):
     require(backup.resolve().is_relative_to((root/'release-backups').resolve()),'Backup outside installation')
     upstream_preflight()
@@ -159,6 +231,7 @@ def prepare(root, release, backup, seconds):
     require(before['manifest'] in release['supported_website_manifests'],'Unsupported website source')
     online.verify_web(root,before)
     data=Path(config['data_root'])
+    check_space(root,data)
     wait_idle(data,seconds)
     fence_idle(data,release)
     try:
@@ -271,13 +344,17 @@ def finish(root, release, backup):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['installed','prepare','activate','verify','recover','stop-recovery','probe','report','rollback-prepare'])
+    parser.add_argument('action',choices=['installed','interrupted','interrupted-stop','interrupted-restore','interrupted-verify','prepare','activate','verify','recover','stop-recovery','probe','report','rollback-prepare'])
     parser.add_argument('--root',required=True,type=Path)
     parser.add_argument('--backup',type=Path)
     parser.add_argument('--wait-seconds',default=86400,type=int)
     args=parser.parse_args();root=args.root.resolve()
     release=package()
     if args.action=='installed':sys.exit(INSTALLED if installed(root,release) else 0)
+    if args.action=='interrupted':sys.exit(INTERRUPTED if interrupted(root) else 0)
+    if args.action.startswith('interrupted-'):
+        with process_lock(root/'.engine-release.lock'):interrupted_restore(root,args.action.split('-')[1])
+        return
     if args.action=='probe':upstream_preflight();return
     if args.action=='report':draw_report(root);return
     require(args.backup is not None,'--backup required');backup=args.backup.resolve()
@@ -290,19 +367,7 @@ def main():
         else:
             journal,data=checkpoint(root,release,backup)
             own_fence(data,release)
-            require(not activity(data),'Executing tasks cannot be stopped for recovery')
-            try:RemoteSimulation(load_config(data),1)._request('/shutdown-migration',{})
-            except Exception:
-                # A failed worker must already have released its process lock.
-                with process_lock(data/'simulation-worker.lock'):pass
-            atomic(root/'independent/shutdown.json',dict(requested=time.time()))
-            end=time.monotonic()+120
-            while True:
-                try:
-                    with idle_lock(root):break
-                except (OSError,ValueError):
-                    require(time.monotonic()<end,'Recovery shutdown not confirmed; no rollback')
-                    time.sleep(.5)
+            stop_all(root,data)
 
 
 if __name__=='__main__':main()
