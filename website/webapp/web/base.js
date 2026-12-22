@@ -38,7 +38,7 @@ function refreshData() {
 const F0 = () => ({ curLo: 0, curHi: null, lastLo: 0, lastHi: null, oddLo: 100, oddHi: null, shareK: 2.5, shareP: null, shareN: null });
 const fOn = W28.filterOn;
 const fSet = (f, i) =>
-  [f.curLo != 0 || f.curHi != null, f.lastLo != 0 || f.lastHi != null, f.oddLo != 100 || f.oddHi != null, f.shareP != null][i];
+  [f.curLo != 0 || f.curHi != null, f.lastLo != 0 || f.lastHi != null, f.oddLo != 100 || f.oddHi != null, f.shareP != null, f.shareN != null][i];
 const passes = W28.passes;
 const findCond = nums => W28.condition(nums.join('-'));
 const filtered = () => S.condKind != 'fav'; // 收藏不筛

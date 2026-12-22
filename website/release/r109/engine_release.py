@@ -1,4 +1,4 @@
-"""R109 idle-only engine migration on top of R107 or R108: tails can be filtered, share of appearances over the last N.
+"""R109 idle-only engine migration on top of R107, R108 or the first R109 build: tails can be filtered, share of appearances over the last N.
 
 No SQL writes, forced task stops or DB restores. Draw backfill happens after
 start, by the website itself, through the normal validated save path.

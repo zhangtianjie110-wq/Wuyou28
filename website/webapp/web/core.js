@@ -4,7 +4,7 @@
  * - 统计：逐行照搬 App 的 HistoryIndex / oddsTenths / passes / occurrences（Sources/Data/HistoryIndex.swift、Model.swift、Conditions.swift）
  * - 账号：/api/session、/api/auth/captcha、/api/login、/api/logout
  * - 收藏：/api/app/favorites（App 的写法 "13"、"00 13"、"01 02 03"、"尾37"，带收藏时的期号）
- * - 筛选：/api/app/condition-filter（R100 新增，和 App 的 CondFilter 字段一样；R109 多一个 shareN「最近期数」，只有网页用）
+ * - 筛选：/api/app/condition-filter（R100 新增，和 App 的 CondFilter 字段一样；R109 多一个 shareN「最近出现」，只有网页用）
  * - 出现时间：/api/public/draw-times（R100 新增，一次最多 500 期）
  * 百分比和倍数（R104）：全站统一用「遗漏或间隔 ÷ 赔率」，条件页、筛选、分析页、走势图都一样。
  * 页面里用的写法：号码组合 "5-22"、单个和值 "13"、尾数 "t37"；只在和服务器来回时换成 App 的写法。
@@ -448,7 +448,7 @@ const W28 = (() => {
     } catch (e) { return null }
   }
   function saveFilter(filter, dir) {
-    const body = {filter: filterOn(filter) ? Object.fromEntries(FIELDS.map(k => [k, filter[k]])) : null, sort: dir > 0 ? 'asc' : 'desc'};
+    const body = {filter: filterOn(filter) || filter.shareN != null ? Object.fromEntries(FIELDS.map(k => [k, filter[k]])) : null, sort: dir > 0 ? 'asc' : 'desc'};
     return api('/api/app/condition-filter', {method: 'PUT', body}).catch(e => emit('error', '筛选没有同步到账号：' + e.message));
   }
 

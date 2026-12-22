@@ -2,7 +2,7 @@
 
 usage: python build_r109.py <unpacked R108 package> <unpacked R107 package> <output directory>
 
-R109 installs on top of R107 or R108: both manifests are accepted, and rollback returns to whichever was installed.
+R109 installs on top of R107, R108 or the first R109 build (replaced the same day): all are accepted, and rollback returns to whichever was installed.
 """
 import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
@@ -11,6 +11,7 @@ base, older_base, out = (Path(a).resolve() for a in sys.argv[1:4])
 repo = Path(__file__).resolve().parents[3]
 here = repo / 'website/release/r109'
 sha = lambda b: hashlib.sha256(b).hexdigest()
+FIRST_BUILD = 'b245e020ff4de9694b5144e1203951b26b46ad97d6e194a07163c0b0d4dee64d'
 dump = lambda v, **k: (json.dumps(v, indent=2, **k) + '\n').encode()
 if out.exists(): raise SystemExit('output exists: %s' % out)
 shutil.copytree(base, out, ignore=shutil.ignore_patterns('__pycache__', 'R108*.md', 'README.md', 'SHA256SUMS.txt'))
@@ -52,7 +53,7 @@ diff = lambda was: dict(changed=sorted(k for k in checked if k in was and was[k]
     added=sorted(set(checked) - set(was)), removed=sorted(set(was) - set(checked)))
 release = dict(id='wuyou28-web-r109-20261223', online_protocol=1, website_reference=old['website_reference'],
     source_manifest=sha(raw), execution_contract=contract(checked), additions=checked, http_assets=assets,
-    supported_website_manifests=[old['source_manifest'], older['source_manifest']], supported_execution_contracts=[old['execution_contract']],
+    supported_website_manifests=[old['source_manifest'], older['source_manifest'], FIRST_BUILD], supported_execution_contracts=[old['execution_contract']],
     from_r108=diff(old['additions']), from_r107=diff(older['additions']))
 (out / 'release.json').write_bytes(dump(release, ensure_ascii=False))
 
@@ -62,7 +63,7 @@ def swap(name, *pairs):
         assert a.encode() in b, (name, a); b = b.replace(a.encode(), c.encode())
     p.write_bytes(b)
 swap('engine_release.py', ('R108 idle-only engine migration on top of R106 or R107: remembered sign-ins extend themselves, favorite messages live on the account.',
-     'R109 idle-only engine migration on top of R107 or R108: tails can be filtered, share of appearances over the last N.'),
+     'R109 idle-only engine migration on top of R107, R108 or the first R109 build: tails can be filtered, share of appearances over the last N.'),
      ('R108 install', 'R109 install'), ('draws added after R108', 'draws added after R109'), ('is not R108', 'is not R109'), ('R108 UPDATE', 'R109 UPDATE'),
      # Running the package again once it is installed: say so and stop, before any probe, fence or backup.
      ('def prepare(root, release, backup, seconds):\n',
@@ -92,7 +93,7 @@ swap('tests/test_engine_e2e.py', ('R106 or R107 -> R108', 'R107 or R108 -> R109'
       "        assert stop.value.code == tool.INSTALLED == 10 and not (data / tool.FENCE).exists()\n"
       "        assert tool.online.worker_identity(install)[2]['source_manifest'] == tool.package()['source_manifest']\n"),
      ("import httpx\n", "import httpx\nimport pytest\n"))
-for n in ('update.ps1', 'rollback.ps1', 'engine_release.py'): assert b'R108' not in (out / n).read_bytes().replace(b'R107 or R108', b''), n
+for n in ('update.ps1', 'rollback.ps1', 'engine_release.py'): assert b'R108' not in (out / n).read_bytes().replace(b'R107, R108 or', b''), n
 for n in ('README.md', 'R109部署说明.md'): shutil.copyfile(here / n, out / n)
 for junk in list(out.rglob('__pycache__')): shutil.rmtree(junk)
 names = sorted(p.relative_to(out).as_posix() for p in out.rglob('*') if p.is_file())
