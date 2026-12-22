@@ -109,7 +109,7 @@ const CLICKS = Object.keys(CLICK)
   .join();
 document.addEventListener('click', e => {
   if (e.target.closest('a[href^="#"]')) navAt = performance.now();
-  // 鼠标点过的按钮马上 blur：不然接着按一个键，浏览器会在按钮外面画一个框（focus-visible）
+  // 鼠标点过的按钮直接 blur：不然接着按一个键，浏览器会在按钮外面画一个框（focus-visible）
   if (e.detail) e.target.closest('button,a')?.blur();
   const el = e.target.closest(CLICKS);
   if (!el) return;

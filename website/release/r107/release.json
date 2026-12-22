@@ -2,7 +2,7 @@
   "id": "wuyou28-web-r107-20261222",
   "online_protocol": 1,
   "website_reference": "maintenance/website-draw-accounting-20261117",
-  "source_manifest": "8301b3cd1b39a52f1de29cfd387183f7a21d6d5e94cb2413b9a9f84ba26770b7",
+  "source_manifest": "1566c724a39e79cd25059dbe5cf15071c9f801dee0085168530c3deedc7edcd0",
   "execution_contract": {
     "app/yu28_store.py": "4ee60077721f0f6dc9457a2b056b61b2ab7cd2107cbe742e46b3f783475f168b",
     "app/simflight/modes.py": "1ad21836c90448707a68ad46579b8470bccba6177d92b8fe731ce5cfc55ecf93",
@@ -119,7 +119,7 @@
     "webapp/vip_admin.py": "8b23e1f7a4d56da865abf636740d514bcdd141838739f1afe4d8ba4f59357885",
     "webapp/web/account.js": "5b6534e01980aaa8f8f54cae820a49cf23df8d790e35f9885dd5a758308b6fee",
     "webapp/web/ana.js": "c529f4413bcb4cc7eadd825210f45142ce6dd39dc57ccd295316ebab1d94446e",
-    "webapp/web/app.js": "6a95550e0a69e84bb60d0be9838262897568cdb77c91ba0ae8de816570b069cb",
+    "webapp/web/app.js": "3a57e21ec35124b0cc732a30833f24a1974b15ae4edbf8f7577e6eea5f39eb29",
     "webapp/web/auth.js": "cefbf668dfa31108321c7b74a42814658e9bdc47705ae927121177cb9f257cd2",
     "webapp/web/avatar.jpg": "f92dd0b3b6760054e7c56f5985ebb2bfbbf3a6094051e2e2e289b01134e5c30e",
     "webapp/web/base.js": "ca9f5fec49d37c33422367db16ea78ddd9e548cda32a3f0f8c1fb894c3fbc7d2",
@@ -147,7 +147,7 @@
     "webapp/zhima_catalog.py": "fedbadb90dd435676337ff40e32b16b70448c728d5b96c929d10eaff10c9960a"
   },
   "http_assets": {
-    "/": "1c7c5879b87110f136bf572cf16c26ee773e40b2007271301e5043d4cd5b192c",
+    "/": "441a43b688515940718492a29dfd3d2b7fa28822228612403af5449cf4dc6934",
     "/web/desktop.css?v=e8e85717b2e46c06844d": "e8e85717b2e46c06844d88e5b2ebb6803ab3274f242dc741d53e9d72d57db662",
     "/web/conditions.js?v=084cf666db1dc3d7c905": "084cf666db1dc3d7c9056c46c381a7b692d2885ce35c6663c3dd0b0da1d9512b",
     "/web/core.js?v=e4d62933f7fa76f9a703": "e4d62933f7fa76f9a70363c9521683db700f282c9e2330013883c64dc49a0852",
@@ -161,7 +161,7 @@
     "/web/account.js?v=5b6534e01980aaa8f8f5": "5b6534e01980aaa8f8f54cae820a49cf23df8d790e35f9885dd5a758308b6fee",
     "/web/msg.js?v=0511b244418d88e77f74": "0511b244418d88e77f740007466fd135fc872eae9ee2f542aae7ff476267f493",
     "/web/me.js?v=97c4e9569bc8b979f70f": "97c4e9569bc8b979f70f1f4c0b85ffdd5b6421ba322b5d4dda43a994b9df3703",
-    "/web/app.js?v=6a95550e0a69e84bb60d": "6a95550e0a69e84bb60d0be9838262897568cdb77c91ba0ae8de816570b069cb",
+    "/web/app.js?v=3a57e21ec35124b0cc73": "3a57e21ec35124b0cc732a30833f24a1974b15ae4edbf8f7577e6eea5f39eb29",
     "/web/inter-latin-400-normal.woff2?v=8909904ab6c872eb9940": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
     "/web/inter-latin-500-normal.woff2?v=f3779f1efccc4bdcdf9c": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
     "/web/inter-latin-600-normal.woff2?v=f9a06e79cd3a2a20951c": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
