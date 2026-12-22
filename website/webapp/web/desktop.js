@@ -252,12 +252,26 @@ function drawFilter(){const n=fCount();
  <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${FD._tab==3?'':'~'}</span>${wheelHTML(1)}</div>
  <div style="display:flex;gap:12px;margin-top:20px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount">查看 ${n} 个条件</button></div>`);
  layer.querySelector('.sheet').style.width='520px';
- layer.querySelectorAll('.fw-list').forEach(el=>{const on=el.querySelector('.on');el.scrollTop=on.offsetTop-el.clientHeight/2+on.offsetHeight/2;let tm;
-  el.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>settle(el),120);mark(el)},{passive:true})})}
+ layer.querySelectorAll('.fw-list').forEach(el=>{const on=el.querySelector('.on');el.scrollTop=fwTop(el,on);
+  el.addEventListener('scroll',()=>{clearTimeout(el._tm);el._tm=setTimeout(()=>settle(el),120);if(!el._goal)mark(el)},{passive:true});
+  el.addEventListener('pointerdown',()=>{el._goal=null});
+  el.addEventListener('wheel',e=>fwWheel(el,e),{passive:false})})}
+/* 滚轮：鼠标滚一格走一个数；触控板连续滑动按距离走，最快每 80 毫秒一个数，不跟着惯性一路冲到底 */
+const fwTop=(el,i)=>i.offsetTop-el.clientHeight/2+i.offsetHeight/2;
+const fwVal=i=>i.dataset.v===''?null:+i.dataset.v;
+function fwMove(el,i){el._goal=i;el.querySelectorAll('.fw-i.on').forEach(x=>x!==i&&x.classList.remove('on'));i.classList.add('on');el.scrollTo({top:fwTop(el,i),behavior:'smooth'})}
+function fwWheel(el,e){if(e.ctrlKey)return;e.preventDefault();const d=e.deltaY*(e.deltaMode==1?20:e.deltaMode==2?190:1);if(!d)return;
+ const now=performance.now(),dir=d>0?1:-1,fresh=now-(el._wt||0)>150||dir!==el._wd;el._wt=now;el._wd=dir;el._wa=fresh?0:(el._wa||0)+Math.abs(d);
+ if(!fresh&&(el._wa<40||now-el._ws<80))return;el._wa=0;el._ws=now;
+ const items=[...el.children],cur=el._goal||mark(el),next=items[items.indexOf(cur)+dir];if(next)fwPick(el,next)}
+function fwPick(el,item){fwMove(el,item);fwSet(el,fwVal(item))}
+/* 还在滚动时就点「查看」或换标签：先把停在中间的数字算进去 */
+function fwFlush(){layer.querySelectorAll('.fw-list').forEach(el=>{clearTimeout(el._tm);settle(el)})}
 function mark(el){const mid=el.scrollTop+el.clientHeight/2;let best=null,bd=1e9;el.querySelectorAll('.fw-i').forEach(i=>{const d=Math.abs(i.offsetTop+i.offsetHeight/2-mid);if(d<bd){bd=d;best=i}});el.querySelectorAll('.fw-i.on').forEach(i=>i!==best&&i.classList.remove('on'));best.classList.add('on');return best}
-function settle(el){const best=mark(el),side=+el.dataset.side,s=fSpec(side),v=best.dataset.v===''?null:+best.dataset.v;if(s.get()===v)return;s.set(v);keepOrder(side);
- const other=layer.querySelector(`.fw-list[data-side="${1-side}"]`),os=fSpec(1-side),ov=os.get();const want=[...other.children].find(i=>(i.dataset.v===''?null:+i.dataset.v)===ov);
- if(want&&!want.classList.contains('on'))other.scrollTo({top:want.offsetTop-other.clientHeight/2+want.offsetHeight/2,behavior:'smooth'});
+function settle(el){if(!el.isConnected)return;const item=el._goal||mark(el);el._goal=null;fwSet(el,fwVal(item))}
+function fwSet(el,v){const side=+el.dataset.side,s=fSpec(side);if(s.get()===v)return;s.set(v);keepOrder(side);
+ const other=layer.querySelector(`.fw-list[data-side="${1-side}"]`),ov=fSpec(1-side).get(),want=[...other.children].find(i=>fwVal(i)===ov);
+ if(!want)return drawFilter();if((other._goal||other.querySelector('.on'))!==want)fwMove(other,want);
  document.getElementById('fcount').textContent=`查看 ${fCount()} 个条件`;layer.querySelectorAll('.ftab').forEach((b,i)=>{b.innerHTML=TABN[i]+(fSet(FD,i)?'<i></i>':'')})}
 function typeIn(item){const el=item.parentNode,side=+el.dataset.side,s=fSpec(side);const box=el.parentNode;const inp=document.createElement('input');inp.className='fw-input';inp.value=s.get()==null?'':trim(s.get());inp.placeholder='不限';box.appendChild(inp);inp.focus();inp.select();
  const done=ok=>{if(inp._done||!inp.isConnected)return;inp._done=1;const raw=inp.value.replace(/[%倍,， ]/g,'');inp.remove();if(!ok)return;let v=null;
@@ -387,8 +401,8 @@ function go(p){if(location.hash!='#'+p)location.hash=p;else{S.page=p;render();sc
 addEventListener('resize',()=>{if(S.page=='ana'&&G&&document.getElementById('gcv')&&Math.abs(document.getElementById('gcv').clientWidth-G.W)>2){const s=G.sel;initChart()}});
 addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p=='login'&&p!=S.page){AU.err={};newCaptcha()}S.page=PAGES[p]?p:'home';closeSheet();pageEnter();render();scrollTo(0,0)});
 function analyse(nums,tail=null){S.ana.nums=nums;S.ana.tail=tail;go('ana')}
-document.addEventListener('click',e=>{hidePeek();if(!e.target.closest('#memenu,[data-act=me]'))document.getElementById('memenu')?.remove();if(e.target.closest('.fw-i')){const it=e.target.closest('.fw-i');if(it.classList.contains('on'))return typeIn(it);const l=it.parentNode;return l.scrollTo({top:it.offsetTop-l.clientHeight/2+it.offsetHeight/2,behavior:'smooth'})}
- const fb=e.target.closest('[data-ftab]');if(fb){FD._tab=+fb.dataset.ftab;S.filterTab=FD._tab;return drawFilter()}
+document.addEventListener('click',e=>{hidePeek();if(!e.target.closest('#memenu,[data-act=me]'))document.getElementById('memenu')?.remove();if(e.target.closest('.fw-i')){const it=e.target.closest('.fw-i');if(it.classList.contains('on'))return typeIn(it);return fwPick(it.parentNode,it)}
+ const fb=e.target.closest('[data-ftab]');if(fb){fwFlush();FD._tab=+fb.dataset.ftab;S.filterTab=FD._tab;return drawFilter()}
  const el=e.target.closest('[data-go],[data-act],[data-ana],[data-tailmiss],[data-miss],[data-ck],[data-first],[data-cond],[data-seg],[data-pad],[data-setnum],[data-cnt],[data-rec],[data-bar],[data-min],[data-close],[data-hpg]');if(!el)return;const d=el.dataset;
  if(d.close!=null){if(e.target===el)closeSheet();return}
  if(d.go)return go(d.go);
@@ -422,7 +436,7 @@ document.addEventListener('click',e=>{hidePeek();if(!e.target.closest('#memenu,[
   case 'au-agree':AU.agree=!AU.agree;delete AU.err.agree;return render(true);
   case 'au-forgot':return toast('忘记密码请联系管理员重置');
   case 'freset':{const tab=FD._tab;FD=F0();FD._tab=tab;return drawFilter()}
-  case 'fapply':{const f=JSON.parse(JSON.stringify(FD));delete f._tab;S.filter=f;S.condShow=60;closeSheet();W28.saveFilter(S.filter,S.condDir);return render(true)}
+  case 'fapply':{fwFlush();const f=JSON.parse(JSON.stringify(FD));delete f._tab;S.filter=f;S.condShow=60;closeSheet();W28.saveFilter(S.filter,S.condDir);return render(true)}
   case 'star':{const saved=W28.toggleFav(ANA.key);toast(saved?'已收藏':'已取消收藏');return render(true)}
   case 'toTail':S.condKind='tail';return go('cond');
   case 'dark':S.dark=!S.dark;try{localStorage.setItem('wy28dark',S.dark?'1':'')}catch(e){}document.documentElement.classList.toggle('dark',S.dark);return render(true);case 'help':return helpSheet();case 'bell':return bellSheet()}});
