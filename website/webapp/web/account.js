@@ -18,6 +18,7 @@ const W28Account = (() => {
 #acct .go[disabled]{opacity:.6;cursor:default}
 #acct .sm{border:1px solid var(--line2,rgba(0,0,0,.18));background:none;color:inherit;border-radius:8px;padding:4px 10px;font:12px Inter,NotoSC,sans-serif;cursor:pointer;white-space:nowrap}
 #acct .sm.red{color:#e5362c;border-color:rgba(229,54,44,.4)}
+#acct .sm.sure{background:#e5362c;color:#fff;border-color:#e5362c}
 #acct .msg{margin-top:10px;font-size:13px;min-height:18px}
 #acct .msg.err{color:#e5362c}#acct .msg.ok{color:#18a058}
 #acct .row{display:flex;align-items:center;gap:10px;height:auto;padding:10px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}
@@ -34,7 +35,9 @@ const W28Account = (() => {
     }
     close();
     tab = start; state = {};
+    drawn = '';
     box = document.createElement('div'); box.id = 'acct';
+    box.addEventListener('pointerdown', e => { if (e.target === box) box.dataset.down = 1; else delete box.dataset.down });
     box.addEventListener('click', onClick);
     box.addEventListener('submit', onSubmit);
     document.body.appendChild(box);
@@ -62,8 +65,22 @@ ${field('pw', '密码（10～64 个字符）', 'password', 'required maxlength="
   }
   const admin = () => W28.user && W28.user.role === 'admin';
 
+  /* 重画时留住已经填的内容和光标（验证码图片加载出来、填错重试时不清空） */
+  let drawn = '';
   function draw() {
     if (!box) return;
+    const id = () => tab + (state.reset || '') + '/' + (state.vip || '');
+    const keep = drawn === id() ? [...box.querySelectorAll('input')].map(i => [i.name, i.value, i === document.activeElement]) : null;
+    paint(); drawn = id();
+    const inputs = [...box.querySelectorAll('input')];
+    if (!keep) { inputs[0]?.focus(); return }
+    for (const [name, value, focused] of keep) {
+      const i = inputs.find(x => x.name === name);
+      if (i) { if (!(name === 'cap' && state.capUsed)) i.value = value; if (focused) i.focus() }
+    }
+    state.capUsed = false;
+  }
+  function paint() {
     const tabs = tab !== 'reg' && admin() ? [['pw', '修改密码'], ['inv', '邀请码'], ['users', '用户管理']] : [];
     const title = tab === 'reg' ? '用邀请码注册' : '账号设置';
     box.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${title}"><div class="hd"><h2>${title}</h2><button class="x" data-ac="close" aria-label="关闭">×</button></div>
@@ -122,9 +139,15 @@ ${isAdmin ? '' : `<button class="sm" data-ac="vip" data-id="${u.id}">会员</but
   }
 
   function onClick(e) {
-    if (e.target === box) return close();
+    if (e.target === box) { if (box.dataset.down) close(); return }
     const b = e.target.closest('[data-ac]'); if (!b) return;
     const id = +b.dataset.id;
+    /* 禁用、取消会员、作废：第一次点变成「确定…？」，3 秒内再点一次才执行 */
+    if ((b.dataset.ac === 'toggle' && b.dataset.off === '1' || b.dataset.ac === 'vipoff' || b.dataset.ac === 'revoke') && !b.dataset.sure) {
+      const text = b.textContent; b.dataset.sure = 1; b.textContent = '确定' + text + '？'; b.classList.add('sure');
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = text; b.classList.remove('sure') } }, 3000);
+      return;
+    }
     switch (b.dataset.ac) {
       case 'close': return close();
       case 'cap': return newCap();
@@ -151,7 +174,7 @@ ${isAdmin ? '' : `<button class="sm" data-ac="vip" data-id="${u.id}">会员</but
       const err = !v('cur') ? '请输入当前密码' : bad(v('pw')) || (v('pw') !== v('pw2') ? '两次输入的新密码不一致' : '');
       if (err) { state.err = err; state.ok = ''; return draw() }
       return run(() => W28.api('/api/settings/password', {method: 'POST', body: {current_password: v('cur'), new_password: v('pw')}}),
-        () => { state.ok = '密码已修改，请重新登录'; setTimeout(() => W28.logout().then(() => { location.hash = 'login'; location.reload() }), 1200) });
+        () => { state.ok = '密码已修改，请重新登录'; W28.logout().then(() => setTimeout(() => { location.hash = 'login'; location.reload() }, 1200)) });
     }
     if (f.dataset.form === 'reg') {
       state.form = {inv: v('inv'), user: v('user')};
@@ -163,7 +186,7 @@ ${isAdmin ? '' : `<button class="sm" data-ac="vip" data-id="${u.id}">会员</but
                     captcha_id: state.cap.id, captcha_code: v('cap').trim()};
       return run(() => W28.api('/api/register', {method: 'POST', body}),
         () => { state.ok = '注册成功，正在进入…'; setTimeout(() => { location.hash = 'home'; location.reload() }, 600) })
-        .then(() => { if (state.err) newCap() });
+        .then(() => { if (state.err) { state.capUsed = true; newCap() } });
     }
     if (f.dataset.form === 'vip') {
       const id = +f.dataset.id, days = Math.floor(+v('days'));

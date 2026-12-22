@@ -16,9 +16,12 @@ const fSet=(f,i)=>[f.curLo!=0||f.curHi!=null,f.lastLo!=0||f.lastHi!=null,f.oddLo
 const passes=W28.passes;
 const findCond=nums=>W28.condition(nums.join('-'));
 const filtered=()=>S.condKind==2||S.condKind==3;   // 和 App 一样：筛选只管二串、三串，尾数和收藏不筛
+/* 分析页看的组合记在浏览器里，刷新后还是它 */
+function anaSaved(){try{const a=JSON.parse(lsGet('wy28ana','')),ok=(x,m)=>Number.isInteger(x)&&x>=0&&x<=m;
+ if(a.tail!=null&&ok(a.tail,99))return {nums:[],tail:a.tail};if(Array.isArray(a.nums)&&a.nums.length>=1&&a.nums.length<=3&&a.nums.every(x=>ok(x,27)))return {nums:a.nums,tail:null}}catch(e){}return {nums:[5,22],tail:null}}
 /* ========== 状态 ========== */
 const S={page:'home',missKind:'sum',condKind:2,condFirst:-1,condQ:'',condDir:-1,filter:F0(),condShow:60,
-  ana:{nums:[5,22],tail:null,count:+lsGet('wy28count',100),recs:+lsGet('wy28recs',50)},user:null,load:'loading',phase:'count',maint:0,late:false,landed:null,get fav(){return W28.fav},secs:0,issue:0,until:null,dark:false};
+  ana:{...anaSaved(),count:+lsGet('wy28count',100),recs:+lsGet('wy28recs',50)},user:null,load:'loading',phase:'count',maint:0,late:false,offline:false,missTail:null,landed:null,get fav(){return W28.fav},secs:0,issue:0,until:null,dark:false};
 document.documentElement.classList.toggle('dark',S.dark);
 /* ========== 小部件 ========== */
 const SV=(p,s=18,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -33,23 +36,24 @@ const TABS=[['home','首页'],['miss','遗漏'],['cond','条件'],['ana','分析
 const topbar=()=>`<header class="top"><div class="brand"><span class="av" data-act="me" style="width:44px;height:44px;cursor:pointer;box-shadow:inset 0 0 0 2px #fff,0 6px 16px -6px rgba(20,30,60,.35)"></span></div>
  <nav class="seg glass">${TABS.map(t=>`<a href="#${t[0]}" class="${S.page==t[0]?'on':''}">${t[1]}</a>`).join('')}</nav>
  <div class="tools" style="padding:0"><button class="ib glass bellb" data-act="bell" style="position:relative;width:44px;height:44px">${IC.bell}${hasNews()?'<span class="dot"></span>':''}</button></header>`;
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
 /* ========== 首页 ========== */
 /* 首页开奖历史：/api/public/draws 取今天（北京时间）的开奖，一页 30 期，翻页。
    最新一期在上面的开奖卡里，列表从上一期开始。 */
 const HPG=30;
 const H={day:0,date:'',items:[],total:null,page:0,done:false,busy:false,err:false,pg:1};
 function curDigits(){const d=W28.recent.find(x=>x.issue==S.issue)||W28.recent[0];return d?d.digits:[0,0,0]}
-function homeList(){const cut=S.phase=='roll'?S.issue-1:S.issue;return H.items.filter(r=>r.issue<cut)}
-function homeCount(){if(H.total==null)return 0;const top=H.items[0];return Math.max(0,H.total-(top&&top.issue>=(S.phase=='roll'?S.issue-1:S.issue)?1:0))}
+const HDAYS=['今天','昨天','前天'];
+function homeList(){if(H.day)return H.items;const cut=S.phase=='roll'?S.issue-1:S.issue;return H.items.filter(r=>r.issue<cut)}
+function homeCount(){if(H.total==null)return 0;if(H.day)return H.total;const top=H.items[0];return Math.max(0,H.total-(top&&top.issue>=(S.phase=='roll'?S.issue-1:S.issue)?1:0))}
 function homeMerge(items){const m=new Map(H.items.map(x=>[x.issue,x]));items.forEach(x=>m.set(x.issue,x));H.items=[...m.values()].sort((a,b)=>b.issue-a.issue)}
 /* 取到能显示第 H.pg 页为止（服务器一次最多 100 条） */
-async function homeLoad(reset){if(reset){Object.assign(H,{items:[],total:null,page:0,done:false,err:false,pg:1,date:W28.beijingDay(0)})}
- if(H.busy)return;H.busy=true;H.err=false;const date=H.date;
- try{while(!H.done&&homeList().length<H.pg*HPG){const r=await W28.draws(0,H.page+1,100);if(date!=H.date)return;H.page++;H.total=r.total;homeMerge(r.items);H.done=H.items.length>=r.total||!r.items.length}}
- catch(e){H.err=true}finally{H.busy=false}rh()}
-async function homeTop(){if(H.date&&H.date!=W28.beijingDay(0))return homeLoad(true);
- try{const r=await W28.draws(0,1,100);H.total=r.total;homeMerge(r.items)}catch(e){}rh()}
+async function homeLoad(reset){if(reset){Object.assign(H,{items:[],total:null,page:0,done:false,err:false,pg:1,date:W28.beijingDay(H.day)})}
+ if(H.busy===H.date)return;const date=H.busy=H.date,day=H.day;H.err=false;
+ try{while(!H.done&&homeList().length<H.pg*HPG){const r=await W28.draws(day,H.page+1,100);if(date!=H.date)return;H.page++;H.total=r.total;homeMerge(r.items);H.done=H.items.length>=r.total||!r.items.length}}
+ catch(e){if(date==H.date)H.err=true}finally{if(H.busy===date)H.busy=false}rh()}
+async function homeTop(){if(H.date&&H.date!=W28.beijingDay(H.day))return homeLoad(true);if(H.day)return;const date=H.date;
+ try{const r=await W28.draws(0,1,100);if(date!=H.date)return;H.total=r.total;homeMerge(r.items)}catch(e){}rh()}
 const combo=s=>`<span class="tg ${s>=14?'da':'xi'}">${s>=14?'大':'小'}${s%2?'单':'双'}</span>`;
 function pager(n,p,key){let L=[];if(n<=7)L=R(n).map(i=>i+1);else{L=[1];const a=Math.max(2,Math.min(p-1,n-4)),b=Math.min(n-1,Math.max(p+1,5));if(a>2)L.push('…');for(let i=a;i<=b;i++)L.push(i);if(b<n-1)L.push('…');L.push(n)}
  const k=(x,v,on,off)=>`<button class="key s pg${on?' t1':''}" ${off?'disabled':key?`data-pgk="${key}:${v}"`:`data-hpg="${v}"`}>${x}</button>`;
@@ -57,12 +61,12 @@ function pager(n,p,key){let L=[];if(n<=7)L=R(n).map(i=>i+1);else{L=[1];const a=M
 function homeBody(){const cols='1fr 1fr 1.6fr 1fr 1fr',n=Math.max(1,Math.ceil(homeCount()/HPG));if(H.pg>n)H.pg=n;
  const rows=homeList().slice((H.pg-1)*HPG,H.pg*HPG);
  const msg=t=>`<div class="cap" style="text-align:center;padding:40px 0 30px">${t}</div>`;
- const body=rows.length?rows.map((r,k)=>{const x=r.digits,sm=r.sum,land=H.pg==1&&k==0&&S.landed==S.issue;return `<div class="${land?'land':''}" style="display:grid;grid-template-columns:${cols};align-items:center;justify-items:center;text-align:center;height:66px;margin:0 34px;${k?'border-top:1px solid var(--line)':''}">
+ const body=rows.length?rows.map((r,k)=>{const x=r.digits,sm=r.sum,land=!H.day&&H.pg==1&&k==0&&S.landed==S.issue;return `<div class="${land?'land':''}" style="display:grid;grid-template-columns:${cols};align-items:center;justify-items:center;text-align:center;height:66px;margin:0 34px;${k?'border-top:1px solid var(--line)':''}">
   <span class="num" style="font-size:15px">${r.issue}</span><span class="num" style="font-size:14px;color:var(--muted);font-weight:500">${r.time.slice(0,5)}</span>
   <span style="display:flex;gap:8px;align-items:center">${x.map(v=>`<span class="key s" style="width:44px;height:42px;font:700 19px Inter;color:var(--ink2);cursor:default">${v}</span>`).join('<span class="op" style="font-size:16px;width:12px">+</span>')}</span>
   <span><span class="key s" style="width:56px;height:42px;font:800 19px Inter;color:var(--ink);cursor:default">${pad(sm)}</span></span><span>${combo(sm)}</span></div>`}).join('')
-  :H.err?msg('没取到开奖记录，<button class="lnk" data-act="homeRetry">点这里重试</button>'):H.busy||H.total==null?msg('加载中…'):!homeCount()?msg('今天还没有开奖记录'):msg('加载中…');
- return `<section class="glass" id="hist" style="padding:0 0 10px;margin-top:28px"><div class="hhead"><span class="h2" style="font-size:20px">开奖历史</span></div>
+  :H.err?msg('没取到开奖记录，<button class="lnk" data-act="homeRetry">点这里重试</button>'):H.busy||H.total==null?msg('加载中…'):!homeCount()?msg(H.day?HDAYS[H.day]+'没有开奖记录':'今天还没有更早的开奖，<button class="lnk" data-hday="1">看昨天</button>'):msg('加载中…');
+ return `<section class="glass" id="hist" style="padding:0 0 10px;margin-top:28px"><div class="hhead"><span class="h2" style="font-size:20px">开奖历史</span><span style="flex:1"></span><div class="pills" style="background:var(--kbd)">${HDAYS.map((x,i)=>`<button data-hday="${i}" class="${H.day==i?'on':''}">${x}</button>`).join('')}</div></div>
  <div style="display:grid;grid-template-columns:${cols};margin:8px 34px 4px;justify-items:center;text-align:center" class="th"><span>期号</span><span>时间</span><span>号码</span><span>和值</span><span>组合</span></div>
  ${body}</section>${n>1?pager(n,H.pg):''}`}
 function pageHome(){return `<div class="wrap">${ST('home')??`${drawCard()}${homeBody()}`}</div>`}
@@ -70,9 +74,13 @@ function pageHome(){return `<div class="wrap">${ST('home')??`${drawCard()}${home
 function pageMiss(){const tail=S.missKind=='tail';const list=tail?TAILMISS:MISS;
  return `<div class="wrap"><div class="toolbar glass bar1"><div class="pills glass"><button data-miss="sum" class="${tail?'':'on'}">和值</button><button data-miss="tail" class="${tail?'on':''}">尾数</button></div>
  </div>${ST('miss')??`
- <div class="grid" style="grid-template-columns:repeat(${tail?5:7},1fr)">${list.map(x=>{const t=tierP(x.p);return `<div class="key t${t}" style="height:96px" ${tail?`data-tailmiss="${x.n}"`:`data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail?'尾'+x.n:pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`}).join('')}</div>`}</div>`}
+ <div class="grid" style="grid-template-columns:repeat(${tail?5:7},1fr)">${list.map(x=>{const t=tierP(x.p);return `<div class="key t${t} ${tail&&x.n==missTail()?'pick':''}" style="height:96px" ${tail?`data-tailmiss="${x.n}"`:`data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail?'尾'+x.n:pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`}).join('')}</div>${tail?tailNext():''}`}</div>`}
+/* 尾数下面：上一期是这个尾数时，下一期各尾数的遗漏；默认看最新一期的尾数，点上面的尾数切换 */
+const missTail=()=>S.missTail??(W28.sumAt(W28.n)??0)%10;
+function tailNext(){const a=missTail();return `<div class="h2" style="font-size:16px;margin:34px 4px 16px">上一期尾${a}，下一期开出<span class="cap" style="margin-left:10px">${S.missTail==null?'最新一期就是尾'+a+'，':''}点上面的尾数可以切换</span></div>
+ <div class="grid" style="grid-template-columns:repeat(5,1fr)">${TAILS.slice(a*10,a*10+10).map(c=>`<div class="key t${tierM(c.m)}" style="height:96px" data-cond="${c.key}"><div class="k1" style="font-size:26px">尾${a} 尾${c.tail%10}</div><div class="k2" style="font-size:16px;margin-top:5px">${Math.round(c.m*100)}%</div></div>`).join('')}</div>`}
 function condList(){let L;
- if(S.condKind=='fav')L=S.fav.map(k=>k[0]=='t'?TAILS[+k.slice(1)]:findCond(k.split('-').map(Number))).filter(Boolean);
+ if(S.condKind=='fav')L=S.fav.map(k=>W28.condition(k)).filter(Boolean);
  else if(S.condKind=='tail')L=TAILS.slice();
  else{L=COND[S.condKind];if(S.condFirst>=0&&!S.condQ)L=L.filter(c=>c.nums[0]==S.condFirst)}
  const q=S.condQ.replace(/\D/g,'');if(q)L=(S.condKind=='tail'?TAILS:[...COND[2],...COND[3]]).filter(c=>c.id.includes(q)||c.nums.map(pad).join('').includes(q));
@@ -84,17 +92,22 @@ const AR=d=>`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke=
 function pageCond(){const L=condList(),k=S.condKind,per=48,n=Math.max(1,Math.ceil(L.length/per)),p=Math.min(S.cpg||1,n);
  const tabs=`<div class="pills glass">${[[2,'二串'],[3,'三串'],['tail','尾数'],['fav','收藏']].map(t=>`<button data-ck="${t[0]}" class="${k==t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`;
  const first=(k==2||k==3)?`<div class="glass rfirst">${R(28).map(i=>`<span class="key s ${S.condFirst==i?'t1':''}" data-first="${i}" style="height:36px;font:700 14px Inter;border-radius:10px;${S.condFirst==i?'':'color:var(--ink2)'}">${pad(i)}</span>`).join('')}</div>`:'<div style="height:14px"></div>';
- const top=`<div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr;position:relative;z-index:50"><span></span>${tabs}<span style="display:flex;gap:10px;justify-content:flex-end"><button class="btn glass ${fOn(S.filter)&&filtered()?'on':''}" data-act="filter">${IC.filter}筛选</button><button class="btn glass" data-act="sort">${IC.sort}排序<span style="display:flex;color:var(--blue)">${AR(S.condDir)}</span></button></span></div>${first}`;
+ const top=`<div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr;position:relative;z-index:50"><span></span>${tabs}<span style="display:flex;gap:10px;justify-content:flex-end">${filtered()?`<button class="btn glass ${fOn(S.filter)?'on':''}" data-act="filter">${IC.filter}筛选</button>`:''}<button class="btn glass" data-act="sort">${IC.sort}排序<span style="display:flex;color:var(--blue)">${AR(S.condDir)}</span></button></span></div>${first}`;
  const K=c=>{const t=tierM(c.m);return `<div class="key ${t?'t'+t:''} kc h2" data-cond="${c.key}"><div class="k1" style="font-size:20px">${nm(c)}</div><div class="k2" style="font-size:14px;margin-top:4px">${Math.round(c.m*100)}%</div></div>`};
  return `<div class="wrap">${top}${ST('cond')??(L.length?`<div class="kg" style="grid-template-columns:repeat(8,1fr);gap:16px 14px">${L.slice((p-1)*per,p*per).map(K).join('')}</div>${n>1?pager(n,p,'c'):''}`
   :`<section class="glass" style="padding:60px;text-align:center"><div class="h2">${k=='fav'?'还没有收藏':'没有符合的条件'}</div><div class="cap" style="margin-top:8px">${k=='fav'?'在分析页点「收藏」，这里就会出现':'换个首号或者放宽筛选试试'}</div></section>`)}</div>`}
 /* ========== 分析页（#7 四块大数据键帽） ========== */
-function anaData(a=S.ana){const D=W28.analysis(a.nums,a.tail),c=a.tail!=null||a.nums.length<2?null:findCond(a.nums);
+function anaData(a=S.ana){const D=W28.analysis(a.nums,a.tail),c=a.tail!=null||a.nums.length<2||!W28.inCatalog(a.nums.join('-'))?null:findCond(a.nums);
  D.id=a.tail!=null?'尾'+pad(a.tail):(c?c.id:null);return D}
 /* 出现时间：北京时间「月-日 时:分」，没取到时先显示省略号，取到后自动补上（/api/public/draw-times） */
 const fmt=o=>{const s=W28.timeOf(o.issue);return s?s.slice(5,16):'…'};
+/* 取开奖时间：取到了重画；没取到就 10 秒后再试一次，不会连着请求 */
+const NT={};
+function needTimes(id,issues,missing,draw){W28.loadTimes(issues).then(got=>{if(got)draw();else if(missing()){clearTimeout(NT[id]);NT[id]=setTimeout(()=>{if(missing())needTimes(id,issues,missing,draw)},10000)}})}
 let ANA=null;
-function pageAna(){const D=ANA=anaData(),a=S.ana,p=Math.round(D.cur/D.odds*100),t=tierP(p),fav=S.fav.includes(D.key);
+/* 四个数字块一样宽，数字长了就缩小字号 */
+const bigSize=v=>{const s=String(v),w=[...s].reduce((t,c)=>t+(c=='.'?.3:.64),0);return Math.min(50,Math.floor(150/w))};
+function pageAna(){const D=ANA=anaData(),a=S.ana;lsSet('wy28ana',JSON.stringify({nums:a.nums,tail:a.tail}));const p=Math.round(D.cur/D.odds*100),t=tierP(p),fav=S.fav.includes(D.key);
  const n=a.count==0?D.occ.length:Math.min(a.count,D.occ.length),show=D.occ.slice(-n),pk=maxGap(show),H=190;
  const numsCaps=D.tail?[Math.floor(a.tail/10),a.tail%10].map(x=>`<span class="key t1" style="width:58px;height:58px;font:800 22px NotoSC;border-radius:16px" data-act="toTail">尾${x}</span>`).join('')
   :a.nums.map((x,i)=>`<span class="key t1" style="width:58px;height:58px;font:800 24px Inter;border-radius:16px" data-pad="${i}">${pad(x)}</span>`).join('');
@@ -104,7 +117,7 @@ function pageAna(){const D=ANA=anaData(),a=S.ana,p=Math.round(D.cur/D.odds*100),
  return `<div class="wrap"><div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr"><span></span><div class="pills glass">${segs.map((x,i)=>`<button data-seg="${i}" class="${i==segOn?'on':''}">${x}</button>`).join('')}</div>
   <button class="btn glass" data-act="star" style="justify-self:end">${IC.star(fav)}${fav?'已收藏':'收藏'}</button></div>
   <div class="anacaps" style="display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 26px">${numsCaps}</div>${ST('ana')??`
- <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:var(--gap);margin:6px 0 26px">${big.map(x=>`<div class="key l t${x[3]}" style="height:132px;align-items:stretch;padding:20px 24px;justify-content:flex-start"><div style="font:500 13px NotoSC;opacity:.75">${x[0]}</div><div style="display:flex;align-items:baseline;gap:6px;margin-top:8px"><b style="font:800 50px Inter;letter-spacing:-.03em;line-height:1">${x[1]}</b><span style="font:700 16px NotoSC;opacity:.75">${x[2]}</span>${x[0]=='当前遗漏'?`<span style="flex:1"></span><span style="font:800 20px Inter;${t?'':'color:var(--muted)'}">${p}%</span>`:''}</div></div>`).join('')}</div>
+ <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:6px 0 26px">${big.map(x=>`<div class="key l t${x[3]}" style="height:132px;align-items:stretch;padding:20px 24px;justify-content:flex-start"><div style="display:flex;align-items:center;height:20px;font:500 13px NotoSC"><span style="opacity:.75">${x[0]}</span>${x[0]=='当前遗漏'?`<span style="flex:1"></span><span style="font:800 20px Inter;${t?'':'color:var(--muted)'}">${p}%</span>`:''}</div><div style="display:flex;align-items:baseline;gap:6px;height:50px;margin-top:8px;white-space:nowrap"><b style="font:800 ${bigSize(x[1])}px/50px Inter;letter-spacing:-.03em">${x[1]}</b><span style="font:700 16px NotoSC;opacity:.75">${x[2]}</span></div></div>`).join('')}</div>
  <section class="glass" style="padding:16px 26px 8px;margin-bottom:var(--gap)"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span class="h2" style="font-size:16px">遗漏走势</span><span style="flex:1"></span><button class="btn glass" data-act="cnt-count" style="">${cntLabel(a.count)}${IC.down}</button></div>
   ${chartHTML(196)}</section>
  <section class="glass" style="padding:16px 24px 26px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:16px"><span class="h2" style="font-size:16px">出现记录</span><span style="flex:1"></span>${legend()}<button class="btn glass" data-act="cnt-recs" style="">${cntLabel(S.ana.recs)}${IC.down}</button></div>
@@ -117,14 +130,14 @@ let G=null;
 const cntLabel=n=>n?`最近 ${n} 次`:'全部';
 function chartHTML(h){return `<div class="gc" id="gc"><div class="gc-view" id="gcv" style="height:${h}px"><div class="gc-track" id="gct"></div><i class="gc-avg" id="gca"></i><span class="cap gc-avgl" id="gcal"></span><div class="gc-guide" id="gcg"></div><i class="gc-dot" id="gcd"></i><div class="gc-card" id="gcc"></div></div><div class="cap gc-foot"><span id="gcl"></span><span style="flex:1"></span><span id="gcm"></span><span style="flex:1"></span><span id="gcr"></span></div></div>`}
 function initChart(){const v=document.getElementById('gcv');if(!v)return;const D=ANA,n=S.ana.count==0?D.occ.length:Math.min(S.ana.count,D.occ.length);
- const data=D.occ.slice(-n),W=v.clientWidth,H=v.clientHeight,minStep=innerWidth<700?4:6,step=Math.max(minStep,W/n),bw=Math.max(1.5,Math.min(16,step*.7)),avg=D.avg;
+ const data=D.occ.slice(-n),W=v.clientWidth,H=v.clientHeight,minStep=innerWidth<700?4:6,step=Math.max(minStep,W/n),bw=Math.max(1.5,Math.min(16,step*.7)),avg=D.odds;
  const peak=maxGap(data),k=Math.min(6,Math.max(2,Math.ceil(peak/avg))),top=50,yh=v=>Math.min(v/(k*avg),1)*(H-top);
  const max=Math.max(0,n*step-W);G={D,data,n,W,H,step,bw,avg,k,top,yh,max,off:max,sel:null,el:v};
  const tr=document.getElementById('gct');tr.style.width=n*step+'px';
  G.bar=(o,i)=>{const t=tierP(o.p),cur=o.seq==null,h=Math.max(3,yh(o.gap));return `<i data-i="${i}" style="left:${i*step+(step-bw)/2}px;width:${bw}px;height:${h}px;background:${cur?'repeating-linear-gradient(135deg,#0a5fe0 0 4px,#3d86f2 4px 8px)':t?`var(--t${t})`:'var(--bar0)'}"${o.gap>k*avg?' class="cut"':''}></i>`};G.ra=null;
  W28.loadTimes(data.slice(-200).map(o=>o.issue).concat(D.occ.slice(-S.ana.recs).map(o=>o.issue)));
- const ay=H-yh(avg);document.getElementById('gca').style.top=ay+'px';const al=document.getElementById('gcal');al.textContent='平均 '+avg;al.style.top=(ay-9)+'px';
- document.getElementById('gcm').textContent=`1 倍 = ${Math.round(avg)} 期`;
+ const ay=H-yh(avg);document.getElementById('gca').style.top=ay+'px';const al=document.getElementById('gcal');al.textContent='1 倍';al.style.top=(ay-9)+'px';
+ document.getElementById('gcm').textContent=`1 倍 = 赔率 ${avg} 期`;
  gcPlace();bindChart(v)}
 const gcName=o=>o.seq==null?'当前':'第 '+o.seq+' 次';
 const gcIdx=x=>Math.max(0,Math.min(G.n-1,Math.floor((x+G.off)/G.step)));
@@ -148,7 +161,7 @@ function gcCard(){const c=document.getElementById('gcc'),g=document.getElementBy
  const o=G.data[i],x=i*G.step+G.step/2-G.off;if(x<-G.step||x>G.W+G.step){c.style.display=g.style.display=dt.style.display='none';return}
  const ratio=o.gap/G.avg,tint=ratio>=3?'var(--c3)':ratio>=2?'var(--c2)':ratio>=1?'var(--c1)':'var(--muted)',r=String(Math.round(ratio*100)/100);
  const w=Math.min(G.W-4,[0,214,214,270,300,170][TV]);c.style.width=w+'px';c.style.left=Math.max(2,Math.min(G.W-w-2,x-w/2))+'px';
- if(o.seq!=null&&!W28.timeOf(o.issue)){const want=i;W28.loadTimes(G.data.slice(Math.max(0,i-250),i+250).map(x=>x.issue)).then(()=>{if(G&&G.sel===want)gcCard()})}
+ if(o.seq!=null&&!W28.timeOf(o.issue)){const want=i,g=G;needTimes('chart',G.data.slice(Math.max(0,i-250),i+250).map(x=>x.issue),()=>G===g&&G.sel===want&&!W28.timeOf(o.issue),()=>{if(G===g&&G.sel===want)gcCard()})}
  c.className='gc-card tv'+TV;c.innerHTML=tipHTML(o,tint,r,ratio);
  g.style.left=x+'px';dt.style.left=x+'px';dt.style.top=Math.max(G.top,G.H-G.yh(o.gap))+'px';dt.style.borderColor=tint;
  c.style.display=g.style.display=dt.style.display='block'}
@@ -162,6 +175,7 @@ function bindChart(v){let T=null;
   if(G.vel){G.off-=G.vel*dt;G.vel*=Math.pow(.994,dt);if(Math.abs(G.vel)<.02||G.off<=0||G.off>=G.max)G.vel=0;gcPlace();if(G.vel){G.raf=requestAnimationFrame(loop);return}}
   G.raf=null};
  const run=()=>{if(!G.raf){G.last=performance.now();G.raf=requestAnimationFrame(loop)}};
+ v.addEventListener('wheel',e=>{const x=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;if(Math.abs(x)<=Math.abs(e.shiftKey?0:e.deltaY))return;e.preventDefault();gcStop();G.vel=0;G.off+=x;G.sel=null;gcPlace()},{passive:false});
  v.addEventListener('pointerdown',e=>{if(e.button)return;gcStop();G.vel=0;clearTimeout(G.hide);document.getElementById('gcc').classList.remove('fade');
   T={x0:px(e),x:px(e),t0:performance.now(),off0:G.off,kind:null,hist:[[performance.now(),px(e)]]};v.setPointerCapture(e.pointerId);
   T.hold=setTimeout(()=>{if(T&&!T.kind){T.kind='scrub';G.sel=gcIdx(T.x);gcCard();run()}},280)});
@@ -209,7 +223,8 @@ function drawCard(){const d=curDigits(),sum=d[0]+d[1]+d[2],ph=S.phase||'count',d
  const vals=[...d,sum];
  const balls=vals.map((x,i)=>`<span class="ball${i==3?' hot':''}${ph=='roll'?' roll':''}" style="--s:${bs}px;--dl:${(3-i)*.12}s">${wait?'':x}</span>`);
  const face=S.maint>0?`<div class="dface"><div style="display:flex;align-items:center;gap:7px;color:#e8850c">${DIC.wrench}<b style="font:700 ${M_(15,17)}px NotoSC;color:var(--ink)">系统维护中</b></div><div class="num" id="mt" style="font:700 ${M_(52,64)}px Inter;color:var(--blue);margin:${M_(8,10)}px 0 2px;letter-spacing:-.02em">${mmss(S.maint)}</div><div class="cap">${S.until||'--:--'} 恢复开奖</div></div>`
-  :S.late?`<div class="dface"><span style="color:#e8850c;display:flex">${DIC.clock}</span><b style="font:700 ${M_(19,22)}px NotoSC;margin-top:12px">开奖结果延迟</b><div class="cap" style="margin-top:8px">第 ${S.issue+1} 期　出结果后自动更新</div></div>`:'';
+  :S.late?`<div class="dface"><span style="color:#e8850c;display:flex">${DIC.clock}</span><b style="font:700 ${M_(19,22)}px NotoSC;margin-top:12px">开奖结果延迟</b><div class="cap" style="margin-top:8px">第 ${S.issue+1} 期　出结果后自动更新</div></div>`
+  :S.offline?`<div class="dface"><span style="color:#e5362c;display:flex">${SIC.err.replace(/width="28" height="28"/,'width="44" height="44"')}</span><b style="font:700 22px NotoSC;margin-top:12px">网络连接失败</b><div class="cap" style="margin-top:8px">正在自动重连，连上后自动更新</div></div>`:'';
  const hide=face?'visibility:hidden':'';
  return `<section class="glass" id="dcard" style="padding:${M_('16px 18px 18px','20px 36px 22px')};${MOB?'':'border-radius:32px;'}overflow:hidden">${face}
   <div style="display:flex;align-items:baseline;${hide}"><span style="font:600 ${M_(14,16)}px NotoSC">第 <span class="num">${wait?S.issue+1:S.issue}</span> 期</span><span style="flex:1"></span>${drawing?`<span style="display:flex;align-items:center;gap:8px;align-self:center"><i class="pdot"></i><b style="font:700 ${M_(15,17)}px NotoSC;color:var(--blue)">开奖中</b></span>`:`<span style="font:600 ${M_(14,16)}px NotoSC">下期 <span class="num" id="cd">${mmss(S.secs)}</span></span>`}</div>
@@ -217,14 +232,22 @@ function drawCard(){const d=curDigits(),sum=d[0]+d[1]+d[2],ph=S.phase||'count',d
   <div class="bar${drawing?' flow':''}" style="${hide}"><b id="cdbar" style="width:${Math.max(0,210-S.secs)/210*100}%"></b></div></section>`}
 function rollSetup(){const c=document.getElementById('dcard');if(!c)return;const cr=c.getBoundingClientRect();
  c.querySelectorAll('.ball.roll').forEach(b=>{const r=b.getBoundingClientRect(),dx=r.left-cr.left+r.width+4;b.style.setProperty('--dx',dx+'px');b.style.setProperty('--rot',dx/(r.width/2))})}
-const rh=()=>{if(S.page=='home')render(true)};
+const rh=()=>{if(S.page=='home'&&!rolling)render(true)};
+/* 滚球动画播放时不重画首页（重画会让动画从头再播），播完再一起更新 */
+let rolling=false;
 /* ========== 弹层 ========== */
 const layer=document.getElementById('layer');
 const openSheet=h=>{layer.innerHTML=`<div class="mask" data-close="1"><div class="sheet">${h}</div></div>`};
 const closeSheet=()=>layer.innerHTML='';
-function recSheet(i){const o=ANA.occ[i];if(o.seq!=null&&!W28.timeOf(o.issue)){const D=ANA;W28.loadTimes([o.issue]).then(()=>{if(ANA===D&&layer.querySelector('[data-recsheet="'+i+'"]'))recSheet(i)})}const t=tierP(o.p),nums=S.ana.tail!=null?'尾'+Math.floor(S.ana.tail/10)+' 尾'+S.ana.tail%10:S.ana.nums.map(pad).join(' ');
+/* 在弹窗里按下、拖到外面松手不算点了外面 */
+let DOWN=null;addEventListener('pointerdown',e=>{DOWN=e.target},true);
+/* 弹窗开着时，滚轮只滚弹窗里能滚的部分，不带动后面的页面 */
+addEventListener('wheel',e=>{const box=document.getElementById('acct')||layer.firstElementChild;if(!box||e.ctrlKey)return;
+ for(let el=e.target;el&&box.contains(el);el=el.parentElement){if(el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(getComputedStyle(el).overflowY)&&(e.deltaY<0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return}
+ e.preventDefault()},{passive:false});
+function recSheet(i){const o=ANA.occ[i];if(o.seq!=null&&!W28.timeOf(o.issue)){const D=ANA,here=()=>ANA.key===D.key&&layer.querySelector('[data-recsheet="'+i+'"]');needTimes('rec',[o.issue],()=>here()&&!W28.timeOf(o.issue),()=>{if(here())recSheet(i)})}const t=tierP(o.p),nums=S.ana.tail!=null?'尾'+Math.floor(S.ana.tail/10)+' 尾'+S.ana.tail%10:S.ana.nums.map(pad).join(' ');
  openSheet(`<div data-recsheet="${i}" style="display:flex;align-items:center;gap:16px;margin-bottom:18px"><div class="key l t${t}" style="width:84px;height:84px;font:800 22px Inter;border-radius:20px">${o.p}%</div><div><div style="font:800 22px NotoSC">${o.seq?'第 '+o.seq+' 次':'当前'}</div><div class="cap">${o.seq?'出现记录':'还没开出'}</div></div></div>
- <div style="border-radius:18px;background:var(--panel)">${[['序号',o.seq||'当前'],['出现时间',o.seq?fmt(o):'还没开出'],['内容',nums],['间隔',o.gap+' 期'],['概率',`<span style="color:${t?`var(--c${t})`:'inherit'}">${o.p}%</span>`]].map(r=>`<div class="row"><span class="cap">${r[0]}</span><span style="flex:1"></span><b style="font:700 14.5px Inter,NotoSC">${r[1]}</b></div>`).join('')}
+ <div style="border-radius:18px;background:var(--panel)">${[['序号',o.seq||'当前'],['出现时间',o.seq?fmt(o):'还没开出'],['内容',nums],['间隔',o.gap+' 期'],['间隔 ÷ 赔率',`<span style="color:${t?`var(--c${t})`:'inherit'}">${o.p}%</span>`]].map(r=>`<div class="row"><span class="cap">${r[0]}</span><span style="flex:1"></span><b style="font:700 14.5px Inter,NotoSC">${r[1]}</b></div>`).join('')}
  <div class="row" style="height:62px"><span class="cap">下一期和值</span><span style="flex:1"></span>${o.next!=null?`<span class="key s t1" style="width:44px;height:40px;font:800 17px Inter" data-ana="${o.next}">${pad(o.next)}</span>`:'<b style="font:700 14px NotoSC;color:var(--blue)">还没开奖</b>'}</div></div>`)}
 function padSheet(slot){openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">选第 ${slot+1} 个号码</span><span style="flex:1"></span><span class="cap">当前 ${pad(S.ana.nums[slot])}</span></div>
  <div class="grid" style="grid-template-columns:repeat(7,1fr);gap:14px 10px">${R(28).map(i=>`<span class="key s ${S.ana.nums[slot]==i?'t1':''}" style="height:44px;font:800 16px Inter" data-setnum="${slot}:${i}">${pad(i)}</span>`).join('')}</div>`)}
@@ -284,14 +307,15 @@ function typeIn(item){const el=item.parentNode,side=+el.dataset.side,s=fSpec(sid
 /* ========== 登录（定稿 1a：居中玻璃卡；注册暂不开放，下面注册分支保留备用） ========== */
 const AU={user:'',pw:'',pw2:'',cap:'',agree:true,remember:true,showPw:false,err:{},q:null};
 function newCaptcha(){AU.q=null;AU.cap='';if(AU.qBusy)return;AU.qBusy=1;
- W28.captcha().then(r=>{AU.q=r}).catch(e=>{AU.q=null;if(e.status==429)AU.fail=e.message}).finally(()=>{AU.qBusy=0;if(S.page=='login')render(true)})}
+ W28.captcha().then(r=>{AU.q=r}).catch(e=>{AU.q=null;if(e.status==429)AU.fail=e.message}).finally(()=>{AU.qBusy=0;if(S.page!='login')return;const b=document.querySelector('#auform .capt');if(b&&!AU.fail)b.innerHTML=capImg();else render(true)})}
+const capImg=()=>AU.q?`<img src="${AU.q.image}" alt="验证码">`:'…';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AIC={user:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),lock:SV('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
  shield:SV('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'),eye:SV('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),check:SV('<path d="m5 12 5 5 9-10"/>',14,3)};
 const pwLevel=p=>!p?0:p.length<8?1:(/[a-zA-Z]/.test(p)&&/\d/.test(p)?(p.length>=12||/[^a-zA-Z\d]/.test(p)?3:2):1);
 function authField(id,ic,ph,type,extra=''){const e=AU.err[id];return `<div><label class="fld ${e?'err':''}">${ic}<input id="au-${id}" type="${type}" placeholder="${ph}" value="${esc(AU[id])}" autocomplete="off">${extra}</label>${e?`<div class="${e[0]=='✓'?'ok-t':'err-t'}">${e}</div>`:''}</div>`}
 function pageAuth(mode){const L=mode=='login';if(!AU.q&&!AU.qBusy)setTimeout(newCaptcha);const lv=pwLevel(AU.pw);
- const eye=`<button type="button" class="eye" data-act="au-eye" aria-label="显示密码">${AIC.eye}</button>`,cap=`<button type="button" class="capt" data-act="au-q" title="点一下换一张">${AU.q?`<img src="${AU.q.image}" alt="验证码">`:'…'}</button>`;
+ const eye=`<button type="button" class="eye" data-act="au-eye" aria-label="显示密码">${AIC.eye}</button>`,cap=`<button type="button" class="capt" data-act="au-q" title="点一下换一张">${capImg()}</button>`;
  return `<div class="authwrap"><a class="authlogo" href="#home"><span class="mark">28</span>无忧28</a>
  <section class="glass authcard"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:24px"><span class="mark" style="width:64px;height:64px;border-radius:18px;font:800 24px/64px Inter">28</span><div style="font:800 26px NotoSC">${L?'欢迎回来':'创建账号'}</div></div>
  ${AU.fail?`<div class="aubanner">${SIC.err.replace(/width="28" height="28"/,'width="18" height="18"')}${esc(AU.fail)}</div>`:''}<form id="auform" style="display:flex;flex-direction:column;gap:14px" novalidate>
@@ -334,7 +358,7 @@ function pageMsg(){const sys=S.msgKind=='sys',all=sys?[]:msgItems();
  if(sys)return `<div class="wrap">${top}${MEMPTY('没有系统通知')}</div>`;
  if(!all.length)return `<div class="wrap">${top}${MEMPTY(S.fav.length?'没有消息。收藏的号码开出时会在这里提醒':'还没有收藏。在分析页点「收藏」，开出时会在这里提醒')}</div>`;
  const N=Math.ceil(all.length/20),P=Math.min(S.mpg||1,N),L=all.slice((P-1)*20,P*20);
- const want=L.map(m=>m.issue).filter(i=>!W28.timeOf(i));if(want.length)W28.loadTimes(want).then(()=>{if(S.page=='msg')render(true)});
+ const want=L.map(m=>m.issue).filter(i=>!W28.timeOf(i));if(want.length)needTimes('msg',want,()=>S.page=='msg'&&want.some(i=>!W28.timeOf(i)),()=>{if(S.page=='msg')render(true)});
  return `<div class="wrap">${top}<section class="glass" style="padding:6px 0">${L.map(m=>`<div class="mrow" data-mgo="${m.key}" style="cursor:pointer">${m.issue>(S.msgSeen||0)?'<i class="mdot"></i>':''}<span class="key s mcap t${favTier(m.key)}">${favCap(m.key)}</span><div style="flex:1;min-width:0"><div class="mt">收藏的${favKind(m.key)}开出了</div><div class="md">第 ${m.issue} 期</div></div><span class="mtm">${mfmt(W28.timeOf(m.issue))}</span></div>`).join('')}</section>${N>1?pager(N,P,'m'):''}</div>`}
 /* ========== 我的页 ==========
    账号、会员到期：/api/session；昵称：/api/account、/api/account/profile；
@@ -342,6 +366,7 @@ function pageMsg(){const sys=S.msgKind=='sys',all=sys?[]:msgItems();
 const ME={profile:null,inv:null,newCode:'',busy:false};
 const isAdmin=()=>W28.user&&W28.user.role=='admin';
 function meLoad(){if(!S.user)return;
+ W28.session().then(u=>{if(u&&S.page=='me')render(true)}).catch(()=>{});       // 会员刚开通、续费时，进来就能看到
  W28.api('/api/account').then(r=>{ME.profile=r.profile;if(S.page=='me')render(true)}).catch(()=>{});
  if(isAdmin())W28.api('/api/admin/invitations').then(r=>{ME.inv=r.items;if(S.page=='me')render(true)}).catch(()=>{})}
 const ymd=t=>{const d=new Date(t*1000+8*3600000);return d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'};
@@ -351,21 +376,26 @@ function invRows(){const now=Date.now()/1000;return (ME.inv||[]).map(v=>{const u
 function pageMe(){const u=W28.user||{},nick=ME.profile?.nickname||S.user||'',now=Date.now()/1000,vip=u.vip_expires>now,days=vip?Math.ceil((u.vip_expires-now)/86400):0,admin=isAdmin();
  const row=(a,b,act,extra='')=>`<div class="row mrw" ${act?`data-mx="${act}" style="cursor:pointer"`:''}><span class="mk">${a}</span><span style="flex:1"></span>${b}${act?'<span class="mgo">'+MIC.chev+'</span>':''}${extra}</div>`;
  const inv=invRows(),invited=(ME.inv||[]).filter(v=>v.used_by).length;
- const stats=[['收藏',S.fav.length,'个','fav'],['会员剩余',days,'天','']].concat(admin?[['已邀请',invited,'人','']]:[]);
+ const joined=u.created?Math.max(1,Math.ceil((now-u.created)/86400)):0;
+ const stats=[['收藏',S.fav.length,'个','fav'],vip&&!admin?['会员剩余',days,'天','']:['已注册',joined,'天','']].concat(admin?[['已邀请',invited,'人','']]:[]);
  return `<div class="wrap">
- <section class="glass mhero"><span class="av" style="width:76px;height:76px;flex:none"></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><b style="font:800 24px Inter,NotoSC">${esc(nick)}</b>${admin?'<span class="vipb">管理员</span>':vip?'<span class="vipb">会员</span>':''}</div><div class="cap" style="margin-top:6px;font-size:14px">账号 ${esc(u.username||S.user||'')}　${admin?'管理员账号':vip?'会员到期 '+ymd(u.vip_expires):'还没有开通会员'}</div></div>${admin?'':`<button class="key t1 mbtn" data-mx="renew">${vip?'续费':'开通'}</button>`}</section>
+ <section class="glass mhero"><span class="av" style="width:76px;height:76px;flex:none"></span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px"><b style="font:800 24px Inter,NotoSC">${esc(nick)}</b>${admin?'<span class="vipb">管理员</span>':vip?'<span class="vipb">会员</span>':''}</div><div class="cap" style="margin-top:6px;font-size:14px">账号 ${esc(u.username||S.user||'')}　${admin?'管理员账号':vip?'会员到期 '+ymd(u.vip_expires):''}</div></div></section>
  <div class="grid" style="grid-template-columns:repeat(${stats.length},1fr);gap:16px;margin:0 0 24px">${stats.map(x=>`<div class="key mstat" ${x[3]?'data-mx="favs" style="cursor:pointer"':''}><div class="k1">${x[1]}<small>${x[2]}</small></div><div class="k2">${x[0]}</div></div>`).join('')}</div>
  <div class="mh">账号安全</div><section class="glass mbox">${row('昵称',`<b class="mv">${esc(nick)}</b>`,'nick')}${row('登录密码','<b class="mv">修改</b>','pwd')}</section>
  ${admin?`<div class="mh" style="display:flex;align-items:center">邀请码<span style="flex:1"></span><button class="btn glass" data-mx="geninv" style="height:34px;font-size:12.5px">生成邀请码</button></div><section class="glass mbox">${ME.newCode?`<div class="row mrw"><b class="mcode" style="width:auto;letter-spacing:.02em;font-size:14px">${esc(ME.newCode)}</b><span class="mst on" style="margin-left:12px">新生成</span><span style="flex:1"></span><span class="cap">只显示这一次，请复制保存</span><button class="btn glass" data-mx="copyinv" style="height:32px;font-size:12.5px;margin-left:12px">复制</button></div>`:''}${inv.length?inv.slice(0,8).map(v=>`<div class="row mrw"><b class="mcode">${v.c}</b><span class="mst ${v.s=='未使用'?'on':''}">${v.s}</span><span style="flex:1"></span><span class="cap">${esc(v.d)}</span></div>`).join(''):ME.newCode?'':`<div class="row mrw"><span class="cap">${ME.inv?'还没有邀请码':'加载中…'}</span></div>`}</section>
  <div class="mh">管理</div><section class="glass mbox">${row('用户管理','<b class="mv">打开</b>','users')}</section>`:''}
  <div style="display:flex;justify-content:center;margin:28px 0 8px"><button class="key mbtn" data-act="logout" style="color:#e5362c;width:200px">退出登录</button></div></div>`}
-function pwdSheet(err=''){openSheet(`<div class="h2" style="margin-bottom:18px">修改密码</div><form id="pwdf" style="display:grid;gap:12px">${[['cur','当前密码'],['pw','新密码（10～64 个字符）'],['pw2','再输一次新密码']].map(p=>`<label class="fld"><input id="pf-${p[0]}" type="password" placeholder="${p[1]}" maxlength="256" autocomplete="off"></label>`).join('')}${err?`<div class="err-t">${esc(err)}</div>`:''}</form><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px"><button class="key mbtn" data-close="1" style="width:auto">取消</button><button class="key t1 mbtn" data-mx="pwdok" style="width:auto">确定</button></div>`)}
-function nickSheet(err=''){openSheet(`<div class="h2" style="margin-bottom:18px">修改昵称</div><label class="fld"><input id="nick" value="${esc(ME.profile?.nickname||S.user||'')}" maxlength="20"></label>${err?`<div class="err-t">${esc(err)}</div>`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px"><button class="key mbtn" data-close="1" style="width:auto">取消</button><button class="key t1 mbtn" data-mx="nickok" style="width:auto">确定</button></div>`)}
+function pwdSheet(err=''){const keep=['cur','pw','pw2'].map(k=>document.getElementById('pf-'+k)?.value||'');openSheet(`<div class="h2" style="margin-bottom:18px">修改密码</div><form id="pwdf" style="display:grid;gap:12px">${[['cur','当前密码'],['pw','新密码（10～64 个字符）'],['pw2','再输一次新密码']].map(p=>`<label class="fld"><input id="pf-${p[0]}" type="password" placeholder="${p[1]}" maxlength="256" autocomplete="off"></label>`).join('')}${err?`<div class="err-t">${esc(err)}</div>`:''}</form><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px"><button class="key mbtn" data-close="1" style="width:auto">取消</button><button class="key t1 mbtn" data-mx="pwdok" style="width:auto">确定</button></div>`);
+ ['cur','pw','pw2'].forEach((k,i)=>document.getElementById('pf-'+k).value=keep[i]);sheetInput('pf-'+(/当前/.test(err)||!err?'cur':'pw'),pwdSave)}
+/* 弹窗里的输入框：打开就能打字，按回车等于点「确定」 */
+function sheetInput(id,ok){const i=document.getElementById(id);i.focus();i.select();layer.querySelectorAll('.sheet input').forEach(x=>x.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();ok()}}))}
+function nickSheet(err=''){const keep=document.getElementById('nick')?.value;openSheet(`<div class="h2" style="margin-bottom:18px">修改昵称<span class="cap" style="margin-left:10px">最多 8 个字</span></div><label class="fld"><input id="nick" value="${esc(keep??(ME.profile?.nickname||S.user||''))}" maxlength="20"></label>${err?`<div class="err-t">${esc(err)}</div>`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px"><button class="key mbtn" data-close="1" style="width:auto">取消</button><button class="key t1 mbtn" data-mx="nickok" style="width:auto">确定</button></div>`);sheetInput('nick',nickSave)}
 function pwdSave(){const v=k=>document.getElementById('pf-'+k).value,p=v('pw');
  const err=!v('cur')?'请输入当前密码':p.length<10||p.length>64?'新密码需要 10～64 个字符':p!==p.trim()?'密码不能以空格开头或结尾':p!==v('pw2')?'两次输入的新密码不一致':'';
  if(err)return pwdSheet(err);
- W28.api('/api/settings/password',{method:'POST',body:{current_password:v('cur'),new_password:p}}).then(()=>{closeSheet();toast('密码已修改，请重新登录');setTimeout(()=>W28.logout().then(()=>{S.user=null;location.hash='login'}),1200)}).catch(e=>pwdSheet(e.message))}
+ W28.api('/api/settings/password',{method:'POST',body:{current_password:v('cur'),new_password:p}}).then(()=>{closeSheet();W28.logout().then(()=>{S.user=null;AU.fail=false;location.hash='login';toast('密码已修改，请重新登录')})}).catch(e=>pwdSheet(e.message))}
 function nickSave(){const n=document.getElementById('nick').value.trim();if(!n)return nickSheet('请输入昵称');
+ const len=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('zh').segment(n)].length:[...n].length;if(len>8)return nickSheet(`昵称最多 8 个字，现在是 ${len} 个`);
  W28.api('/api/account/profile',{method:'POST',body:{nickname:n}}).then(r=>{ME.profile=r.profile;closeSheet();render(true);toast('昵称已修改')}).catch(e=>nickSheet(e.message))}
 document.addEventListener('click',e=>{const mk=e.target.closest('[data-mk]');if(mk){S.msgKind=mk.dataset.mk;S.mpg=1;return render()}
  const mg=e.target.closest('[data-mgo]');if(mg){const k=mg.dataset.mgo;if(k[0]=='t')return analyse([],+k.slice(1));return analyse(k.split('-').map(Number))}
@@ -375,7 +405,6 @@ document.addEventListener('click',e=>{const mk=e.target.closest('[data-mk]');if(
  if(v=='pwdok')return pwdSave();if(v=='nickok')return nickSave();
  if(v=='geninv'){if(ME.busy)return;ME.busy=true;return W28.api('/api/admin/invitations',{method:'POST'}).then(r=>{ME.newCode=r.code;toast('邀请码已生成');meLoad()}).catch(e=>toast(e.message)).finally(()=>{ME.busy=false;render(true)})}
  if(v=='copyinv'){try{navigator.clipboard.writeText(ME.newCode).then(()=>toast('邀请码已复制'),()=>toast('复制失败，请手动选中复制'))}catch(err){toast('复制失败，请手动选中复制')}return}
- if(v=='renew')return toast('开通或续费会员请联系管理员');
  if(v=='users')return W28Account.open('users');if(v=='favs'){S.condKind='fav';return go('cond')}});
 function pageEnter(){if(S.page=='msg')msgEnter();if(S.page=='me')meLoad()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pgk]');if(b){e.stopPropagation();const [k,v]=b.dataset.pgk.split(':');if(k=='c')S.cpg=+v;else if(k=='m')S.mpg=+v;else S.rpg=+v;render(true);const t=document.querySelector(k=='c'?'.kg':k=='m'?'.mrow':'[data-rec]');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView({block:'center'});return}
@@ -395,19 +424,24 @@ const NI={home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><pat
 const nic=(k,w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>`;
 function sideNav(){const T=[['home','首页'],['miss','遗漏'],['cond','条件'],['ana','分析']];
  return `<header class="tn"><span><a href="#me" class="tn-c glass ${S.page=='me'?'on':''}" title="我的"><span class="av"></span></a></span><nav class="tn-pill glass">${T.map(([k,n])=>`<a href="#${k}" class="${S.page==k?'on':''}">${nic(k,18)}${n}</a>`).join('')}</nav><span style="display:flex;justify-content:flex-end"><a href="#msg" class="tn-c tn-bell glass ${S.page=='msg'?'on':''}" title="消息">${IC.bell||''}${hasNews()?'<i></i>':''}</a></span></header>`}
-function render(keepScroll){if(!S.user&&S.page!='login'){S.page='login';history.replaceState(null,'','#login')}const y=scrollY;const auth=S.page=='login';document.getElementById('app').innerHTML=``+(NAV&&!auth?`<div class="lay ${NAV}">${sideNav()}<main>${PAGES[S.page]()}</main></div>`:(auth?'':topbar())+`<main>${PAGES[S.page]()}</main>`);bindAuth();if(S.page=='ana')initChart();rollSetup();if(keepScroll)scrollTo(0,y);
+function render(keepScroll){if(!S.user&&S.page!='login'){S.page='login';history.replaceState(null,'','#login')}const y=scrollY,fo=document.activeElement,fid=fo&&fo.tagName=='INPUT'&&fo.closest('#app')?fo.id:'',fs=fid?[fo.selectionStart,fo.selectionEnd]:null;const auth=S.page=='login';document.getElementById('app').innerHTML=``+(NAV&&!auth?`<div class="lay ${NAV}">${sideNav()}<main>${PAGES[S.page]()}</main></div>`:(auth?'':topbar())+`<main>${PAGES[S.page]()}</main>`);bindAuth();if(fid){const i=document.getElementById(fid);if(i){i.focus({preventScroll:true});try{i.setSelectionRange(...fs)}catch(e){}}}if(S.page=='ana')initChart();rollSetup();if(keepScroll)scrollTo(0,y);
  const q=document.getElementById('q');if(q){q.oninput=e=>{S.condQ=e.target.value.replace(/\D/g,'');S.condShow=60;const pos=e.target.selectionStart;render(true);const nq=document.getElementById('q');nq.focus();nq.setSelectionRange(pos,pos)}}}
-function go(p){if(location.hash!='#'+p)location.hash=p;else{S.page=p;render();scrollTo(0,0)}}
+/* 浏览器「返回」时回到离开时的位置；点菜单和按钮进来的从顶部开始 */
+const POS={};let navAt=0;history.scrollRestoration='manual';
+addEventListener('scroll',()=>{POS[S.page]=scrollY},{passive:true});
+document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))navAt=performance.now()},true);
+function go(p){navAt=performance.now();if(location.hash!='#'+p)location.hash=p;else{S.page=p;render();scrollTo(0,0)}}
 addEventListener('resize',()=>{if(S.page=='ana'&&G&&document.getElementById('gcv')&&Math.abs(document.getElementById('gcv').clientWidth-G.W)>2){const s=G.sel;initChart()}});
-addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p=='login'&&p!=S.page){AU.err={};newCaptcha()}S.page=PAGES[p]?p:'home';closeSheet();pageEnter();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p=='login'&&p!=S.page){AU.err={};newCaptcha()}S.page=PAGES[p]?p:'home';const y=performance.now()-navAt<500?0:POS[S.page]||0;navAt=0;closeSheet();pageEnter();render();scrollTo(0,y)});
 function analyse(nums,tail=null){S.ana.nums=nums;S.ana.tail=tail;go('ana')}
 document.addEventListener('click',e=>{hidePeek();if(!e.target.closest('#memenu,[data-act=me]'))document.getElementById('memenu')?.remove();if(e.target.closest('.fw-i')){const it=e.target.closest('.fw-i');if(it.classList.contains('on'))return typeIn(it);return fwPick(it.parentNode,it)}
  const fb=e.target.closest('[data-ftab]');if(fb){fwFlush();FD._tab=+fb.dataset.ftab;S.filterTab=FD._tab;return drawFilter()}
- const el=e.target.closest('[data-go],[data-act],[data-ana],[data-tailmiss],[data-miss],[data-ck],[data-first],[data-cond],[data-seg],[data-pad],[data-setnum],[data-cnt],[data-rec],[data-bar],[data-min],[data-close],[data-hpg]');if(!el)return;const d=el.dataset;
- if(d.close!=null){if(e.target===el)closeSheet();return}
+ const el=e.target.closest('[data-go],[data-act],[data-ana],[data-tailmiss],[data-miss],[data-ck],[data-first],[data-cond],[data-seg],[data-pad],[data-setnum],[data-cnt],[data-rec],[data-bar],[data-min],[data-close],[data-hpg],[data-hday]');if(!el)return;const d=el.dataset;
+ if(d.close!=null){if(e.target===el&&(DOWN===el||!el.classList.contains('mask')))closeSheet();return}
+ if(d.hday!=null){if(H.day!=+d.hday){H.day=+d.hday;homeLoad(true)}return render(true)}
  if(d.go)return go(d.go);
  if(d.ana!=null){closeSheet();return analyse([+d.ana])}
- if(d.tailmiss!=null)return toast('尾数 '+d.tailmiss+'：在条件页「尾数」里看两期组合');
+ if(d.tailmiss!=null){S.missTail=+d.tailmiss;return render(true)}
  if(d.miss){S.missKind=d.miss;return render(true)}
  if(d.ck){S.condKind=isNaN(+d.ck)?d.ck:+d.ck;S.condFirst=-1;S.condShow=60;return render(true)}
  if(d.first!=null){S.condFirst=+d.first==S.condFirst?-1:+d.first;S.condShow=60;return render(true)}
@@ -441,15 +475,14 @@ document.addEventListener('click',e=>{hidePeek();if(!e.target.closest('#memenu,[
   case 'toTail':S.condKind='tail';return go('cond');
   case 'dark':S.dark=!S.dark;try{localStorage.setItem('wy28dark',S.dark?'1':'')}catch(e){}document.documentElement.classList.toggle('dark',S.dark);return render(true);case 'help':return helpSheet();case 'bell':return bellSheet()}});
 addEventListener('keydown',e=>{if(e.key=='Escape'){closeSheet();document.getElementById('memenu')?.remove();hidePeek();if(document.activeElement)document.activeElement.blur();return}
- const typing=/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+ const typing=/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'');if(typing||e.metaKey||e.ctrlKey||e.altKey||!S.user||document.getElementById('acct'))return;
  const pages=['home','miss','cond','ana'];
  if(/^[1-4]$/.test(e.key)){e.preventDefault();closeSheet();return go(pages[+e.key-1])}
- if(e.key=='/'){e.preventDefault();closeSheet();if(S.page!='cond'){location.hash='cond';setTimeout(()=>document.getElementById('q')?.focus(),30)}else document.getElementById('q')?.focus();return}
  if(e.key=='?'){e.preventDefault();return helpSheet()}
  if(false){S.dark=!S.dark;try{localStorage.setItem('wy28dark',S.dark?'1':'')}catch(e){}document.documentElement.classList.toggle('dark',S.dark);return render(true)}
  if(S.page=='ana'&&(e.key=='s'||e.key=='S'))return document.querySelector('[data-act=star]')?.click();
 });
-function helpSheet(){openSheet(`<div class="h2" style="margin-bottom:16px">键盘快捷键</div><div style="border-radius:18px;background:var(--panel)">${[['1 2 3 4','切到 首页 / 遗漏 / 条件 / 分析'],['/','搜索条件编号'],['D','深色 / 浅色'],['S','在分析页收藏 / 取消收藏'],['Esc','关闭弹窗、退出搜索'],['?','打开这张表']].map(r=>`<div class="row"><span>${r[0].split(' ').map(k=>`<kbd>${k}</kbd>`).join(' ')}</span><span style="flex:1"></span><span class="cap" style="color:var(--ink2)">${r[1]}</span></div>`).join('')}</div>`)}
+function helpSheet(){openSheet(`<div class="h2" style="margin-bottom:16px">键盘快捷键</div><div style="border-radius:18px;background:var(--panel)">${[['1 2 3 4','切到 首页 / 遗漏 / 条件 / 分析'],['S','在分析页收藏 / 取消收藏'],['Esc','关闭弹窗'],['?','打开这张表']].map(r=>`<div class="row"><span>${r[0].split(' ').map(k=>`<kbd>${k}</kbd>`).join(' ')}</span><span style="flex:1"></span><span class="cap" style="color:var(--ink2)">${r[1]}</span></div>`).join('')}</div>`)}
 /* 悬停预览：遗漏、条件、首页侧栏的键帽 */
 const PEEK=document.createElement('div');PEEK.className='peek';document.body.appendChild(PEEK);let peekT=null,peekEl=null;
 function hidePeek(){clearTimeout(peekT);peekEl=null;PEEK.classList.remove('show')}
@@ -470,24 +503,24 @@ addEventListener('scroll',hidePeek,{passive:true});
 /* ========== 数据和倒计时（照 App：Model.updateTime / pollIfNeeded / animateDraw） ========== */
 let rollT=0;
 function tick(){if(!S.user||S.load!='ok')return;const t=W28.timing(),ph=S.phase=='roll'?'roll':t.waiting?'wait':'count';
- const changed=ph!=S.phase||(t.maint>0)!=(S.maint>0)||t.late!=S.late;Object.assign(S,{secs:t.secs,maint:t.maint,late:t.late,until:t.until,phase:ph});
+ const changed=ph!=S.phase||(t.maint>0)!=(S.maint>0)||t.late!=S.late||t.offline!=S.offline;Object.assign(S,{secs:t.secs,maint:t.maint,late:t.late,offline:t.offline,until:t.until,phase:ph});
  if(S.page!='home')return;if(changed)return rh();
  const c=document.getElementById('cd');if(c){c.textContent=mmss(S.secs);document.getElementById('cdbar').style.width=Math.max(0,210-S.secs)/210*100+'%'}
  const m=document.getElementById('mt');if(m)m.textContent=mmss(S.maint)}
 setInterval(tick,1000);
 /* 数据更新后重画当前页；正在搜索框里打字或在登录页时先不动 */
-function live(){if(!S.user||S.page=='login'||document.activeElement?.id=='q')return;render(true)}
+function live(){if(!S.user||S.page=='login'||document.activeElement?.id=='q'||(rolling&&S.page=='home'))return;render(true)}
 W28.on('state',st=>{S.load=st;if(st=='ok'){refreshData();S.issue=W28.n;tick()}live()});
 W28.on('history',()=>{const before=S.issue;refreshData();S.issue=W28.n;
  if(before&&S.issue==before+1&&S.page=='home'&&!S.maint&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  S.phase='roll';rh();clearTimeout(rollT);rollT=setTimeout(()=>{S.phase='count';S.landed=S.issue;tick();rh();rollT=setTimeout(()=>{S.landed=null},1600)},940)}
+  S.phase='roll';rolling=false;rh();rolling=true;clearTimeout(rollT);rollT=setTimeout(()=>{rolling=false;S.phase='count';S.landed=S.issue;tick();rh();rollT=setTimeout(()=>{S.landed=null},1600)},940)}
  else{if(S.phase!='roll')S.phase='count';tick();live()}
  homeTop()});
 W28.on('fav',()=>live());
 W28.on('error',m=>toast(m));
 W28.on('signedout',m=>{S.user=null;closeSheet();toast(m||'登录已失效，请重新登录');if(S.page!='login')location.hash='login';else render()});
 /* 登录以后：拿收藏和账号上保存的筛选 */
-function signedIn(user){S.user=user.username;setTimeout(pageEnter);W28.syncFavorites();
+function signedIn(user){S.user=user.username;Object.assign(ME,{profile:null,inv:null,newCode:'',busy:false});setTimeout(pageEnter);W28.syncFavorites();
  W28.loadFilter().then(r=>{if(!r)return;S.filter=r.filter?{...F0(),...r.filter}:F0();S.condDir=r.sort;live()});
  if(!H.date)homeLoad(true)}
 S.page=PAGES[location.hash.slice(1)]?location.hash.slice(1):'home';

@@ -346,6 +346,14 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
                             secure=bool(public_origin) or request.url.scheme=='https', path='/')
         return result
 
+    # Only a caller who knows the password learns that the account is disabled.
+    def disabled_account(username, password):
+        from .accounts import hashed
+        with store.connect() as db:
+            row = db.execute('SELECT salt,password_hash,disabled FROM users WHERE username=? COLLATE NOCASE',
+                             (username.strip(),)).fetchone()
+        return bool(row and row['disabled'] and hmac.compare_digest(hashed(password, row['salt']), row['password_hash']))
+
     @app.post('/api/login')
     async def login(body: Login, request: Request, response: Response):
         ip = request.client.host if request.client else 'unknown'
@@ -354,6 +362,8 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         captchas.verify(request.cookies.get(CAPTCHA_COOKIE,''),body.captcha_id,body.captcha_code,'login')
         user=await service.run_sync(store.authenticate_user, body.username,body.password)
         if not user:
+            if await service.run_sync(disabled_account, body.username, body.password):
+                raise HTTPException(401, '这个账号已被禁用，请联系管理员')
             raise HTTPException(401, '账号或密码不正确')
         store.clear_login_attempts(ip)
         return login_response(user,request,response,body.remember)

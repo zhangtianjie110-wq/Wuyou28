@@ -6,6 +6,7 @@
  * - 收藏：/api/app/favorites（App 的写法 "13"、"00 13"、"01 02 03"、"尾37"，带收藏时的期号）
  * - 筛选：/api/app/condition-filter（R100 新增，和 App 的 CondFilter 字段一样）
  * - 出现时间：/api/public/draw-times（R100 新增，一次最多 500 期）
+ * 百分比和倍数（R104）：全站统一用「遗漏或间隔 ÷ 赔率」，条件页、筛选、分析页、走势图都一样。
  * 页面里用的写法：号码组合 "5-22"、单个和值 "13"、尾数 "t37"；只在和服务器来回时换成 App 的写法。
  */
 'use strict';
@@ -68,13 +69,15 @@ const W28 = (() => {
     return {current: n - last[b], average: averageOf(mean), count: count[b], mean, odds: odds(nums), b};
   }
 
-  /** 出现占比：间隔 ≤ k × 实际平均间隔 的比例（App：share）。一次扫完全部历史，算出所有条件的占比 */
+  /** 出现占比：间隔 ≤ k × 赔率 的比例。一次扫完全部历史，算出所有条件的占比 */
+  const bucketOdds = b => b < 28 ? odds([b]) : b < 812 ? odds([Math.floor((b - 28) / 28), (b - 28) % 28])
+    : odds([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
   const shareCache = new Map();
   function shares(k) {
     const key = rev + ':' + k;
     if (shareCache.has(key)) return shareCache.get(key);
     const limit = new Float64Array(NB), seen = new Int32Array(NB), hit = new Int32Array(NB);
-    for (let b = 0; b < NB; b++) limit[b] = k * meanOf(b);
+    for (let b = 0; b < NB; b++) limit[b] = k * bucketOdds(b);
     const step = (b, issue) => { const s = seen[b]; if (s && issue - s <= limit[b]) hit[b]++; seen[b] = issue };
     for (let i = 0; i < n; i++) {
       const v = sums[i], issue = i + 1;
@@ -145,9 +148,9 @@ const W28 = (() => {
   let condRev = -1, conds = null, tails = null, condByKey = null;
 
   function condItem(id, nums) {
-    const b = bucket(nums), mean = meanOf(b), cur = n - last[b];
-    return {id, nums, key: nums.join('-'), b, odds: odds(nums), cur, mean, avg: averageOf(mean),
-            m: mean > 0 ? cur / mean : 0, last: count[b] > 1 && mean > 0 ? prev[b] / mean : null};
+    const b = bucket(nums), mean = meanOf(b), cur = n - last[b], o = odds(nums);
+    return {id, nums, key: nums.join('-'), b, odds: o, cur, mean, avg: averageOf(mean),
+            m: cur / o, last: count[b] > 1 ? prev[b] / o : null};
   }
   function buildConditions() {
     if (condRev === rev) return;
@@ -165,12 +168,24 @@ const W28 = (() => {
     condRev = rev;
   }
 
-  /** 筛选规则（App：Model.passes）；四项同时生效 */
+  /** 按 key 取条件；不在条件库里的号码（分析页可以自己选）临时算一个，编号位置显示号码 */
+  function conditionOf(key) {
+    buildConditions();
+    const known = condByKey.get(key);
+    if (known || !/^\d+(-\d+){0,2}$/.test(key)) return known;
+    const nums = key.split('-').map(Number);
+    if (nums.some(x => x > 27)) return undefined;
+    const item = condItem(nums.map(pad2).join(' '), nums);
+    condByKey.set(key, item);
+    return item;
+  }
+
+  /** 筛选规则（四项同时生效） */
   function passes(c, f) {
     if (!filterOn(f)) return true;
     const inRange = (v, lo, hi, base) => (lo === base && hi == null) || (v >= lo && v <= (hi == null ? Infinity : hi));
     if (!inRange(c.m, f.curLo, f.curHi, 0)) return false;
-    if ((f.lastLo !== 0 || f.lastHi != null) && (c.mean === 0 || !inRange(c.mean ? prev[c.b] / c.mean : 0, f.lastLo, f.lastHi, 0))) return false;
+    if ((f.lastLo !== 0 || f.lastHi != null) && (c.last == null || !inRange(c.last, f.lastLo, f.lastHi, 0))) return false;
     if ((f.oddLo !== 100 || f.oddHi != null) && !inRange(c.odds, f.oddLo, f.oddHi, 100)) return false;
     if (f.shareP != null && shares(f.shareK)[c.b] < f.shareP) return false;
     return true;
@@ -224,6 +239,7 @@ const W28 = (() => {
   let serverOverdue = false;  // 服务器自己也认为本期已过点
   let maintenanceUntil = null;
   let state = 'loading';      // loading / ok / error
+  let failures = 0;           // 连续几次没连上服务器
   let polling = null, pollTimer = 0, retryDelay = 2, cachedLast = 0;
 
   const DB = 'wuyou28-web', STORE = 'history';
@@ -299,10 +315,11 @@ const W28 = (() => {
     polling = (async () => {
       try {
         await refresh();
-        retryDelay = 2;
+        retryDelay = 2; failures = 0;
         const left = (deadline - Date.now()) / 1000, t = timing();
         schedule(1000 * (t.late ? 10 : t.maint > 0 ? 120 : left <= 0 ? 3 : Math.min(45, Math.max(1, left + .5))));
       } catch (e) {
+        failures++;
         if (!n) { state = 'error'; emit('state', state) }
         schedule(retryDelay * 1000); retryDelay = Math.min(60, retryDelay * 2);
       } finally { polling = null }
@@ -316,31 +333,38 @@ const W28 = (() => {
   function retry() { if (state === 'error') { state = 'loading'; emit('state', state) } retryDelay = 2; return poll() }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && n) { poll(); if (user) syncFavorites() } });
 
+  addEventListener('online', () => { retryDelay = 2; if (n || state === 'error') poll() });
+
   /** 倒计时状态（App：updateTime + DrawTiming.delayed）：倒计时到 0 后 60 秒还没有结果才算延迟 */
   function timing() {
     const now = Date.now(), remaining = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
-    if (maintenanceUntil) return {secs: 0, maint: remaining, late: false, waiting: false, until: maintenanceUntil};
+    if (maintenanceUntil) return {secs: 0, maint: remaining, late: false, offline: false, waiting: false, until: maintenanceUntil};
     const expired = remaining === 0 && deadline > 0;
-    const late = expired && serverOverdue && now - deadline >= 60000;
-    return {secs: remaining, maint: 0, late, waiting: expired && !late};
+    const offline = navigator.onLine === false || (expired && failures >= 2);     // 断网：不再一直显示「开奖中」
+    const late = !offline && expired && serverOverdue && now - deadline >= 60000;
+    return {secs: remaining, maint: 0, late, offline, waiting: expired && !late && !offline};
   }
 
   /* ---------- 开奖时间（R100：/api/public/draw-times） ---------- */
-  const times = new Map(), pending = new Map();
+  const times = new Map(), pending = new Map(), blocked = new Map();   // blocked：没取到的，过一会才再试
   /** 期号 → "YYYY-MM-DD HH:MM:SS"（北京时间）；没取到前是 undefined */
   const timeOf = issue => times.get(issue);
+  /** 返回 true 表示有新取到的时间 */
   async function loadTimes(issues) {
-    const want = [...new Set(issues)].filter(i => i > 0 && !times.has(i) && !pending.has(i));
+    const now = Date.now(), before = times.size;
+    const want = [...new Set(issues)].filter(i => i > 0 && !times.has(i) && !pending.has(i) && !(blocked.get(i) > now));
     const jobs = [...new Set(issues)].filter(i => pending.has(i)).map(i => pending.get(i));
     for (let i = 0; i < want.length; i += 500) {
       const part = want.slice(i, i + 500);
       const job = api('/api/public/draw-times?issues=' + part.join(',')).then(r => {
-        for (const item of r.items) times.set(item.issue, item.time);
-      }).catch(() => {}).finally(() => part.forEach(x => pending.delete(x)));
+        for (const item of r.items) { times.set(item.issue, item.time); blocked.delete(item.issue) }
+        for (const x of part) if (!times.has(x)) blocked.set(x, Date.now() + 9000);
+      }).catch(() => { for (const x of part) blocked.set(x, Date.now() + 9000) }).finally(() => part.forEach(x => pending.delete(x)));
       part.forEach(x => pending.set(x, job));
       jobs.push(job);
     }
     await Promise.all(jobs);
+    return times.size > before;
   }
 
   /* ---------- 首页开奖历史（/api/public/draws） ---------- */
@@ -372,8 +396,9 @@ const W28 = (() => {
     return user;
   }
   async function logout() {
+    user = null;                                       // 先清掉：改密码后旧登录已失效，不再多弹「请先登录」
     try { await api('/api/logout', {method: 'POST'}) } catch (e) { /* 已经失效也一样退出 */ }
-    user = null; csrf = ''; fav = []; starts = {}; emit('fav', fav);
+    csrf = ''; fav = []; starts = {}; emit('fav', fav);
   }
 
   /* ---------- 收藏（/api/app/favorites） ---------- */
@@ -383,7 +408,6 @@ const W28 = (() => {
     if (/^尾\d\d$/.test(key)) return 't' + (+key.slice(1));
     const nums = key.split(' ').map(Number);
     if (!(nums.length >= 1 && nums.length <= 3) || nums.some(x => !(x >= 0 && x <= 27)) || nums.map(pad2).join(' ') !== key) return null;
-    if (nums.length > 1 && !IDS.has(nums.join('-'))) return null;
     return nums.join('-');
   }
   let favQueue = Promise.resolve();
@@ -455,7 +479,7 @@ const W28 = (() => {
     summary, analysis, misses, tailMisses, passes, filterOn,
     conditions() { buildConditions(); return conds },
     tails() { buildConditions(); return tails },
-    condition(key) { buildConditions(); return condByKey.get(key) },
+    condition: conditionOf, inCatalog: key => IDS.has(key),
     start, poll, retry, timing,
     timeOf, loadTimes, draws, beijingDay,
     session, captcha, login, logout, api,
