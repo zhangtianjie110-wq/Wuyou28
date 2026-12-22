@@ -24,3 +24,7 @@ BASE_PACKAGE=<R108 包> NEW_PACKAGE=<新包> PWSH=<pwsh 路径> python -m pytest
 ```
 
 从 R109 起，`engine_release.py`、`update.ps1`、`rollback.ps1` 和测试直接在 `release/r109/` 里改，打包脚本只填校验值；下一版从这里复制。
+
+## 清理旧文件
+
+`cleanup_r109.ps1`：R109 装好以后在 VPS 上单独运行，不加参数只列清单，加 `-Delete` 才删。只删 `release-packages`、`release-backups`、`versions` 第一层里不再用的，留着退回要用的；数据目录和数据库里的旧统计不碰。
