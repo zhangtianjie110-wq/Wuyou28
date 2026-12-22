@@ -64,7 +64,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .key.l.t1{box-shadow:0 6px 0 var(--s1),0 12px 22px rgba(10,95,224,.22)}.key.l.t2{box-shadow:0 6px 0 var(--s2),0 12px 22px rgba(240,138,0,.22)}.key.l.t3{box-shadow:0 6px 0 var(--s3),0 12px 22px rgba(229,54,44,.22)}
 .key.l:hover,.key.l:active{transform:none}
 .key .k1{font:800 28px Inter;letter-spacing:-.02em;line-height:1.1}
-.key .k2{font:700 15px Inter;opacity:.6;margin-top:3px}
+/* 「%」「期」「次」会把前面的数字挤到左边：整行往右移四分之一到半个字，数字和上面一行看着才对齐 */
+.key .k2{font:700 15px Inter;opacity:.6;margin-top:3px;padding-left:.45em}
+.key .big span{font:700 16px/1 NotoSC;opacity:.75;margin:0 -11px 0 6px}
+.key .big{height:50px;margin-top:8px;white-space:nowrap;line-height:50px}
+.key .big b{font:800 50px/50px Inter;letter-spacing:-.03em}
 .key.t1 .k2,.key.t2 .k2,.key.t3 .k2{opacity:.95}
 .key .badge{position:absolute;top:-8px;right:-6px;font:800 10px/18px NotoSC;color:#fff;background:#0a5fe0;padding:0 6px;border-radius:9px;box-shadow:0 0 0 2px #fff}
 .key.pick{outline:3px solid rgba(10,95,224,.35);outline-offset:4px}
@@ -130,10 +134,14 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px
 .gc-view.drag{cursor:grabbing}
 .gc-track{position:absolute;left:0;top:0;bottom:0;will-change:transform}
 .gc-track i{position:absolute;bottom:0;display:block;border-radius:4px 4px 1.5px 1.5px;transition:opacity .15s}
-.gc-track i.cut::after{content:"";position:absolute;left:-1px;right:-1px;top:6px;height:5px;border-top:1.5px solid rgba(255,255,255,.95);border-bottom:1.5px solid rgba(255,255,255,.95);transform:skewY(-20deg)}
 .gc.sel .gc-track i{opacity:.4}.gc.sel .gc-track i.on{opacity:1}
-.gc-avg{position:absolute;left:0;right:0;border-top:1.5px dashed var(--line2);pointer-events:none}
-.gc-avgl{position:absolute;left:0;font-size:11px!important;background:var(--pop);padding:1px 8px;border-radius:8px;z-index:2;box-shadow:0 1px 3px rgba(20,30,60,.1);pointer-events:none}
+.gc-view,.gc-foot{margin-left:48px}
+.gc-axis{position:absolute;left:0;top:0;width:40px}
+.gc-axis span{position:absolute;right:0;transform:translateY(-50%);font:700 13px/16px Inter;color:#4a5262;white-space:nowrap}
+.gc-axis small{font:500 11px NotoSC;opacity:.8;margin-left:2px}
+.gc-axis span:first-child{opacity:.55}.gc-axis .one{color:var(--blue)}
+#gcn i{position:absolute;left:0;right:0;border-top:1px solid rgba(40,60,100,.1)}
+#gcn i:first-child{border-color:rgba(40,60,100,.25)}#gcn .one{border-top:1.5px dashed rgba(10,95,224,.55)}
 .gc-guide{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(10,95,224,.7);pointer-events:none;display:none}
 .gc-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2.4px solid;pointer-events:none;display:none;z-index:3}
 .gc-card{position:absolute;top:2px;padding:10px 14px 11px;text-align:center;border-radius:15px;background:var(--pop);box-shadow:0 6px 16px -4px rgba(20,30,60,.25),inset 0 0 0 1px var(--line);pointer-events:none;display:none;z-index:4;transition:opacity .3s}
@@ -203,7 +211,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px
 .mhero{display:flex;align-items:center;gap:22px;padding:26px 30px;margin-bottom:20px}
 .role{font:700 12px NotoSC;color:#fff;background:linear-gradient(135deg,#ffb547,#ff8a2b);padding:3px 10px;border-radius:999px}
 .mbtn{height:46px;width:120px;border-radius:16px;font:700 15px NotoSC;flex-direction:row}
-.mstat{height:96px}.mstat .k1{font:800 30px Inter}.mstat .k1 small{font:600 13px NotoSC;opacity:.6;margin-left:3px}.mstat .k2{font:500 13px NotoSC;opacity:.7;margin-top:4px}
+.mstat{height:96px}.mstat .k1{font:800 30px Inter;white-space:nowrap}.mstat .k1 small{font:600 13px NotoSC;opacity:.6;margin:0 -8px 0 3px}.mstat .k2{padding:0;font:500 13px NotoSC;opacity:.7;margin-top:4px}
 .mh{font:700 15px NotoSC;color:var(--ink2);margin:6px 6px 10px}
 .mbox{padding:4px 8px;margin-bottom:22px}
 .mrw{height:58px;padding:0 18px}

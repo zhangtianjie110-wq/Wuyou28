@@ -73,9 +73,9 @@ function pageAna() {
   <div class="anacaps" style="display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 26px">${numsCaps}</div>${
     ST('ana') ??
     `
- <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:6px 0 26px">${big.map(x => `<div class="key l t${x[3]}" style="height:132px;align-items:stretch;padding:10px 24px 0"><div style="display:flex;align-items:center;height:20px;font:500 13px NotoSC"><span style="opacity:.75">${x[0]}</span>${x[0] == '当前遗漏' ? `<span style="flex:1"></span><span style="font:800 20px Inter;${t ? '' : 'color:var(--muted)'}">${p}%</span>` : ''}</div><div style="display:flex;align-items:baseline;gap:6px;height:50px;margin-top:8px;white-space:nowrap"><b style="font:800 ${size}px/50px Inter;letter-spacing:-.03em">${x[1]}</b><span style="font:700 16px NotoSC;opacity:.75">${x[2]}</span></div></div>`).join('')}</div>
+ <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:6px 0 26px">${big.map(x => `<div class="key l t${x[3]}" style="height:132px"><div style="height:20px;font:500 13px/20px NotoSC;opacity:.75">${x[0]}</div><div class="big"><b style="font-size:${size}px">${x[1]}</b>${x[2] ? `<span>${x[2]}</span>` : ''}</div></div>`).join('')}</div>
  <section class="glass" style="padding:16px 26px 8px;margin-bottom:var(--gap)"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span class="h2" style="font-size:16px">遗漏走势</span><span style="flex:1"></span><button class="btn glass" data-act="count">${cntLabel(a.count)}${IC.down}</button></div>
-  ${chartHTML(196, D.key + ':' + a.count)}</section>
+  ${chartHTML(240, D.key + ':' + a.count)}</section>
  <section class="glass" style="padding:16px 24px 26px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:16px"><span class="h2" style="font-size:16px">出现记录</span><span style="flex:1"></span><button class="btn glass" data-act="recs">${cntLabel(S.ana.recs)}${IC.down}</button></div>
   <div class="grid" style="grid-template-columns:repeat(15,1fr);gap:16px 10px">${rec
     .map((o, i) => {

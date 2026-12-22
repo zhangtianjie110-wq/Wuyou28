@@ -7,7 +7,7 @@ let G = null;
 const cntLabel = n => (n ? `最近 ${n} 次` : '全部');
 /* keep：看的号码和显示次数；没变就不重画，保留滑到的位置 */
 function chartHTML(h, keep) {
-  return `<div class="gc" id="gc" data-keep="${keep}"><div class="gc-view" id="gcv" style="height:${h}px"><div class="gc-track" id="gct"></div><i class="gc-avg" id="gca"></i><span class="cap gc-avgl" id="gcal"></span><div class="gc-guide" id="gcg"></div><i class="gc-dot" id="gcd"></i><div class="gc-card" id="gcc"></div></div><div class="cap gc-foot"><span id="gcl"></span><span style="flex:1"></span><span id="gcm"></span><span style="flex:1"></span><span id="gcr"></span></div></div>`;
+  return `<div class="gc" id="gc" data-keep="${keep}"><div class="gc-axis" id="gcx"></div><div class="gc-view" id="gcv" style="height:${h}px"><div id="gcn"></div><div class="gc-track" id="gct"></div><div class="gc-guide" id="gcg"></div><i class="gc-dot" id="gcd"></i><div class="gc-card" id="gcc"></div></div><div class="cap gc-foot"><span id="gcl"></span><span style="flex:1"></span><span id="gcm"></span><span style="flex:1"></span><span id="gcr"></span></div></div>`;
 }
 function initChart() {
   const v = document.getElementById('gcv');
@@ -23,9 +23,12 @@ function initChart() {
     bw = Math.max(1.5, Math.min(16, step * 0.7)),
     avg = D.odds;
   const peak = maxGap(data),
-    k = Math.min(6, Math.max(2, Math.ceil(peak / avg))),
-    top = 50,
-    yh = v => Math.min(v / (k * avg), 1) * (H - top);
+    top = 12,
+    need = Math.max(2, peak / avg),
+    most = Math.floor((H - top) / 22), // 两条刻度线至少隔 22 像素，放不下就隔 2、5、10… 倍写一个
+    unit = [1, 2, 5, 10, 20, 50, 100].find(u => Math.ceil(need / u) <= most) || Math.ceil(need / most),
+    k = Math.ceil(need / unit) * unit,
+    yh = v => (v / (k * avg)) * (H - top);
   const max = Math.max(0, n * step - W);
   const base = D.occ.length - n;
   if (old && old.W == W && old.last == W28.n && old.n == n) return;
@@ -40,7 +43,7 @@ function initChart() {
     const t = tierP(o.p),
       cur = o.seq == null,
       h = Math.max(3, yh(o.gap));
-    return `<i data-i="${i}" style="left:${i * step + (step - bw) / 2}px;width:${bw}px;height:${h}px;background:${cur ? 'repeating-linear-gradient(135deg,#0a5fe0 0 4px,#3d86f2 4px 8px)' : t ? `var(--t${t})` : 'var(--bar0)'}"${o.gap > k * avg ? ' class="cut"' : ''}></i>`;
+    return `<i data-i="${i}" style="left:${i * step + (step - bw) / 2}px;width:${bw}px;height:${h}px;background:${cur ? 'repeating-linear-gradient(135deg,#0a5fe0 0 4px,#3d86f2 4px 8px)' : t ? `var(--t${t})` : 'var(--bar0)'}"></i>`;
   };
   G.ra = null;
   W28.loadTimes(
@@ -49,11 +52,14 @@ function initChart() {
       .map(o => o.issue)
       .concat(D.occ.slice(-S.ana.recs).map(o => o.issue)),
   );
-  const ay = H - yh(avg);
-  document.getElementById('gca').style.top = ay + 'px';
-  const al = document.getElementById('gcal');
-  al.textContent = '1 倍';
-  al.style.top = ay - 9 + 'px';
+  const marks = R(k / unit + 1).map(i => i * unit),
+    at = m => `style="top:${H - yh(m * avg)}px"`,
+    one = m => (m == 1 ? 'class="one" ' : '');
+  document.getElementById('gcx').innerHTML = marks.map(m => `<span ${one(m)}${at(m)}>${m}<small>倍</small></span>`).join('');
+  document.getElementById('gcn').innerHTML = marks
+    .concat(unit > 1 ? 1 : [])
+    .map(m => `<i ${one(m)}${at(m)}></i>`)
+    .join('');
   document.getElementById('gcm').textContent = `1 倍 = 赔率 ${avg} 期`;
   gcPlace();
   if (!old) bindChart(v);
@@ -88,9 +94,8 @@ function gcPlace() {
 }
 
 function tipHTML(o, tint, r) {
-  const tm = o.seq == null ? '当前 还没开出' : fmt(o),
-    sq = o.seq ?? '当前';
-  return `<div class="t1b" style="color:${tint}">${r}<small>倍</small></div><div class="t1s">第 ${sq} 次　间隔 ${o.gap} 期</div><div class="t1s" style="opacity:.7">${tm}</div>`;
+  const now = o.seq == null;
+  return `<div class="t1b" style="color:${tint}">${r}<small>倍</small></div><div class="t1s">${now ? '当前遗漏' : `第 ${o.seq} 次　间隔`} ${o.gap} 期</div><div class="t1s" style="opacity:.7">${now ? '还没开出' : fmt(o)}</div>`;
 }
 function gcCard() {
   const c = document.getElementById('gcc'),
@@ -115,9 +120,9 @@ function gcCard() {
   const ratio = o.gap / G.avg,
     tint = ratio >= 3 ? 'var(--c3)' : ratio >= 2 ? 'var(--c2)' : ratio >= 1 ? 'var(--c1)' : 'var(--muted)',
     r = String(Math.round(ratio * 100) / 100);
-  const w = Math.min(G.W - 4, 214);
+  const w = o.seq == null ? 164 : 214;
   c.style.width = w + 'px';
-  c.style.left = Math.max(2, Math.min(G.W - w - 2, x - w / 2)) + 'px';
+  c.style.left = (x - w - 14 >= 2 ? x - w - 14 : x + 14) + 'px';
   if (o.seq != null && !W28.timeOf(o.issue)) {
     const want = i,
       g = G;
