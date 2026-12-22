@@ -70,9 +70,10 @@ def test_old_simulation_assets_are_not_public_even_if_left_on_server(site,name):
 
 def test_removed_execution_is_not_shipped_and_shared_analysis_remains(site):
     app,client=site;login(client)
-    from webapp.deploy.build_bundle import source_paths
+    from webapp.tests.source_files import source_paths
     names={p.relative_to(WEB.parent).as_posix() for p in source_paths(WEB.parent)}
-    assert not names&{'webapp/simulation.py','webapp/simulation_runtime.py','webapp/simulation_cleanup.py'}
+    assert not names&{'webapp/simulation.py','webapp/simulation_runtime.py','webapp/simulation_cleanup.py',
+        'webapp/condition_catalog.py','webapp/combination_occurrences.py','webapp/catalog_history_stats.py'}
     for path in ('/api/auto-simulation/conditions','/api/combination-favorites','/api/overview','/api/trends'):
         assert client.get(path).status_code==404,path
     assert client.get('/combination/auto-simulation.html').status_code==404

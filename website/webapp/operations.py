@@ -3,6 +3,7 @@ import asyncio
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
 import logging
+import sqlite3
 import time
 import shutil
 from collections import deque
@@ -22,8 +23,6 @@ class OperationsMonitor:
         self.started_at = time.monotonic()
         self.report = {'ok': False, 'state': 'starting', 'checked_at': None, 'checks': {}}
         self.alerts = deque(maxlen=50)
-        self.history_check_at=0
-        self.history_check=None
 
     def collect(self):
         service = self.service
@@ -63,36 +62,8 @@ class OperationsMonitor:
             worker_alive=bool(service.history_worker and not service.history_worker.done()))
         if self.background and not checks['backup']['worker_alive']:
             checks['backup']['ok'] = False
-        runtime=getattr(self,'combination_runtime',None)
-        if self.background and runtime is not None:
-            alive=bool(runtime.worker and not runtime.worker.done())
-            checks['combination_data']={'ok':alive and not runtime.history_error and age_seconds(runtime.history_checked)<45
-                and bool(runtime.report.get('ready')),
-                'worker_alive':alive,'last_issue':runtime.history_version,'error':runtime.history_error,
-                'model_state':runtime.report.get('state')}
-            if hasattr(runtime,'occurrence_index'):
-                interval=300 if self.history_check and self.history_check['ok'] else 15
-                if self.history_check is None or time.monotonic()-self.history_check_at>=interval:
-                    from .history_integrity import check_history
-                    self.history_check=check_history(runtime.store,requires_full=getattr(runtime,'requires_full_occurrence_history',False))
-                    self.history_check_at=time.monotonic()
-                checks['history_integrity']=self.history_check
-                stats=getattr(getattr(self,'condition_catalog',None),'history_stats',None)
-                if stats is not None:
-                    signature=stats.signature
-                    index=runtime.occurrence_index
-                    current=(signature is not None and str(signature[1])==str(runtime.history_version)
-                             and stats.source_signature==index.source_signature
-                             and index.source_signature is not None
-                             and index.archive_stamp()==index.source_signature[1]
-                             and not runtime.history_error and not quality['conflicts'])
-                    checks['condition_statistics']=dict(ok=bool(current),state='current' if current else 'waiting',
-                        through=str(signature[1]) if signature else None,target=runtime.history_version,
-                        worker_alive=bool(stats.worker and stats.worker.is_alive()))
-        catalog=getattr(self,'condition_catalog',None)
-        if self.background and catalog is not None:
-            alive=bool(catalog.worker and not catalog.worker.done())
-            checks['condition_catalog']=dict(ok=alive and bool(catalog.report.get('ready')),worker_alive=alive)
+        if self.background and latest:
+            checks['public_history'] = self.public_history(int(latest[0]['nbr']))
         pending, old, uncertain, count = 0, 0, 0, 0
         for path in database_paths(self.root):
             with closing(readonly(path)) as db:
@@ -117,6 +88,17 @@ class OperationsMonitor:
         ok = all(value['ok'] for value in checks.values())
         return {'ok': ok, 'state': 'ready' if ok else 'degraded',
                 'checked_at': datetime.now(timezone.utc).isoformat(), 'checks': checks}
+
+    def public_history(self, issue):
+        """The index behind /api/public/draw-history, which every page and the App read."""
+        from .next_draw_history import history
+        try:
+            last = len(history(self.service.store).values)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            log.warning('Public draw history is unavailable: %s', error)
+            return {'ok': False, 'through': None, 'target': issue}
+        # The index refreshes at most every 10 seconds: it may trail by one new draw.
+        return {'ok': last >= issue-1, 'through': last, 'target': issue}
 
     async def refresh(self):
         try:

@@ -7,9 +7,6 @@ from types import SimpleNamespace
 import pytest
 
 from app.yu28 import YU28Error
-from webapp.catalog_history_stats import CatalogHistoryStats
-from webapp.combination_occurrences import OccurrenceIndex
-from webapp.combination_runtime import CombinationRuntime
 from webapp.history_fallback import PublicHistoryClient, parse_history, verified_repair
 from webapp.service import RainService
 from webapp.store import WebStore
@@ -23,7 +20,7 @@ class MissingClient(SampleClient):
         raise YU28Error('missing',404)
 
 
-def test_real_nineteen_results_recover_offline_and_existing_statistics_match_replay(tmp_path,monkeypatch):
+def test_real_nineteen_results_recover_offline(tmp_path,monkeypatch):
     monkeypatch.setenv('WUYOU28_HISTORY_FALLBACK','on')
     monkeypatch.setattr(PublicHistoryClient,'fetch',lambda _:pytest.fail('Bundled original evidence needs no network'))
     source,fingerprint=PublicHistoryClient().snapshot()
@@ -54,20 +51,6 @@ def test_real_nineteen_results_recover_offline_and_existing_statistics_match_rep
     assert store.get('web_order_recovery:unknown')==dict(status='UNKNOWN',nonce=123)
     with store.connect() as db:
         for t,rows in protected.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+t)]==rows
-    fresh=WebStore(tmp_path/'fresh');fresh.save_draws(complete)
-    config=dict(key='p0,p0:1|1',types=['p0','p0'],seq=['1','1'],theory=.01)
-    def replay(db):
-        first=complete[0]
-        runtime=CombinationRuntime(db,seed=dict(routes=[dict(config=config)]),
-            history_seed=[[int(first['nbr']),first['time'],first['number'].split('=')[0],sum(map(int,first['number'].split('=')[0].split('+')))]])
-        index=OccurrenceIndex(runtime);runtime.occurrence_index=index
-        stats=CatalogHistoryStats(SimpleNamespace(store=db,runtime=runtime))
-        try:
-            runtime.refresh();assert runtime.report['ready']
-            index.build(config);stats._scan()
-            return index.result(config,0),deepcopy(stats.snapshot)
-        finally:stats.close();asyncio.run(runtime.close())
-    assert replay(store)==replay(fresh)
 
 
 def future_rows():

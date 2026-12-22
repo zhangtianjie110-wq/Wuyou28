@@ -13,7 +13,7 @@ import time
 import httpx
 import pytest
 
-from webapp.deploy.build_bundle import source_paths
+from webapp.tests.source_files import source_paths
 from webapp.independent_control import atomic, contract, sha, verify_source, website_pointer
 from webapp.store import WebStore
 from webapp.tests.test_independent_simulation import until

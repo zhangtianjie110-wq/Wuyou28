@@ -17,42 +17,31 @@ from webapp.vault import MemoryVault
 from .samples import KEY, PASSWORD, SampleClient, draw
 
 
-def test_catalog_readiness_checks_current_history_worker_without_writing_data(site,monkeypatch):
+def test_public_history_check_reports_a_gap_and_recovers(site, monkeypatch):
     from types import SimpleNamespace
-    app,_=site;monitor=app.state.operations;catalog=app.state.auto_simulation
-    monitor.background=True;monitor.combination_runtime=None
-    alive=SimpleNamespace(done=lambda:False)
-    monkeypatch.setattr(catalog,"worker",alive)
+    app, _ = site
+    monitor = app.state.operations
+    monitor.background = True
+    app.state.store.save('kj', {'limit': 1}, {'data': [{**draw(), 'nbr': '3512400'}]})
+    index = SimpleNamespace(values=range(3512399))
+    monkeypatch.setattr('webapp.next_draw_history.history', lambda store: index)
     try:
-        with app.state.store.connect() as db:before=list(db.iterdump())
-        catalog.report=dict(ready=False)
-        assert not monitor.collect()['checks']['condition_catalog']['ok']
-        catalog.report=dict(ready=True)
-        report=monitor.collect()['checks']
-        assert report['condition_catalog']['ok']
-        assert 'condition_simulation' not in report
-        assert not hasattr(catalog,'paper') and not hasattr(catalog,'display_metrics')
-        catalog.worker=SimpleNamespace(done=lambda:True)
-        assert not monitor.collect()['checks']['condition_catalog']['ok']
-        with app.state.store.connect() as db:assert list(db.iterdump())==before
+        # One draw behind is the index's own refresh interval, not a fault.
+        assert monitor.collect()['checks']['public_history'] == {'ok': True, 'through': 3512399, 'target': 3512400}
+        index.values = range(3512398)
+        assert not monitor.collect()['checks']['public_history']['ok']
+        def gap(store): raise ValueError('下一期真实历史存在缺期')
+        monkeypatch.setattr('webapp.next_draw_history.history', gap)
+        assert monitor.collect()['checks']['public_history'] == {'ok': False, 'through': None, 'target': 3512400}
     finally:
-        catalog.worker=None;monitor.background=False
+        monitor.background = False
 
 
-def test_history_diagnostics_do_not_require_a_retired_trigger_signal(site,monkeypatch):
-    from types import SimpleNamespace
-    app,_=site;monitor=app.state.operations
-    monitor.background=True
-    monitor.combination_runtime=SimpleNamespace(worker=SimpleNamespace(done=lambda:False),
-        history_error=None,history_checked=datetime.now(timezone.utc).isoformat(),
-        history_version='100',report={'ready':True,'state':'history-only'})
-    with app.state.store.connect() as db:before=list(db.iterdump())
-    try:
-        report=monitor.collect()['checks']['combination_data']
-        assert report['ok'] and report['model_state']=='history-only'
-        assert 'signal' not in report
-        with app.state.store.connect() as db:assert list(db.iterdump())==before
-    finally:monitor.background=False;monitor.combination_runtime=None
+def test_retired_background_statistics_are_not_started(site):
+    app, _ = site
+    assert not hasattr(app.state, 'combination_runtime') and not hasattr(app.state, 'auto_simulation')
+    with app.state.store.connect() as db:
+        assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='combination_history'").fetchone()
 
 
 @pytest.fixture

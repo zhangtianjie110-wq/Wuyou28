@@ -4,14 +4,10 @@ import json
 import sqlite3
 import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from app.yu28 import YU28Error, parse_latest_response
-from webapp.catalog_history_stats import CatalogHistoryStats
-from webapp.combination_occurrences import OccurrenceIndex
-from webapp.combination_runtime import CombinationRuntime
 from webapp.service import RainService
 from webapp.store import WebStore
 from webapp.vault import MemoryVault
@@ -156,40 +152,3 @@ def test_old_database_initializes_new_evidence_tables_without_changing_existing_
         for table,rows in before.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+table)]==rows
         assert db.execute('SELECT count(*) FROM draw_evidence').fetchone()[0]==0
     assert restarted.get('web_order_recovery:cancel')==dict(delivery='UNKNOWN')
-
-
-def test_partial_recovery_restart_and_incremental_statistics_match_clean_replay(tmp_path):
-    seed=[[3512394,draw(3512394)['time'],'1+2+3',6]]
-    config=dict(key='p0,p0:1|1',types=['p0','p0'],seq=['1','1'],theory=.01)
-    def engine(store):
-        runtime=CombinationRuntime(store,seed=dict(routes=[dict(config=config)]),history_seed=seed)
-        index=OccurrenceIndex(runtime);runtime.occurrence_index=index
-        stats=CatalogHistoryStats(SimpleNamespace(store=store,runtime=runtime))
-        return runtime,index,stats
-    async def scenario():
-        store=WebStore(tmp_path/'recovered');store.save_draws([draw(3512394)])
-        runtime,index,stats=engine(store)
-        try:
-            runtime.refresh();index.build(config);stats._scan()
-            store.save_draws([draw(i) for i in (3512395,3512396,3512414)])
-            runtime.refresh();assert not runtime.report['ready'] and stats.request() is None
-        finally:stats.close();await runtime.close()
-        restarted=WebStore(tmp_path/'recovered');runtime,index,stats=engine(restarted)
-        fresh_store=WebStore(tmp_path/'fresh');fresh,fresh_index,fresh_stats=engine(fresh_store)
-        try:
-            runtime.refresh();assert '3512397—3512413' in runtime.history_error
-            restarted.save_draws([draw(i) for i in range(3512397,3512414)])
-            runtime.refresh();index.build(config);stats._scan()
-            fresh_store.save_draws([draw(i) for i in range(3512394,3512415)])
-            fresh.refresh();fresh_index.build(config);fresh_stats._scan()
-            assert runtime.report['ready'] and runtime.history_error is None
-            assert index.result(config,0)==fresh_index.result(config,0)
-            assert stats.snapshot==fresh_stats.snapshot and stats.signature==fresh_stats.signature
-            assert restarted.history_quality()['missing_issues']==0
-            # A duplicate recovered batch is idempotent and does not duplicate hits.
-            restarted.save_draws([draw(i) for i in range(3512397,3512414)])
-            runtime.refresh();index.build(config)
-            assert index.result(config,0)==fresh_index.result(config,0)
-        finally:
-            stats.close();fresh_stats.close();await runtime.close();await fresh.close()
-    asyncio.run(scenario())

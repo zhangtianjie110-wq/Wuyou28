@@ -128,8 +128,6 @@ def history_path():
 
 
 def create_app(root=None, *, vault=None, client_factory=None, background=True, legacy_history=None, account_vault_factory=None):
-    from .combination_runtime import CombinationRuntime
-    from .condition_catalog import ConditionCatalog
     store = WebStore(root or default_root())
     vault = vault or KeyVault(store.root)
     options = {'client_factory': client_factory} if client_factory else {}
@@ -140,12 +138,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     backups = BackupService(store.root, mirror=os.environ.get('WUYOU28_WEB_BACKUP_MIRROR'))
     operations = OperationsMonitor(store.root, service, backups, background=background)
     performance = RequestPerformance(store.root)
-    combination_runtime = CombinationRuntime(store, history_only=True)
-    auto_simulation = ConditionCatalog(store, combination_runtime)
-    service.draw_listeners.add(auto_simulation.wake.set)
-    service.history_listeners.update((combination_runtime.wake.set,auto_simulation.wake.set))
-    operations.combination_runtime = combination_runtime
-    operations.condition_catalog = auto_simulation
 
     def account_context(identity):
         # Initialization can now run from read workers. Publish each account
@@ -172,8 +164,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         omission_warmup = None
         if background:
             await service.start()
-            await combination_runtime.start()
-            await auto_simulation.start()
             for user in store.users():
                 if user['id']!=1 and not user['disabled']:
                     await account_context(user['id'])[1].start()
@@ -185,8 +175,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
         finally:
             if omission_warmup is not None:
                 await omission_warmup
-            await auto_simulation.close()
-            await combination_runtime.close()
             await operations.close()
             await backups.close()
             for _, worker, _ in list(accounts.values()):
@@ -197,8 +185,6 @@ def create_app(root=None, *, vault=None, client_factory=None, background=True, l
     app.state.store, app.state.service, app.state.vault = store, service, vault
     app.state.account_context = account_context
     app.state.external_simulation = external_simulation
-    app.state.combination_runtime = combination_runtime
-    app.state.auto_simulation = auto_simulation
     app.state.backups, app.state.operations = backups, operations
     app.state.performance = performance
     public_origin = os.environ.get('WUYOU28_WEB_ORIGIN', '').rstrip('/')

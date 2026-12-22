@@ -33,4 +33,6 @@ node_modules/
 # 大体积数据资产（开奖历史归档、模型），随更新包分发，不进仓库，见 README
 webapp/combination_model.json
 webapp/simulation-history-v1/*.bin
-webapp/combination_assets/history.js
+
+# 打包时按实际文件生成
+webapp/source-manifest.json

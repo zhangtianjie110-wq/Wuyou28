@@ -54,19 +54,52 @@ def main():
             page.wait_for_timeout(800)
             assert page.locator('.pgall').count() == 0
             page.goto(base+'/#me')
-            expect(page.locator('[data-mx=nick]')).to_be_visible()
+            expect(page.locator('[data-act=nick]')).to_be_visible()
             assert 'Telegram' not in page.inner_text('body')
-            # User management: an administrator grants a member 30 VIP days.
-            invite = app.state.store.invite(1)
-            member = app.state.store.register('vipmember', PASSWORD, invite['code'])
-            page.locator('[data-mx=users]').click()
-            page.locator(f'[data-ac=vip][data-id="{member["id"]}"]').click()
-            page.fill('form[data-form=vip] input[name=days]', '30')
-            page.locator('form[data-form=vip] button:not([type])').click()
-            expect(page.get_by_text('已开通 30 天会员')).to_be_visible()
-            expect(page.get_by_text('会员到期')).to_be_visible()
-            page.screenshot(path=str(evidence/'users-vip.png'))
-            assert app.state.store.user(member['id'])['is_vip']
+            # Keys have a visible edge below: text is centred in face plus edge (within 1 px).
+            page.goto(base+'/#miss')
+            page.wait_for_timeout(500)
+            off = page.evaluate("""()=>{const k=document.querySelector('.grid .key'),r=k.getBoundingClientRect(),
+              a=k.firstElementChild.getBoundingClientRect(),b=k.lastElementChild.getBoundingClientRect();
+              return (a.top-r.top)-(r.bottom+5-b.bottom)}""")
+            assert abs(off) <= 2, off
+            # Membership is no longer shown anywhere; invitations are revoked with a second click.
+            page.goto(base+'/#me')
+            assert '会员' not in page.inner_text('body')
+            store = app.state.store
+            member = store.register('member01', PASSWORD, store.invite(1)['code'])
+            page.locator('[data-act=geninv]').click()
+            revoke = page.locator('[data-inv]').first
+            revoke.click()
+            expect(revoke).to_have_text('确定作废？')
+            revoke.click()
+            expect(page.get_by_text('邀请码已作废')).to_be_visible()
+            page.locator('[data-act=users]').click()
+            expect(page.locator('#acct')).to_contain_text('member01')
+            assert '会员' not in page.inner_text('#acct')
+            page.locator('[data-ac=toggle]').click()
+            page.locator('[data-ac=toggle]').click()
+            expect(page.get_by_text('已禁用').first).to_be_visible()
+            assert store.user(member['id'])['disabled']
+            page.screenshot(path=str(evidence/'users.png'))
+            page.keyboard.press('Escape')
+            # Signing out needs the server: without it the page says so and stays signed in.
+            page.route('**/api/logout', lambda route: route.abort())
+            page.locator('[data-act=logout]').click()
+            expect(page.get_by_text('没有退出成功')).to_be_visible()
+            assert page.evaluate('S.user') == 'admin'
+            page.unroute('**/api/logout')
+            page.locator('[data-act=logout]').click()
+            expect(page.locator('.authcard')).to_be_visible()
+            # Signing in returns to the page that was asked for.
+            page.goto(base+'/#cond')
+            expect(page.locator('.capt img')).to_be_visible()
+            page.fill('#au-user', 'admin')
+            page.fill('#au-pw', PASSWORD)
+            page.fill('#au-cap', '8')
+            page.locator('.cta').click()
+            expect(page.locator('.kc').first).to_be_visible(timeout=20000)
+            assert page.url.endswith('/#cond')
         finally:
             browser.close()
     assert not errors, errors

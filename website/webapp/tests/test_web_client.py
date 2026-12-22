@@ -1,4 +1,6 @@
 """R100/R102: the new front end is the main site at / with versioned, cacheable assets under /web/."""
+import importlib.util
+from pathlib import Path
 import re
 
 from fastapi.testclient import TestClient
@@ -7,6 +9,8 @@ import pytest
 from webapp.server import create_app
 from webapp.tests.samples import KEY, SampleClient
 from webapp.vault import MemoryVault
+
+WEB = Path(__file__).parents[1] / 'web'
 
 
 @pytest.fixture
@@ -23,7 +27,7 @@ def test_web_index_versions_every_asset(client):
         assert client.get(path, follow_redirects=False).headers['location'] == '/'
     r = client.get('/')
     assert r.status_code == 200 and r.headers['cache-control'] == 'no-cache'
-    for name in ('desktop.css', 'conditions.js', 'core.js', 'account.js', 'desktop.js'):
+    for name in ('desktop.css', 'conditions.js', 'core.js', 'base.js', 'home.js', 'account.js', 'app.js'):
         assert re.search('/web/' + re.escape(name) + r'\?v=[0-9a-f]{20}"', r.text), name
     assert 'mobile' not in r.text and 'loader.js' not in r.text
     # Pages render with inline style attributes; scripts stay same-origin only.
@@ -52,7 +56,9 @@ def test_web_assets_cache_and_compress(client):
     assert client.get('/web/core.js?v=stale').headers['cache-control'] == 'no-cache'
     again = client.get('/web/core.js', headers={'if-none-match': r.headers['etag']})
     assert again.status_code == 304
-    font = client.get('/web/inter-latin-400-normal.woff2')
+    css = client.get(re.search(r'/web/desktop\.css\?v=[0-9a-f]{20}', index)[0]).text
+    font = client.get(re.search(r'/web/noto-ui-400\.woff2\?v=[0-9a-f]{20}', css)[0])
+    assert font.headers['cache-control'] == 'public, max-age=31536000, immutable'
     assert font.status_code == 200 and font.headers['content-type'] == 'font/woff2'
     avatar = client.get('/web/avatar.jpg')
     assert avatar.status_code == 200 and avatar.headers['content-type'] == 'image/jpeg'
@@ -61,3 +67,27 @@ def test_web_assets_cache_and_compress(client):
 @pytest.mark.parametrize('path', ['/web/index.html', '/web/missing.js', '/web/..%2Fserver.py', '/web/.hidden', '/web/web_client.py'])
 def test_web_rejects_unknown_files(client, path):
     assert client.get(path).status_code == 404
+
+
+def test_every_page_script_is_loaded_and_every_file_is_used():
+    index = (WEB / 'index.html').read_text(encoding='utf-8')
+    scripts = re.findall(r'<script src="([\w.-]+)"', index)
+    assert sorted(scripts) == sorted(p.name for p in WEB.glob('*.js'))
+    css = (WEB / 'desktop.css').read_text(encoding='utf-8')
+    assert {p.name for p in WEB.glob('*.woff2')} | {'avatar.jpg'} == set(re.findall(r'url\(([\w.-]+)\)', css))
+
+
+def test_chinese_fonts_cover_every_character_the_site_shows():
+    ttlib = pytest.importorskip('fontTools.ttLib')
+    tool = Path(__file__).parents[2] / 'release/tools/subset_fonts.py'
+    if not tool.exists():
+        pytest.skip('release tools are not part of the installed site')
+    spec = importlib.util.spec_from_file_location('subset_fonts', tool)
+    subset_fonts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(subset_fonts)
+    wanted = {ord(c) for c in subset_fonts.characters()}
+    for weight in (400, 500, 700, 800):
+        full = next(subset_fonts.FULL.glob(f'*-{weight}-normal.woff2'))
+        with ttlib.TTFont(full) as complete, ttlib.TTFont(WEB / f'noto-ui-{weight}.woff2') as served:
+            missing = (wanted & set(complete.getBestCmap())) - set(served.getBestCmap())
+        assert not missing, 'run release/tools/subset_fonts.py: ' + ''.join(map(chr, missing))

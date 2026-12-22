@@ -7,7 +7,6 @@ import json
 import pytest
 
 from webapp.draw_schedule import BEIJING, draw_status, settlement_wait
-from webapp.tests.test_combination_runtime import runtime
 
 
 def moment(time, day='2026-11-12'):
@@ -55,16 +54,3 @@ def test_only_accepted_next_draw_gets_bounded_settlement_grace():
     assert settlement_wait(order,resumed,timestamp=moment('19:42:59').timestamp())
     assert not settlement_wait(order,resumed,timestamp=moment('19:43:00').timestamp())
     assert not settlement_wait(order,latest('19:36:30','102'),timestamp=moment('19:38:00').timestamp())
-
-
-def fixed_runtime(runtime):
-    runner,store,clock,_=runtime
-    clock[0]=moment('18:56:30')
-    runner.seed['last'][1]=latest()['time']
-    for row in runner.history_seed:
-        row[1]=(clock[0]+timedelta(seconds=(row[0]-100)*210)).strftime('%Y-%m-%d %H:%M:%S')
-    with store.connect() as db:
-        for row in runner.history_seed:db.execute('UPDATE draws SET time=? WHERE nbr=?',(row[1],str(row[0])))
-    return runner,store,clock
-
-

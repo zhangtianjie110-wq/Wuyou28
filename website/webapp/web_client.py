@@ -2,9 +2,9 @@
 R102 makes it the main site at '/' (and /web/ redirects there).
 
 The pages are static files in ``webapp/web/``; every request for data goes to
-the existing public/app APIs.  index.html is rewritten so each asset URL
-carries a content hash (``?v=...``); a request with the current hash may be
-cached for a year, anything else is revalidated.  Scripts and stylesheets are
+the existing public/app APIs.  index.html and the stylesheets are rewritten so
+each asset URL carries a content hash (``?v=...``); a request with the current
+hash may be cached for a year, anything else is revalidated.  Scripts and stylesheets are
 gzip-compressed once per file version.
 """
 import gzip
@@ -35,19 +35,21 @@ class WebClient:
         if entries == self._signature:
             return
         files = {}
-        for name, _, _ in entries:
-            raw = (self.directory / name).read_bytes()
-            version = hashlib.sha256(raw).hexdigest()[:20]
-            packed = gzip.compress(raw, compresslevel=6, mtime=0) if name.endswith(('.js', '.css')) else None
-            files[name] = (raw, version, packed)
-        source = files['index.html'][0].decode('utf-8')
 
         def versioned(match):
             name = match[2]
-            if name in files and name != 'index.html':
-                return f'{match[1]}{PREFIX}/{name}?v={files[name][1]}"'
-            return match[0]
-        self._index = re.sub(r'((?:src|href)=")([\w.-]+)"', versioned, source).encode('utf-8')
+            return f'{match[1]}{PREFIX}/{name}?v={files[name][1]}{match[3]}' if name in files else match[0]
+
+        # Stylesheets last: their own hash covers the font and picture URLs inside.
+        for name, _, _ in sorted(entries, key=lambda entry: entry[0].endswith('.css')):
+            raw = (self.directory / name).read_bytes()
+            if name.endswith('.css'):
+                raw = re.sub(r'(url\()([\w.-]+)(\))', versioned, raw.decode('utf-8')).encode('utf-8')
+            version = hashlib.sha256(raw).hexdigest()[:20]
+            packed = gzip.compress(raw, compresslevel=6, mtime=0) if name.endswith(('.js', '.css')) else None
+            files[name] = (raw, version, packed)
+        source = files.pop('index.html')[0].decode('utf-8')
+        self._index = re.sub(r'((?:src|href)=")([\w.-]+)(")', versioned, source).encode('utf-8')
         self._files, self._signature = files, entries
 
     def index(self):
@@ -56,14 +58,14 @@ class WebClient:
 
     def asset(self, name, request: Request):
         self._load()
-        if not NAME.match(name) or name == 'index.html' or name not in self._files:
+        if not NAME.match(name) or name not in self._files:
             raise HTTPException(404)
         raw, version, packed = self._files[name]
         etag = f'W/"{version}"'
-        if name.endswith(('.woff2', '.jpg')):
-            cache = 'public, max-age=604800'
+        if request.query_params.get('v') == version:
+            cache = 'public, max-age=31536000, immutable'
         else:
-            cache = 'public, max-age=31536000, immutable' if request.query_params.get('v') == version else 'no-cache'
+            cache = 'public, max-age=604800' if name.endswith(('.woff2', '.jpg')) else 'no-cache'
         headers = {'Cache-Control': cache, 'ETag': etag, 'Vary': 'Accept-Encoding'}
         if request.headers.get('if-none-match') == etag:
             return Response(status_code=304, headers=headers)

@@ -19,10 +19,6 @@ class RequestPerformance:
 
     def record(self, scope, status, elapsed, size, outcome):
         route = getattr(scope.get('route'), 'path', 'unmatched')
-        if route == '/combination/{name:path}':
-            name = scope.get('path_params', {}).get('name')
-            if name in {'history.json', 'conditions.json', 'occurrences.json', 'strategy-status.json'}:
-                route = '/combination/' + name
         method = scope.get('method')
         event = dict(at=datetime.now(timezone.utc).isoformat(), route=route,
                      method=method if method in {'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'} else 'OTHER',

@@ -2,19 +2,14 @@
 import asyncio
 from datetime import datetime, timedelta
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from app.yu28 import YU28Error, parse_latest_response
-from webapp.catalog_history_stats import CatalogHistoryStats
-from webapp.combination_occurrences import OccurrenceIndex
-from webapp.combination_runtime import CombinationRuntime, ZONE
 from webapp.service import RainService
 from webapp.store import WebStore
 from webapp.vault import MemoryVault
 from .samples import KEY, SampleClient
-from .test_catalog_history_stats import statistics, warm_statistics
 from .test_website import site, login
 
 
@@ -59,7 +54,7 @@ def test_history_response_must_match_before_any_draw_or_cache_write(tmp_path):
     asyncio.run(scenario())
 
 
-def test_404_batch_retries_and_recovered_rows_resume_catalog_and_occurrences(tmp_path,monkeypatch):
+def test_404_batch_retries_then_recovers_every_row(tmp_path,monkeypatch):
     monkeypatch.setenv('WUYOU28_FULL_HISTORY_DB',str(tmp_path/'absent.sqlite3'))
     available=[False];calls=[]
     class Client(SampleClient):
@@ -72,19 +67,8 @@ def test_404_batch_retries_and_recovered_rows_resume_catalog_and_occurrences(tmp
             return dict(countdown='',data=[parse_latest_response(dict(countdown='',data=[draw(i)])) for i in issues])
     async def scenario():
         store=WebStore(tmp_path/'data');store.save_draws([draw(3512394)])
-        seed=[[3512394,draw(3512394)['time'],'1+2+3',6]]
-        config=dict(key='p0,p0:1|1',types=['p0','p0'],seq=['1','1'],theory=.01)
-        runtime=CombinationRuntime(store,seed=dict(routes=[dict(config=config)]),history_seed=seed,
-                                   clock=lambda:datetime(2026,11,29,16,tzinfo=ZONE))
-        runtime.refresh();assert runtime.report['ready']
         store.save_draws([draw(3512414)])
-        runtime.refresh()
-        assert not runtime.report['ready']
-        assert '3512395—3512413' in runtime.history_error
         service=RainService(store,MemoryVault(KEY),client_factory=Client,repair_history=True,legacy_polling=False)
-        index=OccurrenceIndex(runtime);runtime.occurrence_index=index
-        catalog=SimpleNamespace(store=store,runtime=runtime)
-        stats=CatalogHistoryStats(catalog)
         try:
             # Neither order evidence nor unrelated configuration is touched by recovery.
             store.put('web_order_recovery:sent',dict(status='UNKNOWN',nonce=123))
@@ -92,7 +76,7 @@ def test_404_batch_retries_and_recovered_rows_resume_catalog_and_occurrences(tmp
                 protected={t:[tuple(r) for r in db.execute('SELECT * FROM '+t)] for t in
                            ('web_task_orders','web_task_runs','task_records','schemes','tasks')}
             assert await service.repair_one()
-            assert not service.blocked and stats.request() is None
+            assert not service.blocked
             service._schedule_history_batch('3512414',recheck=True)
             await service.history_refresh
             assert store.history_quality()['missing_issues']==19
@@ -106,28 +90,12 @@ def test_404_batch_retries_and_recovered_rows_resume_catalog_and_occurrences(tmp
             service._schedule_history_batch('3512414',recheck=True)
             await service.history_refresh
             assert calls==[100,100] and store.history_quality()['missing_issues']==0
-            runtime.refresh();assert runtime.report['ready'] and runtime.history_error is None
-            index.build(config)
-            assert index.result(config,0)['total']==10
-            stats._scan()
-            from webapp.condition_universe import universe
-            assert len(stats.snapshot)==len(universe)
-            assert stats.snapshot['sum,sum:9|2']['appearanceCount']==0
             assert store.get('web_order_recovery:sent')==dict(status='UNKNOWN',nonce=123)
             with store.connect() as db:
                 for t,rows in protected.items():assert [tuple(r) for r in db.execute('SELECT * FROM '+t)]==rows
         finally:
-            stats.close();index.close();await service.close();runtime.history_reads.close()
+            await service.close()
     asyncio.run(scenario())
-
-
-def test_old_statistics_never_claim_current_during_live_history_gap(statistics):
-    engine,index,requests,_=warm_statistics(statistics)
-    assert engine.request() is engine.snapshot
-    engine.catalog.runtime.history_error='缺少3512395—3512413'
-    assert engine.request() is None
-    engine.catalog.runtime.history_error=None
-    assert engine.request() is engine.snapshot
 
 
 def test_background_worker_rechecks_gaps_even_while_individual_retries_wait(tmp_path,monkeypatch):

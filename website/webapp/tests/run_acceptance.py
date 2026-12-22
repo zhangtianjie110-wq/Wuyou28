@@ -7,22 +7,21 @@ from pathlib import Path
 import subprocess
 import sys
 import shutil
-from webapp.deploy.build_bundle import source_paths
+from webapp.tests.source_files import source_paths
 
 ROOT=Path(__file__).absolute().parents[2]
 REPOSITORY=ROOT.parent
-BROWSERS=('browser_web_desktop',)
+BROWSERS=('browser_web_desktop','browser_draw_animation')
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8',errors='replace')
     parser=argparse.ArgumentParser()
-    parser.add_argument('--phase',choices=('all','product','js','browser','deployment'),default='all')
+    parser.add_argument('--phase',choices=('all','product','browser','deployment'),default='all')
     parser.add_argument('--browser',action='store_true',help='include real isolated browsers with all phases')
-    parser.add_argument('--js-only',action='store_true')
     parser.add_argument('--module',action='append',choices=BROWSERS,help='select browser modules for a focused recheck')
     parser.add_argument('--output-dir',type=Path,default=REPOSITORY/'maintenance/current-acceptance')
     parser.add_argument('--release-directory',type=Path,help='new unsealed release to rehearse instead of the configured release')
-    args=parser.parse_args();phase='js' if args.js_only else args.phase
+    args=parser.parse_args();phase=args.phase
     out=args.output_dir
     if not out.is_absolute():out=REPOSITORY/out
     out=out.absolute();out.mkdir(parents=True,exist_ok=True)
@@ -64,11 +63,6 @@ def main():
         reference=ROOT/'deployment_tests/test_reference.py'
         run('deployment-reference',[sys.executable,'-m','pytest',str(reference),'-q','--import-mode=importlib',
             '--junitxml='+str(out/'reference.xml')])
-    if phase in ('all','js'):
-        for script in sorted((ROOT/'webapp/tests').glob('*_check.cjs')):
-            run(script.stem,['node',str(script)],timeout=240)
-        for script in sorted((ROOT/'webapp/tests').glob('*.test.cjs')):
-            run(script.stem,['node','--test',str(script)],timeout=240)
     if phase=='browser' or (phase=='all' and args.browser):
         for module in args.module or BROWSERS:
             run(module,[sys.executable,'-m','pytest','webapp/tests/browser_acceptance.py','-q','-k',module,

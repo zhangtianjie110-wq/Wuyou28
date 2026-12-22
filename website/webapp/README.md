@@ -1,57 +1,75 @@
-# 无忧28个人网站
+# 网站服务器和电脑版网页
 
-当前网站提供首页开奖、遗漏、条件中心和条件分析。自动模拟页面、任务管理、执行接口及执行服务已移除；页面访问、后台刷新和服务重启均不能创建或恢复模拟任务。登录、VIP、账号收藏、Telegram 小程序身份和账号通知继续保留。
+## 有哪些功能
 
-## 当前页面与规则
+- 首页：最新开奖、倒计时、开奖动画、今天到前天的开奖历史。
+- 遗漏：和值、尾数的当前遗漏，以及「上一期尾 X，下一期开出」。
+- 条件：二串、三串、尾数、收藏，可以筛选和排序。
+- 分析：一到三串或尾数的遗漏走势、出现记录。
+- 消息：收藏的号码开出时提醒。
+- 我的：昵称、改密码；管理员还有邀请码和用户管理。
 
-- 首页 `#trends`：显示最近100期完整开奖；四页共享顶部期号、开奖结果和倒计时，手机网页和小程序保持横向同排。
-- 遗漏 `#omissions`：保留和值、尾数分类与真实历史查询。
-- 条件中心 `#combination-analysis`：保留全部、收藏、筛选、排序和分页。目录为6228个和值两串/三串条件，两串268条、三串5960条，实际整数赔率乘积在2000～20000倍之间。列为编号、内容、赔率、占比、上次、当前、收藏；手机隐藏内容列并直接显示收藏星标。
-- 条件分析 `#combination-backtest`：可选一至三串，按串数显示对应数量的号码下拉框。每个号码为00～27；可选最近50、100、200、500、1000次出现或全部记录，点击“统计组合”提交。自定义组合不加入6228条件目录，也不创建任务或订单。保留出现记录分页、平均间隔、当前遗漏、全历史最大间隔和图表。
+百分比和倍数全站统一：遗漏（或间隔）÷ 赔率。
 
-筛选已迁移到条件中心：期数、赔率范围、占比倍数、占比、上次、当前及搜索。期数可选5万、10万、20万、50万、100万期或全部历史。占比按所选历史内全部完整间隔计算，默认倍数2.5。先筛选、排序后分页；收藏按账号保存。手机和小程序沿用三行紧凑筛选。全站数字不使用千位分隔符。
+网页的统计都在浏览器里算：登录后下载一份全部历史的和值（约 2.6 MB），存在浏览器里，以后只取新的开奖。服务器只负责采集开奖、账号、收藏和筛选的同步。
 
-普通后台刷新保留同一查询的上次完整结果、页码、排序和滚动位置。权限失效、历史缺期和查询条件改变时不沿用旧结果；隐藏页面暂停刷新，返回时恢复。正常同步不重复弹提示或重建未变化的表格。
+## 网页文件（webapp/web/）
 
-## 旧功能与数据边界
+没有打包工具，浏览器直接按 `index.html` 里的顺序加载，后面的文件可以用前面文件里的东西。
 
-旧 `#tasks`、模拟页面深链接及 `/selected/`、`/client` 返回首页。旧任务、资金和模拟记录执行接口不再注册；旧触发接口返回410，已退役静态资源即使残留在旧安装目录也不对外提供。
+| 文件 | 内容 |
+|---|---|
+| `conditions.js` | 5870 个条件编号，和 App 一致 |
+| `core.js` | 数据：下载历史、统计、倒计时、登录、收藏、筛选同步 |
+| `base.js` | 公共部分：状态 `S`、弹窗、翻页、加载和出错画面、`patch` |
+| `home.js` `lists.js` `filter.js` `chart.js` `ana.js` `auth.js` `account.js` `msg.js` `me.js` | 各页面和弹窗：首页、遗漏和条件、筛选、走势图、分析、登录、注册和用户管理、消息、我的 |
+| `app.js` | 菜单、换页、点击、键盘、数据更新、新版本提示、启动 |
+| `desktop.css` | 样式 |
+| `noto-ui-*.woff2` | 裁剪过的中文字体 |
 
-`auto-simulation.html/js/css` 与 `/api/auto-simulation/conditions` 等历史命名仍承载条件中心和只读统计，不具备模拟执行能力。`simulation_worker.py` 仅保留经过鉴权的健康检查、退役响应和安装器优雅退出握手；旧执行模块不再打包。共享赔率、历史编号解码和历史账本读取代码保留，不提供启动入口。
+写页面时要知道的几条：
 
-所有历史账号、任务、订单、收藏及取消/恢复记录保留。安装不清理、结算、退款、重发或改写订单，不恢复投注或模拟。历史异常订单只影响业务诊断，不作为安装阻塞条件。
+- 每个页面是一个返回 HTML 的函数，数据变了就调用 `render(true)`。同一页重画时 `patch` 只改不一样的地方。
+- 全站只有一处监听点击。元素上写 `data-名字="值"`，在对应文件里登记 `CLICK.名字 = 值 => {…}`；按钮一般写 `data-act="名字"`，登记 `ACT.名字`。
+- 键帽有底边厚度，字要在「正面加底边」里居中：`.key` 已经处理，带汉字的加 `cn`。
+- 加了新的汉字要重新裁剪字体：`python website/release/tools/subset_fonts.py`。漏了的话 `test_web_client.py` 会报错。
+- 文件地址带内容指纹，改了内容浏览器会自动取新的；开着的页面会提示「有新版本」。
 
-## 数据与资源
+## 服务器文件
 
-条件目录由 `zhima_catalog.py`、`condition_universe.py` 管理。历史混合尾数条件、旧和值与尾数条件继续保留编号解码，不重用编号。`condition_selection.json`、`combination_model.json` 和共享赔率规则用于读取存量数据，不据此恢复退役功能。
+| 文件 | 内容 |
+|---|---|
+| `server.py` | 所有接口；`web_client.py` 负责网页文件 |
+| `service.py` `public_draws.py` `history_fallback.py` | 采集开奖、补缺期 |
+| `next_draw_history.py` `public_history.py` | 全部历史的内存索引，网页和 App 下载的历史从这里来 |
+| `store.py` `accounts.py` | 数据库、账号 |
+| `app_sync.py` `web_sync.py` `mobile.py` | 收藏、筛选的账号同步 |
+| `backups.py` `operations.py` `performance.py` | 每日备份、健康检查、请求耗时 |
+| `independent_control.py` `independent_supervisor.py` `simulation_worker.py` | 启动和更新用的进程管理 |
 
-完整出现索引保存在网站数据库。正式累计统计要求连续的真实历史；缺期、号码修订冲突或仅有近期缓存时拒绝生成错误统计。`WUYOU28_FULL_HISTORY_DB` 可指定只读归档路径，新开奖增量存入网站库。`simulation-history-v1/triples.bin` 只用于验证不可变历史边界。
+**不能改的文件**：`independent_control.py` 里 `CONTRACT_FILES` 列出的 26 个。更新包要求它们和线上逐字节一致，改了装不上。其中有些只为读旧数据保留。
 
-公开静态资源由 `webapp/public-static.json` 管理；组合资源通过独立允许列表提供，缓存版本按实际内容SHA256生成。发布包不包含数据库、会话、凭据、测试或预览目录。
+自动模拟、条件中心旧页面、Telegram 小程序、USDT 支付、会员显示都已经下线；旧记录留在数据库里，没有删除。
 
-## 启动与账户
+## 本地运行
 
-当前可编辑源码只有仓库 `website/`；根目录旧 `webapp/` 不用于当前构建。Python 3.11+，从 `website/` 执行：
+Python 3.11 以上，在 `website/` 目录执行，先按 [上一级说明](../README.md) 拷好 3 个大数据文件：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File webapp/deploy/setup_local.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File webapp/deploy/start_local.ps1
 ```
 
-默认监听 `127.0.0.1:8787`，数据默认位于 `%LOCALAPPDATA%\Wuyou28Web`，可通过 `WUYOU28_WEB_HOME` 指定独立目录。雨28密钥保存在所属运行账号的凭据库，不发送到浏览器。进程锁确保同一数据目录只有一个服务进程。
+默认地址 `127.0.0.1:8787`，数据在 `%LOCALAPPDATA%\Wuyou28Web`，可以用 `WUYOU28_WEB_HOME` 换位置。
 
-访客可查看走势图，其余功能需要登录及有效 VIP。登录/注册使用加法图片验证码；注册推荐 ID 可选，新用户不会自动获得管理员或 VIP。修改密码、禁用账号会撤销相关会话。小程序身份与通知配置参见 `OPERATIONS.md`；保留原凭据存储供独立集成及历史数据保全使用，不恢复投注连接。
+## 测试
 
-## 更新与验证
-
-运行、备份、健康诊断和恢复见 [OPERATIONS.md](OPERATIONS.md)。部署继续以 `maintenance/website-draw-accounting-20261117` 为参考：执行中的任务不能被更新打断，历史未结算订单不能阻止安装。停服更新要备份并逐表逐行核验；回滚源码也必须保留现场数据库。更新绝不自动启动模拟或投注。
-
-在仓库根目录运行当前验收：
-
-```powershell
-.\.venv-web\Scripts\python.exe website.py test --browser --output-dir maintenance\current-acceptance
+```bash
+cd website
+pip install -r webapp/requirements-dev.txt
+python -m pytest -q webapp/tests
+python -m webapp.tests.browser_web_desktop       # 逐页打开，登录、退出、邀请码、用户管理
+python -m webapp.tests.browser_draw_animation    # 开奖动画
 ```
 
-可按 `--phase product|js|browser|deployment` 单独运行。Python 验收包含权限、账本、历史格式和数据保全；JavaScript 验收覆盖计算、刷新及缓存；浏览器使用隔离数据验证四页、账户、会员、小程序、通知及退役入口。所有测试临时数据沿用根 conftest 管理的 C 盘 `.pytest-local` 和 failed-only 保留策略，不指定 `--basetemp` 或转移测试盘符。安装检查需要 C 盘 12 GiB 临时空间。长期日志与 XML 保存在 `--output-dir`，相对路径按仓库根目录解析。验收日志记录源码指纹，不能将合成接口通过当作生产支付或外部消息投递验证。
-
-退役功能使用入口封闭与历史数据不变测试验收；共享赔率、历史编号与账本校验继续保留。每次构建使用新发布ID，不覆盖已分发ZIP。线上部署状态以该发布的安装日志和站点身份校验为准。
+浏览器测试在 Windows 上用 Edge；别的系统用 `W28_CHROMIUM` 指定 Chromium 的路径。`test_sum_only.py` 里有一条要用以前的发布文件，本地没有时会失败。

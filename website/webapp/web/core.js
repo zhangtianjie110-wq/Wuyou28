@@ -1,4 +1,4 @@
-/* 无忧28 网页版：数据层（电脑版和手机版共用）
+/* 无忧28 网页版：数据层
  *
  * - 开奖历史：/api/public/draw-history（和 App 一样，第一次下载全部和值，之后只拉增量；存在 IndexedDB）
  * - 统计：逐行照搬 App 的 HistoryIndex / oddsTenths / passes / occurrences（Sources/Data/HistoryIndex.swift、Model.swift、Conditions.swift）
@@ -26,14 +26,12 @@ const W28 = (() => {
   /* ---------- 历史索引（App：HistoryIndex） ---------- */
   const OFF = [0, 0, 28, 812], NB = 28 + 784 + 21952;
   let sums = new Uint8Array(1 << 22), n = 0;          // sums[i] = 第 i+1 期的和值
-  const first = new Int32Array(NB), last = new Int32Array(NB), count = new Int32Array(NB),
-        maxi = new Int32Array(NB), prev = new Int32Array(NB);
-  const tFirst = new Int32Array(100), tLast = new Int32Array(100), tCount = new Int32Array(100);
+  const last = new Int32Array(NB), count = new Int32Array(NB), prev = new Int32Array(NB);
+  const tLast = new Int32Array(100);
   let rev = 0;                                         // 历史每变一次加 1，统计缓存跟着失效
 
   function record(b, issue) {
-    if (count[b] === 0) first[b] = issue;
-    else { const iv = issue - last[b]; if (iv > maxi[b]) maxi[b] = iv; prev[b] = iv }
+    if (count[b]) prev[b] = issue - last[b];
     last[b] = issue; count[b]++;
   }
   function append(values) {
@@ -46,8 +44,7 @@ const W28 = (() => {
       record(v, issue);
       if (n > 0) {
         const p = sums[n - 1], tail = p % 10 * 10 + v % 10;
-        if (tCount[tail] === 0) tFirst[tail] = issue;
-        tLast[tail] = issue; tCount[tail]++;
+        tLast[tail] = issue;
         const pair = p * 28 + v;
         record(28 + pair, issue);
         if (issue >= 3) record(812 + sums[n - 2] * 784 + pair, issue);
@@ -58,16 +55,9 @@ const W28 = (() => {
   }
   function reset() {
     n = 0; rev++; cache.clear();
-    for (const a of [first, last, count, maxi, prev, tFirst, tLast, tCount]) a.fill(0);
+    for (const a of [last, count, prev, tLast]) a.fill(0);
   }
   const bucket = nums => OFF[nums.length] + nums.reduce((t, x) => t * 28 + x, 0);
-  const meanOf = b => count[b] > 1 ? (last[b] - first[b]) / (count[b] - 1) : 0;
-  const averageOf = mean => Math.max(1, Math.round(mean));
-
-  function summary(nums) {
-    const b = bucket(nums), mean = meanOf(b);
-    return {current: n - last[b], average: averageOf(mean), count: count[b], mean, odds: odds(nums), b};
-  }
 
   /** 出现占比：间隔 ≤ k × 赔率 的比例。一次扫完全部历史，算出所有条件的占比 */
   const bucketOdds = b => b < 28 ? odds([b]) : b < 812 ? odds([Math.floor((b - 28) / 28), (b - 28) % 28])
@@ -121,7 +111,6 @@ const W28 = (() => {
     const hits = hitsOf(nums, tail), cnt = hits.length;
     const oddsValue = tail != null ? 100 : odds(nums);
     const current = n - (cnt ? hits[cnt - 1] : 0);
-    const mean = cnt > 1 ? (hits[cnt - 1] - hits[0]) / (cnt - 1) : 0;
     let maximum = 0;
     const occ = [];
     const pct = g => Math.round(g / oddsValue * 100);
@@ -131,7 +120,7 @@ const W28 = (() => {
       occ.push({seq: s, issue, gap, p: pct(gap), next: issue < n ? sums[issue] : null});
     }
     occ.push({seq: null, issue: n, gap: current, p: pct(current), next: null});
-    const result = {key, odds: oddsValue, cur: current, count: cnt, max: maximum, avg: averageOf(mean), mean, occ,
+    const result = {key, odds: oddsValue, cur: current, count: cnt, max: maximum, occ,
                     tail: tail != null};
     if (cache.size > 12) cache.delete(cache.keys().next().value);
     cache.set(key, result);
@@ -148,8 +137,8 @@ const W28 = (() => {
   let condRev = -1, conds = null, tails = null, condByKey = null;
 
   function condItem(id, nums) {
-    const b = bucket(nums), mean = meanOf(b), cur = n - last[b], o = odds(nums);
-    return {id, nums, key: nums.join('-'), b, odds: o, cur, mean, avg: averageOf(mean),
+    const b = bucket(nums), cur = n - last[b], o = odds(nums);
+    return {id, nums, key: nums.join('-'), b, odds: o, cur,
             m: cur / o, last: count[b] > 1 ? prev[b] / o : null};
   }
   function buildConditions() {
@@ -159,8 +148,8 @@ const W28 = (() => {
     for (const c of CATALOG) conds[c.nums.length].push(condItem(c.id, c.nums));
     // 尾数：上一期尾 a、这一期尾 b，赔率 100，倍数 = 当前遗漏 ÷ 100（App：TailGrid）
     tails = Array.from({length: 100}, (_, i) => {
-      const cur = n - tLast[i], mean = tCount[i] > 1 ? (tLast[i] - tFirst[i]) / (tCount[i] - 1) : 0;
-      return {id: pad2(i), tail: i, nums: [], odds: 100, cur, mean, avg: averageOf(mean), m: cur / 100, last: null, key: 't' + i};
+      const cur = n - tLast[i];
+      return {id: pad2(i), tail: i, nums: [], odds: 100, cur, m: cur / 100, last: null, key: 't' + i};
     });
     condByKey = new Map();
     for (const k of [1, 2, 3]) for (const c of conds[k]) condByKey.set(c.key, c);
@@ -196,15 +185,15 @@ const W28 = (() => {
   function misses() {
     return Array.from({length: 28}, (_, s) => {
       const cur = n - last[s];
-      return {n: s, cur, avg: odds([s]), p: Math.round(cur / odds([s]) * 100)};
+      return {n: s, cur, p: Math.round(cur / odds([s]) * 100)};
     });
   }
-  /** 尾数 0～9：最近一次和值个位是 t 到现在隔了几期（App 没有这一项，百分比沿用原型：遗漏 × 10） */
+  /** 尾数 0～9：最近一次和值个位是 t 到现在隔了几期（App 没有这一项；百分比 = 遗漏 ÷ 10） */
   function tailMisses() {
     const seen = new Array(10).fill(-1);
     let left = 10;
     for (let i = n - 1; i >= 0 && left; i--) { const t = sums[i] % 10; if (seen[t] < 0) { seen[t] = n - 1 - i; left-- } }
-    return seen.map((cur, t) => { cur = cur < 0 ? n : cur; return {n: t, cur, avg: 10, p: cur * 10} });
+    return seen.map((cur, t) => { cur = cur < 0 ? n : cur; return {n: t, cur, p: cur * 10} });
   }
 
   /* ---------- 和服务器来回 ---------- */
@@ -213,21 +202,23 @@ const W28 = (() => {
   const on = (name, fn) => (listeners[name] ||= []).push(fn);
   const emit = (name, value) => (listeners[name] || []).forEach(fn => { try { fn(value) } catch (e) { console.error(e) } });
 
-  async function api(path, {method = 'GET', body} = {}) {
+  async function api(path, {method = 'GET', body, timeout = 15000} = {}) {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
-    let response;
+    // 超时就放弃：请求卡住时，开奖更新不会跟着一直停住
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), timeout);
+    let response, data = null;
     try {
       response = await fetch(path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-                                    credentials: 'same-origin', cache: 'no-store'});
+                                    credentials: 'same-origin', cache: 'no-store', signal: stop.signal});
+      try { data = await response.json() } catch (e) { if (response.ok) throw e }     // 出错时的内容不一定是 JSON
     } catch (e) { const error = new Error('网络连接失败'); error.status = 0; throw error }
-    let data = null;
-    try { data = await response.json() } catch (e) { /* 空内容 */ }
+    finally { clearTimeout(timer) }
     if (!response.ok) {
       const error = new Error(data && typeof data.detail === 'string' ? data.detail : '服务器出错（' + response.status + '）');
       error.status = response.status;
-      if (response.status === 401 && user) { user = null; emit('signedout', error.message) }
+      if (response.status === 401 && user) { user = null; active = false; emit('signedout', error.message) }
       throw error;
     }
     return data;
@@ -240,6 +231,7 @@ const W28 = (() => {
   let maintenanceUntil = null;
   let state = 'loading';      // loading / ok / error
   let failures = 0;           // 连续几次没连上服务器
+  let active = false;          // 登录以后才下载和更新开奖历史，退出就停
   let polling = null, pollTimer = 0, retryDelay = 2, cachedLast = 0;
 
   const DB = 'wuyou28-web', STORE = 'history';
@@ -285,12 +277,13 @@ const W28 = (() => {
     return true;
   }
 
+  const FULL = 180000;        // 整份历史约 2.6 MB，网速慢时要多等一会
   async function refresh() {
     const before = recent.length ? recent[0].issue : 0, started = Date.now();
-    let snap = await api('/api/public/draw-history?after=' + n);
+    let snap = await api('/api/public/draw-history?after=' + n, {timeout: n ? 15000 : FULL});
     if (!valid(snap, n)) {
       // 和本地缓存对不上：整份重新下载（App 也是这样）
-      snap = await api('/api/public/draw-history?after=0');
+      snap = await api('/api/public/draw-history?after=0', {timeout: FULL});
       if (!valid(snap, 0)) throw new Error('开奖历史校验失败');
       reset();
     }
@@ -311,6 +304,7 @@ const W28 = (() => {
 
   function schedule(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms) }
   async function poll() {
+    if (!active) return null;
     if (polling) return polling;
     polling = (async () => {
       try {
@@ -327,6 +321,7 @@ const W28 = (() => {
     return polling;
   }
   async function start() {
+    active = true;
     if (!n && await readCache()) { state = 'ok'; emit('state', state); emit('history', {issue: n, previous: 0}) }
     return poll();
   }
@@ -395,10 +390,14 @@ const W28 = (() => {
     csrf = r.csrf; user = r.user;
     return user;
   }
+  /** 退出登录。服务器没有确认就抛出错误、保持登录（登录标记只有服务器能清掉，不能假装已经退出） */
   async function logout() {
+    const was = user;
     user = null;                                       // 先清掉：改密码后旧登录已失效，不再多弹「请先登录」
-    try { await api('/api/logout', {method: 'POST'}) } catch (e) { /* 已经失效也一样退出 */ }
-    csrf = ''; fav = []; starts = {}; emit('fav', fav);
+    try { await api('/api/logout', {method: 'POST'}) } catch (e) {
+      if (e.status !== 401) { user = was; throw e }    // 401：已经失效，等于退出了
+    }
+    active = false; csrf = ''; fav = []; starts = {}; emit('fav', fav);
   }
 
   /* ---------- 收藏（/api/app/favorites） ---------- */
@@ -473,14 +472,14 @@ const W28 = (() => {
   }
 
   return {
-    pad2, WAYS, odds, oddsTenths, on,
-    get n() { return n }, get rev() { return rev }, get state() { return state }, get recent() { return recent },
+    on,
+    get n() { return n }, get recent() { return recent },
     get user() { return user }, get fav() { return fav }, sumAt: issue => issue >= 1 && issue <= n ? sums[issue - 1] : null,
-    summary, analysis, misses, tailMisses, passes, filterOn,
+    analysis, misses, tailMisses, passes, filterOn,
     conditions() { buildConditions(); return conds },
     tails() { buildConditions(); return tails },
     condition: conditionOf, inCatalog: key => IDS.has(key),
-    start, poll, retry, timing,
+    start, retry, poll, timing,
     timeOf, loadTimes, draws, beijingDay,
     session, captcha, login, logout, api,
     syncFavorites, toggleFav, loadFilter, saveFilter, hitsSince,

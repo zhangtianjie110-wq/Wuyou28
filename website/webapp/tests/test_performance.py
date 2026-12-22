@@ -33,8 +33,7 @@ def test_report_requires_admin_and_never_retains_credentials_or_query(tmp_path):
 
 def test_bounded_window_rotating_log_and_disk_failure_are_nonfatal(tmp_path):
     monitor = RequestPerformance(tmp_path)
-    scope = {'method': 'GET', 'route': SimpleNamespace(path='/combination/{name:path}'),
-             'path_params': {'name': 'occurrences.json'}}
+    scope = {'method': 'GET', 'route': SimpleNamespace(path='/api/public/draws')}
     for _ in range(320):
         monitor.record(scope, 200, .012, 100, 'ok')
     report = monitor.snapshot()
@@ -42,7 +41,7 @@ def test_bounded_window_rotating_log_and_disk_failure_are_nonfatal(tmp_path):
     assert report['summary'][0]['p95_ms'] == 12
     assert not monitor.path.exists()
     monitor.record(scope, 503, 1.2, 30, 'service_unavailable')
-    assert json.loads(monitor.path.read_text())['route'] == '/combination/occurrences.json'
+    assert json.loads(monitor.path.read_text())['route'] == '/api/public/draws'
     monitor.handler.maxBytes = 400
     for _ in range(20):
         monitor.record(scope, 503, 1.2, 30, 'service_unavailable')

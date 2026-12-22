@@ -42,33 +42,3 @@ def test_exact_space_both_directions_and_no_identifier_reuse():
     for key in ('sum,sum:0|0','sum,sum:13|14','sum,sum:0|27','sum,sum:1|2','sum,tail:0|9','tail,sum:0|27','tail,tail:0|9'):
         assert key not in universe
         with pytest.raises(ValueError):CombinationSettings(key=key)
-
-
-def test_all_quotes_ids_and_integer_rollovers_match_javascript():
-    configs = list(universe.values())
-    historical = ['sum,sum,sum:9|9|9', 'tail,tail,tail,tail:0|1|8|9', 'sum,sum:0|27', 'sum,sum:1|2']
-    script = """
-const fs=require('fs');require('./webapp/combination_assets/roll-rules.js');
-require('./webapp/combination_assets/combination-ids.js');
-require('./webapp/combination_assets/condition-analysis-core.js');
-const x=JSON.parse(fs.readFileSync(0,'utf8'));
-console.log(JSON.stringify({rows:x.configs.map(c=>({id:CombinationIds.get(c.key),
- quote:RollRules.catalogQuote(c.types,c.seq),
- payouts:[1,1234,20001].map(n=>RollRules.simulationProject(c.types,c.seq,n).at(-1)),
- reference:ConditionAnalysis.referencePayout(c)})),
- old:x.historical.map(k=>[CombinationIds.get(k),RollRules.catalogNumber(k)])}));
-"""
-    response = subprocess.run(['node', '-e', script], input=json.dumps(dict(configs=configs, historical=historical)),
-        cwd=Path(__file__).parents[2], text=True, encoding='utf-8', capture_output=True, check=True)
-    result = json.loads(response.stdout)
-    for c, js in zip(configs, result['rows'], strict=True):
-        assert js['id'] == c['number'] and js['quote']['family'] == c['family']
-        assert js['quote']['odds'] == pytest.approx(c['odds'], rel=1e-12)
-        for amount, projected in zip((1, 1234, 20001), js['payouts'], strict=True):
-            returned = (tail_pricing.project(markets(c['key']), amount) if c['family'] == 'tail'
-                        else (simulation_pricing.project(markets(c['key']), amount),) * 2)
-            assert returned == (projected['returned'], projected['returnedMax'])
-        assert js['reference']['minimum'] == js['payouts'][0]['returned'] / 100
-    assert result['old'] == [[historical_catalog_number(k), universe[k]['number'] if k in universe else None] for k in historical]
-    from webapp.zhima_catalog import conditions
-    assert all(historical_catalog_number(k) == registry()[k] == conditions()[k]['number'] for k in historical[2:])
