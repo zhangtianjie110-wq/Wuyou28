@@ -1,6 +1,6 @@
 # 打包和演练脚本
 
-- `build_r104.py`、`build_r105.py`、`build_r106.py`、`build_r107.py`、`build_r108.py`：每版的打包脚本，新版照最近一个改。
+- `build_r104.py`、`build_r105.py`、`build_r106.py`、`build_r107.py`、`build_r108.py`、`build_r109.py`：每版的打包脚本，新版照最近一个改。
 - `subset_fonts.py`：按网页实际用到的字裁剪中文字体（完整字体在 `release/fonts/`）。
 
 下面几个是 R101 用过的，路径按 Linux 沙箱写的：
@@ -10,6 +10,6 @@
 - `release.py`：生成 `release.json`（`supported_*` 指向 R99）。
 - `maint_server.py` + `maint_shot.js`：维护时段演练，服务器时钟固定在北京时间 19:05，截图 `/web/`。
 
-## 下一个包要加的判断
+## 重复安装
 
-线上已经是同一版本时又运行一次 `update.ps1`，现在会停在 `prepare` 并报 `Unsupported website source`（不会改动任何东西，但看着像失败）。R109 起：`prepare` 之前先比对线上的 manifest，等于本包自己的就提示「已经是最新版本，不用再装」，正常退出（退出码 0），并在 `tests/test_engine_e2e.py` 里加一条重复安装的测试。
+R109 起，线上已经是本包的版本时再运行 `update.ps1`，会提示「已经是最新版本」并正常退出（退出码 0），什么都不动。判断在 `engine_release.py` 的 `installed`，`tests/test_engine_e2e.py` 里有对应的测试。

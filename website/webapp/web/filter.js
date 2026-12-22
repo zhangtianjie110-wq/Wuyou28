@@ -1,18 +1,20 @@
 /* 筛选弹窗 */
 'use strict';
-/* 筛选弹窗：四个标签 + 两个滚轮（App 同款） */
+/* 筛选弹窗：标签 + 滚轮（App 同款）；「出现占比」多一个滚轮「最近期数」 */
 const stepsOf = (a, b, s) => {
   const o = [];
   for (let v = a; v <= b + 1e-9; v += s) o.push(Math.round(v * 100) / 100);
   return o;
 };
 const MULT = stepsOf(0, 10, 0.5),
+  TIMES = [null, 50, 100, 200, 300, 500, 1000, 2000, 5000],
   ODDS = [...stepsOf(100, 900, 100), ...stepsOf(1000, 20000, 500)];
 const trim = v => String(Math.round(v * 100) / 100);
 const WK = {
   m: { txt: v => (v == null ? '不限' : trim(v)), hint: '0～1000 的倍数，最多两位小数' },
   o: { txt: v => (v == null ? '不限' : trim(v)), hint: '100～20000 的整数' },
   k: { txt: v => trim(v) + ' 倍', hint: '大于 0、不超过 10 的倍数' },
+  n: { txt: v => (v == null ? '全部' : v + ' 次'), hint: '1～10000 的整数' },
   p: { txt: v => (v == null ? '不限' : trim(v) + '%'), hint: '30～100' },
 };
 let FD = null;
@@ -53,6 +55,16 @@ function fSpec(side) {
         else f.oddHi = v;
       },
     };
+  if (side == 2)
+    return {
+      title: '最近期数',
+      k: 'n',
+      vals: TIMES,
+      get: () => f.shareN,
+      set: v => {
+        f.shareN = v;
+      },
+    };
   return lo
     ? {
         title: '统计倍数',
@@ -87,6 +99,20 @@ function keepOrder(side) {
   }
 }
 const TABN = ['当前倍数', '上次倍数', '实际赔率', '出现占比'];
+const tabHTML = i => TABN[i] + (fSet(FD, i) ? '<i></i>' : '');
+/* 出现占比下面的一句话：现在选的是什么意思，次数不够的有多少 */
+function shareNote(L) {
+  const { shareK: k, shareP: p, shareN: n } = FD;
+  if (p == null) return '选好「最低占比」才开始筛选';
+  const few = n == null ? 0 : L.filter(c => c.times < n).length;
+  return `${n == null ? '全部' : `最近 ${n} 次`}出现里，至少 ${trim(p)}% 的间隔不超过赔率的 ${trim(k)} 倍${few ? `<br>其中 ${few} 个还没出现够 ${n} 次，按实际次数算` : ''}`;
+}
+function drawCount() {
+  const L = condList(FD),
+    note = document.getElementById('fnote');
+  document.getElementById('fcount').textContent = `查看 ${L.length} 个条件`;
+  if (note) note.innerHTML = shareNote(L);
+}
 function wheelHTML(side) {
   const s = fSpec(side);
   let vals = s.vals.slice();
@@ -100,15 +126,18 @@ function wheelHTML(side) {
 ACT.filter = () => {
   FD = JSON.parse(JSON.stringify(S.filter));
   FD._tab = S.filterTab || 0;
+  if (S.condKind == 'tail' && FD._tab == 2) FD._tab = 0;
   drawFilter();
 };
 function drawFilter() {
-  const n = condList(FD).length;
+  const tabs = S.condKind == 'tail' ? [0, 1, 3] : [0, 1, 2, 3],
+    share = FD._tab == 3;
   openSheet(`<div style="display:flex;align-items:center;margin-bottom:18px"><span class="h2">筛选条件</span></div>
- <div style="display:flex;gap:8px;padding:5px;border-radius:999px;background:var(--kbd)">${TABN.map((x, i) => `<button class="ftab ${i == FD._tab ? 'on' : ''}" data-ftab="${i}">${x}${fSet(FD, i) ? '<i></i>' : ''}</button>`).join('')}</div>
- <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${FD._tab == 3 ? '' : '~'}</span>${wheelHTML(1)}</div>
- <div style="display:flex;gap:12px;margin-top:20px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount">查看 ${n} 个条件</button></div>`);
+ <div style="display:flex;gap:8px;padding:5px;border-radius:999px;background:var(--kbd)">${tabs.map(i => `<button class="ftab ${i == FD._tab ? 'on' : ''}" data-ftab="${i}">${tabHTML(i)}</button>`).join('')}</div>
+ <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${share ? wheelHTML(2) + wheelHTML(0) : wheelHTML(0) + '<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">~</span>'}${wheelHTML(1)}</div>${share ? '<div class="cap" id="fnote" style="height:40px;margin-top:14px;font-size:12px;line-height:20px;text-align:center"></div>' : ''}
+ <div style="display:flex;gap:12px;margin-top:${share ? 10 : 20}px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount"></button></div>`);
   layer.querySelector('.sheet').style.width = '520px';
+  drawCount();
   layer.querySelectorAll('.fw-list').forEach(el => {
     const on = el.querySelector('.on');
     el.scrollTop = fwTop(el, on);
@@ -192,15 +221,17 @@ function fwSet(el, v) {
     s = fSpec(side);
   if (s.get() === v) return;
   s.set(v);
-  keepOrder(side);
-  const other = layer.querySelector(`.fw-list[data-side="${1 - side}"]`),
-    ov = fSpec(1 - side).get(),
-    want = [...other.children].find(i => fwVal(i) === ov);
-  if (!want) return drawFilter();
-  if ((other._goal || other.querySelector('.on')) !== want) fwMove(other, want);
-  document.getElementById('fcount').textContent = `查看 ${condList(FD).length} 个条件`;
-  layer.querySelectorAll('.ftab').forEach((b, i) => {
-    b.innerHTML = TABN[i] + (fSet(FD, i) ? '<i></i>' : '');
+  if (FD._tab != 3) {
+    keepOrder(side);
+    const other = layer.querySelector(`.fw-list[data-side="${1 - side}"]`),
+      ov = fSpec(1 - side).get(),
+      want = [...other.children].find(i => fwVal(i) === ov);
+    if (!want) return drawFilter();
+    if ((other._goal || other.querySelector('.on')) !== want) fwMove(other, want);
+  }
+  drawCount();
+  layer.querySelectorAll('.ftab').forEach(b => {
+    b.innerHTML = tabHTML(+b.dataset.ftab);
   });
 }
 function typeIn(item) {
@@ -211,22 +242,23 @@ function typeIn(item) {
   const inp = document.createElement('input');
   inp.className = 'fw-input';
   inp.value = s.get() == null ? '' : trim(s.get());
-  inp.placeholder = '不限';
+  inp.placeholder = s.k == 'n' ? '全部' : '不限';
   box.appendChild(inp);
   inp.focus();
   inp.select();
   const done = ok => {
     if (inp._done || !inp.isConnected) return;
     inp._done = 1;
-    const raw = inp.value.replace(/[%倍,， ]/g, '');
+    const raw = inp.value.replace(/[%倍次期,， ]/g, '');
     inp.remove();
     if (!ok) return;
     let v = null;
-    if (raw !== '' && raw !== '不限') {
+    if (raw !== '' && raw !== '不限' && raw !== '全部') {
       if (!/^\d+(\.\d{1,2})?$/.test(raw)) return toast('请输入' + WK[s.k].hint);
       v = +raw;
       if (s.k == 'o' && (v < 100 || v > 20000 || v % 1)) return toast('请输入' + WK.o.hint);
       if (s.k == 'p' && (v < 30 || v > 100)) return toast('请输入' + WK.p.hint);
+      if (s.k == 'n' && (v < 1 || v > 10000 || v % 1)) return toast('请输入' + WK.n.hint);
       if (s.k == 'm' && v > 1000) return toast('请输入' + WK.m.hint);
       if (s.k == 'k' && (v <= 0 || v > 10)) return toast('请输入' + WK.k.hint);
     } else if (s.k == 'k') return;
@@ -250,7 +282,8 @@ CLICK.ftab = v => {
   drawFilter();
 };
 ACT.freset = () => {
-  FD = { ...F0(), _tab: FD._tab };
+  // 尾数看不到「实际赔率」，重置时留着二串、三串用的那一项
+  FD = { ...F0(), ...(S.condKind == 'tail' ? { oddLo: FD.oddLo, oddHi: FD.oddHi } : {}), _tab: FD._tab };
   drawFilter();
 };
 ACT.fapply = () => {

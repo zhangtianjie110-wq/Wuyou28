@@ -4,7 +4,7 @@
  * - 统计：逐行照搬 App 的 HistoryIndex / oddsTenths / passes / occurrences（Sources/Data/HistoryIndex.swift、Model.swift、Conditions.swift）
  * - 账号：/api/session、/api/auth/captcha、/api/login、/api/logout
  * - 收藏：/api/app/favorites（App 的写法 "13"、"00 13"、"01 02 03"、"尾37"，带收藏时的期号）
- * - 筛选：/api/app/condition-filter（R100 新增，和 App 的 CondFilter 字段一样）
+ * - 筛选：/api/app/condition-filter（R100 新增，和 App 的 CondFilter 字段一样；R109 多一个 shareN「最近期数」，只有网页用）
  * - 出现时间：/api/public/draw-times（R100 新增，一次最多 500 期）
  * 百分比和倍数（R104）：全站统一用「遗漏或间隔 ÷ 赔率」，条件页、筛选、分析页、走势图都一样。
  * 页面里用的写法：号码组合 "5-22"、单个和值 "13"、尾数 "t37"；只在和服务器来回时换成 App 的写法。
@@ -24,10 +24,9 @@ const W28 = (() => {
   const odds = nums => oddsTenths(nums) / 10;
 
   /* ---------- 历史索引（App：HistoryIndex） ---------- */
-  const OFF = [0, 0, 28, 812], NB = 28 + 784 + 21952;
+  const OFF = [0, 0, 28, 812], TAIL = 28 + 784 + 21952, NB = TAIL + 100;   // 最后 100 格是尾数（上一期尾 a、这一期尾 b）
   let sums = new Uint8Array(1 << 22), n = 0;          // sums[i] = 第 i+1 期的和值
   const last = new Int32Array(NB), count = new Int32Array(NB), prev = new Int32Array(NB);
-  const tLast = new Int32Array(100);
   let rev = 0;                                         // 历史每变一次加 1，统计缓存跟着失效
 
   function record(b, issue) {
@@ -43,9 +42,8 @@ const W28 = (() => {
       const v = values[k], issue = n + 1;
       record(v, issue);
       if (n > 0) {
-        const p = sums[n - 1], tail = p % 10 * 10 + v % 10;
-        tLast[tail] = issue;
-        const pair = p * 28 + v;
+        const p = sums[n - 1], pair = p * 28 + v;
+        record(TAIL + p % 10 * 10 + v % 10, issue);
         record(28 + pair, issue);
         if (issue >= 3) record(812 + sums[n - 2] * 784 + pair, issue);
       }
@@ -55,31 +53,36 @@ const W28 = (() => {
   }
   function reset() {
     n = 0; rev++; cache.clear();
-    for (const a of [last, count, prev, tLast]) a.fill(0);
+    for (const a of [last, count, prev]) a.fill(0);
   }
   const bucket = nums => OFF[nums.length] + nums.reduce((t, x) => t * 28 + x, 0);
 
-  /** 出现占比：间隔 ≤ k × 赔率 的比例。一次扫完全部历史，算出所有条件的占比 */
+  /** 出现占比：最近 times 次出现里（null = 全部），间隔 ≤ k × 赔率 的比例；不够 times 次的按实际次数算。
+   *  从新到旧一次扫完全部历史，算出所有条件的占比 */
   const bucketOdds = b => b < 28 ? odds([b]) : b < 812 ? odds([Math.floor((b - 28) / 28), (b - 28) % 28])
-    : odds([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
+    : b >= TAIL ? 100 : odds([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
   const shareCache = new Map();
-  function shares(k) {
-    const key = rev + ':' + k;
+  function shares(k, times) {
+    const key = rev + ':' + k + ':' + times, most = times == null ? Infinity : times;
     if (shareCache.has(key)) return shareCache.get(key);
-    const limit = new Float64Array(NB), seen = new Int32Array(NB), hit = new Int32Array(NB);
+    const limit = new Float64Array(NB), seen = new Int32Array(NB), used = new Int32Array(NB), hit = new Int32Array(NB);
     for (let b = 0; b < NB; b++) limit[b] = k * bucketOdds(b);
-    const step = (b, issue) => { const s = seen[b]; if (s && issue - s <= limit[b]) hit[b]++; seen[b] = issue };
-    for (let i = 0; i < n; i++) {
+    const step = (b, issue) => {
+      if (seen[b] && used[b] < most) { used[b]++; if (seen[b] - issue <= limit[b]) hit[b]++ }
+      seen[b] = issue;
+    };
+    for (let i = n - 1; i >= 0; i--) {
       const v = sums[i], issue = i + 1;
       step(v, issue);
       if (i > 0) {
-        const pair = sums[i - 1] * 28 + v;
+        const p = sums[i - 1], pair = p * 28 + v;
         step(28 + pair, issue);
+        step(TAIL + p % 10 * 10 + v % 10, issue);
         if (i > 1) step(812 + sums[i - 2] * 784 + pair, issue);
       }
     }
     const result = new Float64Array(NB);
-    for (let b = 0; b < NB; b++) result[b] = count[b] > 1 ? 100 * hit[b] / (count[b] - 1) : 0;
+    for (let b = 0; b < NB; b++) result[b] = used[b] ? 100 * hit[b] / used[b] : 0;
     shareCache.clear(); shareCache.set(key, result);
     return result;
   }
@@ -137,9 +140,11 @@ const W28 = (() => {
   let condRev = -1, conds = null, tails = null, condByKey = null;
 
   function condItem(id, nums) {
-    const b = bucket(nums), cur = n - last[b], o = odds(nums);
-    return {id, nums, key: nums.join('-'), b, odds: o, cur,
-            m: cur / o, last: count[b] > 1 ? prev[b] / o : null};
+    return {id, nums, key: nums.join('-'), ...figures(bucket(nums), odds(nums))};
+  }
+  function figures(b, o) {
+    const cur = n - last[b];
+    return {b, odds: o, cur, m: cur / o, last: count[b] > 1 ? prev[b] / o : null, times: count[b]};
   }
   function buildConditions() {
     if (condRev === rev) return;
@@ -147,10 +152,7 @@ const W28 = (() => {
     for (let s = 0; s < 28; s++) conds[1].push(condItem(pad2(s), [s]));
     for (const c of CATALOG) conds[c.nums.length].push(condItem(c.id, c.nums));
     // 尾数：上一期尾 a、这一期尾 b，赔率 100，倍数 = 当前遗漏 ÷ 100（App：TailGrid）
-    tails = Array.from({length: 100}, (_, i) => {
-      const cur = n - tLast[i];
-      return {id: pad2(i), tail: i, nums: [], odds: 100, cur, m: cur / 100, last: null, key: 't' + i};
-    });
+    tails = Array.from({length: 100}, (_, i) => ({id: pad2(i), tail: i, nums: [], key: 't' + i, ...figures(TAIL + i, 100)}));
     condByKey = new Map();
     for (const k of [1, 2, 3]) for (const c of conds[k]) condByKey.set(c.key, c);
     for (const t of tails) condByKey.set(t.key, t);
@@ -176,7 +178,7 @@ const W28 = (() => {
     if (!inRange(c.m, f.curLo, f.curHi, 0)) return false;
     if ((f.lastLo !== 0 || f.lastHi != null) && (c.last == null || !inRange(c.last, f.lastLo, f.lastHi, 0))) return false;
     if ((f.oddLo !== 100 || f.oddHi != null) && !inRange(c.odds, f.oddLo, f.oddHi, 100)) return false;
-    if (f.shareP != null && shares(f.shareK)[c.b] < f.shareP) return false;
+    if (f.shareP != null && shares(f.shareK, f.shareN)[c.b] < f.shareP) return false;
     return true;
   }
   const filterOn = f => !!f && (f.curLo !== 0 || f.curHi != null || f.lastLo !== 0 || f.lastHi != null || f.oddLo !== 100 || f.oddHi != null || f.shareP != null);
@@ -438,7 +440,7 @@ const W28 = (() => {
   }
 
   /* ---------- 筛选同步（/api/app/condition-filter） ---------- */
-  const FIELDS = ['curLo', 'curHi', 'lastLo', 'lastHi', 'oddLo', 'oddHi', 'shareK', 'shareP'];
+  const FIELDS = ['curLo', 'curHi', 'lastLo', 'lastHi', 'oddLo', 'oddHi', 'shareK', 'shareP', 'shareN'];
   async function loadFilter() {
     try {
       const r = await api('/api/app/condition-filter');

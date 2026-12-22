@@ -56,6 +56,8 @@ def save_filter(store, value, sort):
         for low, high in (('curLo', 'curHi'), ('lastLo', 'lastHi'), ('oddLo', 'oddHi')):
             if value[high] is not None and value[high] < value[low]:
                 raise ValueError('筛选范围的最大值不能小于最小值')
+        if 'shareN' not in value:
+            value = dict(value, shareN=(load_filter(store)['filter'] or {}).get('shareN'))
     saved = dict(filter=value, sort=sort, updated=int(time.time()))
     store.put(FILTER, saved)
     return saved

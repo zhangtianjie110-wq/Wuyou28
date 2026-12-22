@@ -35,13 +35,15 @@ function refreshData() {
   TAILS = W28.tails();
 }
 /* 筛选：当前倍数、上次倍数、实际赔率、出现占比，四项同时生效（App：CondFilter / Model.passes） */
-const F0 = () => ({ curLo: 0, curHi: null, lastLo: 0, lastHi: null, oddLo: 100, oddHi: null, shareK: 2.5, shareP: null });
+const F0 = () => ({ curLo: 0, curHi: null, lastLo: 0, lastHi: null, oddLo: 100, oddHi: null, shareK: 2.5, shareP: null, shareN: null });
 const fOn = W28.filterOn;
 const fSet = (f, i) =>
   [f.curLo != 0 || f.curHi != null, f.lastLo != 0 || f.lastHi != null, f.oddLo != 100 || f.oddHi != null, f.shareP != null][i];
 const passes = W28.passes;
 const findCond = nums => W28.condition(nums.join('-'));
-const filtered = () => S.condKind == 2 || S.condKind == 3; // 和 App 一样：筛选只管二串、三串，尾数和收藏不筛
+const filtered = () => S.condKind != 'fav'; // 收藏不筛
+/* 二串、三串、尾数共用一份筛选；尾数的赔率都是 100，实际赔率这一项对它不起作用 */
+const kindFilter = f => (S.condKind == 'tail' ? { ...f, oddLo: 100, oddHi: null } : f);
 /* 分析页看的组合记在浏览器里，刷新后还是它 */
 function anaSaved() {
   try {

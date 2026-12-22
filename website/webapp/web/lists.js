@@ -24,6 +24,7 @@ function condList(f = S.filter) {
     L = COND[S.condKind];
     if (S.condFirst >= 0) L = L.filter(c => c.nums[0] == S.condFirst);
   }
+  f = kindFilter(f);
   if (fOn(f) && filtered()) L = L.filter(c => passes(c, f));
   return L.slice().sort((a, b) => (b.m - a.m) * -S.condDir || (a.id < b.id ? -1 : 1));
 }
@@ -54,7 +55,7 @@ function pageCond() {
           )
           .join('')}</div>`
       : '<div style="height:14px"></div>';
-  const top = `<div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr;position:relative;z-index:50"><span></span>${tabs}<span style="display:flex;gap:10px;justify-content:flex-end">${filtered() ? `<button class="btn glass ${fOn(S.filter) ? 'on' : ''}" data-act="filter">${IC.filter}筛选</button>` : ''}<button class="btn glass" data-act="sort">${IC.sort}排序<span style="display:flex;color:var(--blue)">${AR(S.condDir)}</span></button></span></div>${first}`;
+  const top = `<div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr;position:relative;z-index:50"><span></span>${tabs}<span style="display:flex;gap:10px;justify-content:flex-end">${filtered() ? `<button class="btn glass ${fOn(kindFilter(S.filter)) ? 'on' : ''}" data-act="filter">${IC.filter}筛选</button>` : ''}<button class="btn glass" data-act="sort">${IC.sort}排序<span style="display:flex;color:var(--blue)">${AR(S.condDir)}</span></button></span></div>${first}`;
   const K = c => {
     const t = tierM(c.m);
     return `<div class="key ${t ? 't' + t : ''} kc${c.tail != null ? ' cn' : ''}" data-cond="${c.key}"><div class="k1" style="font-size:20px">${nm(c)}</div><div class="k2" style="font-size:14px;margin-top:4px">${Math.round(c.m * 100)}%</div></div>`;
@@ -65,7 +66,7 @@ function pageCond() {
       ? `<div class="kg" style="grid-template-columns:repeat(8,1fr);gap:16px 14px">${L.slice((p - 1) * per, p * per)
           .map(K)
           .join('')}</div>${n > 1 ? pager(n, p, 'c') : ''}`
-      : `<section class="glass" style="padding:60px;text-align:center"><div class="h2">${k == 'fav' ? '还没有收藏' : '没有符合的条件'}</div><div class="cap" style="margin-top:8px">${k == 'fav' ? '在分析页点「收藏」，这里就会出现' : '换个首号或者放宽筛选试试'}</div></section>`)
+      : `<section class="glass" style="padding:60px;text-align:center"><div class="h2">${k == 'fav' ? '还没有收藏' : '没有符合的条件'}</div><div class="cap" style="margin-top:8px">${k == 'fav' ? '在分析页点「收藏」，这里就会出现' : k == 'tail' ? '放宽筛选试试' : '换个首号或者放宽筛选试试'}</div></section>`)
   }</div>`;
 }
 CLICK.miss = v => {

@@ -53,6 +53,26 @@ def main():
             page.goto(base+'/#cond')
             page.wait_for_timeout(800)
             assert page.locator('.pgall').count() == 0
+            # R109: tails have the filter too (no odds tab), and the share can look at the last N appearances only.
+            page.locator('[data-ck=tail]').click()
+            page.locator('[data-act=filter]').click()
+            expect(page.locator('.ftab')).to_have_text(['当前倍数', '上次倍数', '出现占比'])
+            page.locator('[data-ftab="3"]').click()
+            expect(page.locator('.fw-list')).to_have_count(3)
+            page.locator('[data-side="2"] [data-fw="50"]').click()
+            page.locator('[data-side="1"] [data-fw="30"]').click()
+            expect(page.locator('#fnote')).to_contain_text('最近 50 次出现里，至少 30%')
+            page.locator('[data-act=fapply]').click()
+            expect(page.locator('[data-act=filter].on')).to_be_visible()
+            assert page.evaluate('[S.filter.shareN, S.filter.shareP]') == [50, 30]
+            # The share matches the gaps on the analysis page, for every tail and several N.
+            assert page.evaluate("""()=>W28.tails().every(c=>[null,1,2,50].every(N=>{
+              let g=W28.analysis([],c.tail).occ.slice(0,-1).map(o=>o.gap); if(N) g=g.slice(-N);
+              const s=g.length?100*g.filter(x=>x<=20).length/g.length:0, f={...F0(),shareK:.2,shareN:N};
+              return W28.passes(c,{...f,shareP:s-1e-7})&&!W28.passes(c,{...f,shareP:s+1e-7})}))""")
+            page.locator('[data-act=filter]').click()
+            page.locator('[data-act=freset]').click()
+            page.locator('[data-act=fapply]').click()
             page.goto(base+'/#me')
             expect(page.locator('[data-act=nick]')).to_be_visible()
             assert 'Telegram' not in page.inner_text('body')

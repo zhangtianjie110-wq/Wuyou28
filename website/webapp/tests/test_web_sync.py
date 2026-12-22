@@ -94,17 +94,22 @@ def test_condition_filter_round_trip_and_isolation(site):
     h = sign_in(app, c)
     assert c.get('/api/app/condition-filter').json() == {'filter': None, 'sort': 'desc', 'updated': None}
     wanted = {'curLo': 1.5, 'curHi': None, 'lastLo': 0, 'lastHi': 3, 'oddLo': 1000, 'oddHi': 9000,
-              'shareK': 2.5, 'shareP': 60}
+              'shareK': 2.5, 'shareP': 60, 'shareN': 200}
     assert c.put('/api/app/condition-filter', json={'filter': wanted}).status_code == 403  # no CSRF
     r = c.put('/api/app/condition-filter', json={'filter': wanted, 'sort': 'asc'}, headers=h)
     assert r.status_code == 200, r.text
     saved = c.get('/api/app/condition-filter').json()
     assert saved['filter'] == wanted and saved['sort'] == 'asc' and isinstance(saved['updated'], int)
+    # The app does not know shareN: saving there keeps the website's choice.
+    c.put('/api/app/condition-filter', json={'filter': {'shareP': 70}}, headers=h)
+    saved = c.get('/api/app/condition-filter').json()['filter']
+    assert (saved['shareP'], saved['shareN']) == (70, 200)
+    c.put('/api/app/condition-filter', json={'filter': {'shareP': 70, 'shareN': None}}, headers=h)
     # Partial input gets the app's defaults.
     c.put('/api/app/condition-filter', json={'filter': {'curLo': 2}}, headers=h)
     assert c.get('/api/app/condition-filter').json()['filter'] == {
         'curLo': 2, 'curHi': None, 'lastLo': 0, 'lastHi': None, 'oddLo': 100, 'oddHi': None,
-        'shareK': 2.5, 'shareP': None}
+        'shareK': 2.5, 'shareP': None, 'shareN': None}
     # Clearing.
     c.put('/api/app/condition-filter', json={'filter': None}, headers=h)
     assert c.get('/api/app/condition-filter').json()['filter'] is None
@@ -122,6 +127,9 @@ def test_condition_filter_round_trip_and_isolation(site):
     {'filter': {'oddLo': 5000, 'oddHi': 1000}},
     {'filter': {'shareK': 0}},
     {'filter': {'shareP': 101}},
+    {'filter': {'shareN': 0}},
+    {'filter': {'shareN': 10001}},
+    {'filter': {'shareN': 1.5}},
     {'filter': {'extra': 1}},
     {'filter': None, 'sort': 'sideways'},
 ])
