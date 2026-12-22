@@ -213,7 +213,7 @@ function ST(kind){const s=kind=='ana'&&S.load=='ok'&&ANA&&!ANA.count?'empty':S.l
 function retry(){S.load='loading';render(true);W28.retry()}
 /* ========== 开奖卡（照 App 的节奏） ==========
    倒计时到 0 → 「开奖中」：跳动蓝点、空球、进度条来回流动；
-   出结果 → 四个球从卡片左边边滚边转回位置（和值先到，间隔 0.12 秒，每个 0.58 秒）；
+   倒计时到 0 起四个球轮流弹跳，出结果 → 依次高高弹起、翻出号码、落稳（全程约 2 秒，见 DA）；
    然后上一期从上方落进开奖历史，蓝底 1.5 秒内褪掉。维护和延迟时卡片大小不变，里面换成状态说明。 */
 const mmss=s=>pad(Math.floor(s/60))+':'+pad(s%60);
 const DIC={wrench:SV('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',M_(18,20),2),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',M_(40,48),2)};
@@ -221,20 +221,45 @@ function M_(m,d){return MOB?m:d}
 function drawCard(){const d=curDigits(),sum=d[0]+d[1]+d[2],ph=S.phase||'count',drawing=ph!='count',wait=ph=='wait';
  const bs=M_(58,72),opf=M_(18,26),opw=M_(14,24);
  const vals=[...d,sum];
- const balls=vals.map((x,i)=>`<span class="ball${i==3?' hot':''}${ph=='roll'?' roll':''}" style="--s:${bs}px;--dl:${(3-i)*.12}s">${wait?'':x}</span>`);
+ const balls=vals.map((x,i)=>`<span class="ball${i==3?' hot':''}" style="--s:${bs}px"><span class="bd">${wait?'':x}</span></span>`);
  const face=S.maint>0?`<div class="dface"><div style="display:flex;align-items:center;gap:7px;color:#e8850c">${DIC.wrench}<b style="font:700 ${M_(15,17)}px NotoSC;color:var(--ink)">系统维护中</b></div><div class="num" id="mt" style="font:700 ${M_(52,64)}px Inter;color:var(--blue);margin:${M_(8,10)}px 0 2px;letter-spacing:-.02em">${mmss(S.maint)}</div><div class="cap">${S.until||'--:--'} 恢复开奖</div></div>`
   :S.late?`<div class="dface"><span style="color:#e8850c;display:flex">${DIC.clock}</span><b style="font:700 ${M_(19,22)}px NotoSC;margin-top:12px">开奖结果延迟</b><div class="cap" style="margin-top:8px">第 ${S.issue+1} 期　出结果后自动更新</div></div>`
   :S.offline?`<div class="dface"><span style="color:#e5362c;display:flex">${SIC.err.replace(/width="28" height="28"/,'width="44" height="44"')}</span><b style="font:700 22px NotoSC;margin-top:12px">网络连接失败</b><div class="cap" style="margin-top:8px">正在自动重连，连上后自动更新</div></div>`:'';
  const hide=face?'visibility:hidden':'';
  return `<section class="glass" id="dcard" style="padding:${M_('16px 18px 18px','20px 36px 22px')};${MOB?'':'border-radius:32px;'}overflow:hidden">${face}
   <div style="display:flex;align-items:baseline;${hide}"><span style="font:600 ${M_(14,16)}px NotoSC">第 <span class="num">${wait?S.issue+1:S.issue}</span> 期</span><span style="flex:1"></span>${drawing?`<span style="display:flex;align-items:center;gap:8px;align-self:center"><i class="pdot"></i><b style="font:700 ${M_(15,17)}px NotoSC;color:var(--blue)">开奖中</b></span>`:`<span style="font:600 ${M_(14,16)}px NotoSC">下期 <span class="num" id="cd">${mmss(S.secs)}</span></span>`}</div>
-  <div style="display:flex;align-items:center;justify-content:space-between;margin:${M_('16px 2px 16px','14px 120px 18px')};${hide}">${balls.slice(0,3).join(`<span class="op" style="font-size:${opf}px;width:${opw}px">+</span>`)}<span class="op" style="font-size:${opf}px;width:${opw}px">=</span>${balls[3]}</div>
+  <div class="balls" style="display:flex;align-items:center;justify-content:space-between;margin:${M_('16px 2px 16px','14px 120px 18px')};${hide}">${balls.slice(0,3).join(`<span class="op" style="font-size:${opf}px;width:${opw}px">+</span>`)}<span class="op" style="font-size:${opf}px;width:${opw}px">=</span>${balls[3]}</div>
   <div class="bar${drawing?' flow':''}" style="${hide}"><b id="cdbar" style="width:${Math.max(0,210-S.secs)/210*100}%"></b></div></section>`}
-function rollSetup(){const c=document.getElementById('dcard');if(!c)return;const cr=c.getBoundingClientRect();
- c.querySelectorAll('.ball.roll').forEach(b=>{const r=b.getBoundingClientRect(),dx=r.left-cr.left+r.width+4;b.style.setProperty('--dx',dx+'px');b.style.setProperty('--rot',dx/(r.width/2))})}
-const rh=()=>{if(S.page=='home'&&!rolling)render(true)};
-/* 滚球动画播放时不重画首页（重画会让动画从头再播），播完再一起更新 */
-let rolling=false;
+/* 开奖动画「弹跳落定」：画面只由时间算出来（w = 开始等结果后的秒数，r = 结果到了以后的秒数，没到是 -1）。
+   首页中途重画，会从同一时刻接着动，不会从头再播；等多久都一直弹，结果到了才落稳。 */
+const DA={on:false,w0:0,r0:0,prev:null,raf:0,END:2,T:.5,HOPS:[[.56,48],[.3,15],[.17,4]]};
+const noMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const full=d=>[...d,d[0]+d[1]+d[2]];
+function drawStart(prev){DA.on=true;DA.w0=performance.now();DA.r0=0;DA.prev=full(prev)}
+function drawResult(prev){if(!DA.on)drawStart(prev);DA.r0=performance.now()}
+function drawStop(){DA.on=false;cancelAnimationFrame(DA.raf);DA.raf=0}
+function drawFrame(balls,vals,w,r){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),arc=u=>4*u*(1-u),near=(u,k)=>Math.max(0,1-u/k),T=DA.T;
+ balls.forEach((b,i)=>{const off=i*.12,t=w-off,d=b.firstElementChild,sh=b._sh;let y=0,sq=0,rot=0,txt=DA.prev[i],op=1;
+  if(r<0){op=1-cl(w/.2);if(t>0){const u=t%T/T,g=cl(t/.4+.3);y=30*g*arc(u);sq=(near(u,.12)+near(1-u,.12))*.5*g}}
+  else{/* 在结果到了以后的下一次着地时起跳；刚开始等就到了的，直接起跳 */
+   const w0=w-r,n=w0<.05?0:Math.max(0,Math.ceil((w0+i*.13-off)/T)),z=w-(n*T+off);
+   if(z<0){if(t>0){const u=t%T/T;y=30*arc(u);sq=(near(u,.12)+near(1-u,.12))*.5}op=n?1-cl(w/.2):1}
+   else{let a=z,k=0;while(k<3&&a>=DA.HOPS[k][0])a-=DA.HOPS[k++][0];
+    if(k<3){const u=a/DA.HOPS[k][0];y=DA.HOPS[k][1]*arc(u);sq=near(u,.14)*(k?1-k*.35:.6)+(k<2?near(1-u,.08)*(k?.4:1):0)}
+    const e=cl(z/.6);rot=(1-e*e*(3-2*e))*-360;txt=vals[i];op=cl((z-.1)/.15)}}
+  if(d.textContent!=txt)d.textContent=txt;d.style.opacity=op;d.style.transform=`rotate(${rot}deg)`;
+  b.style.transform=`translateY(${-y}px) scale(${1+sq*.13},${1-sq*.15})`;
+  sh.style.transform=`scale(${1-y/110})`;sh.style.opacity=cl(w/.2)*(r<0?1:1-cl((r-1.6)/.35))*(.9-y/95)})}
+/* 每次重画后调用：把动画接到新画出来的球上 */
+function drawSetup(){cancelAnimationFrame(DA.raf);DA.raf=0;const ph=S.phase;
+ if(ph!='wait'&&ph!='roll'){DA.on=false;return}
+ const row=document.querySelector('#dcard .balls');if(!row||noMotion())return;
+ if(ph=='wait'&&!DA.on)drawStart(curDigits());if(!DA.on)return;
+ const balls=[...row.querySelectorAll('.ball')],vals=full(curDigits());
+ balls.forEach(b=>{const h=document.createElement('i');h.className='bsh';h.style.left=b.offsetLeft+b.offsetWidth/2+'px';row.prepend(h);b._sh=h});
+ document.getElementById('cdbar').style.animationDelay=(DA.w0-performance.now())/1000+'s';
+ const run=()=>{const now=performance.now();drawFrame(balls,vals,(now-DA.w0)/1000,DA.r0?(now-DA.r0)/1000:-1);DA.raf=row.isConnected?requestAnimationFrame(run):0};run()}
+const rh=()=>{if(S.page=='home')render(true)};
 /* ========== 弹层 ========== */
 const layer=document.getElementById('layer');
 const openSheet=h=>{layer.innerHTML=`<div class="mask" data-close="1"><div class="sheet">${h}</div></div>`};
@@ -424,7 +449,7 @@ const NI={home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><pat
 const nic=(k,w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>`;
 function sideNav(){const T=[['home','首页'],['miss','遗漏'],['cond','条件'],['ana','分析']];
  return `<header class="tn"><span><a href="#me" class="tn-c glass ${S.page=='me'?'on':''}" title="我的"><span class="av"></span></a></span><nav class="tn-pill glass">${T.map(([k,n])=>`<a href="#${k}" class="${S.page==k?'on':''}">${nic(k,18)}${n}</a>`).join('')}</nav><span style="display:flex;justify-content:flex-end"><a href="#msg" class="tn-c tn-bell glass ${S.page=='msg'?'on':''}" title="消息">${IC.bell||''}${hasNews()?'<i></i>':''}</a></span></header>`}
-function render(keepScroll){if(!S.user&&S.page!='login'){S.page='login';history.replaceState(null,'','#login')}const y=scrollY,fo=document.activeElement,fid=fo&&fo.tagName=='INPUT'&&fo.closest('#app')?fo.id:'',fs=fid?[fo.selectionStart,fo.selectionEnd]:null;const auth=S.page=='login';document.getElementById('app').innerHTML=``+(NAV&&!auth?`<div class="lay ${NAV}">${sideNav()}<main>${PAGES[S.page]()}</main></div>`:(auth?'':topbar())+`<main>${PAGES[S.page]()}</main>`);bindAuth();if(fid){const i=document.getElementById(fid);if(i){i.focus({preventScroll:true});try{i.setSelectionRange(...fs)}catch(e){}}}if(S.page=='ana')initChart();rollSetup();if(keepScroll)scrollTo(0,y);
+function render(keepScroll){if(!S.user&&S.page!='login'){S.page='login';history.replaceState(null,'','#login')}const y=scrollY,fo=document.activeElement,fid=fo&&fo.tagName=='INPUT'&&fo.closest('#app')?fo.id:'',fs=fid?[fo.selectionStart,fo.selectionEnd]:null;const auth=S.page=='login';document.getElementById('app').innerHTML=``+(NAV&&!auth?`<div class="lay ${NAV}">${sideNav()}<main>${PAGES[S.page]()}</main></div>`:(auth?'':topbar())+`<main>${PAGES[S.page]()}</main>`);bindAuth();if(fid){const i=document.getElementById(fid);if(i){i.focus({preventScroll:true});try{i.setSelectionRange(...fs)}catch(e){}}}if(S.page=='ana')initChart();drawSetup();if(keepScroll)scrollTo(0,y);
  const q=document.getElementById('q');if(q){q.oninput=e=>{S.condQ=e.target.value.replace(/\D/g,'');S.condShow=60;const pos=e.target.selectionStart;render(true);const nq=document.getElementById('q');nq.focus();nq.setSelectionRange(pos,pos)}}}
 /* 浏览器「返回」时回到离开时的位置；点菜单和按钮进来的从顶部开始 */
 const POS={};let navAt=0;history.scrollRestoration='manual';
@@ -509,11 +534,11 @@ function tick(){if(!S.user||S.load!='ok')return;const t=W28.timing(),ph=S.phase=
  const m=document.getElementById('mt');if(m)m.textContent=mmss(S.maint)}
 setInterval(tick,1000);
 /* 数据更新后重画当前页；正在搜索框里打字或在登录页时先不动 */
-function live(){if(!S.user||S.page=='login'||document.activeElement?.id=='q'||(rolling&&S.page=='home'))return;render(true)}
+function live(){if(!S.user||S.page=='login'||document.activeElement?.id=='q')return;render(true)}
 W28.on('state',st=>{S.load=st;if(st=='ok'){refreshData();S.issue=W28.n;tick()}live()});
-W28.on('history',()=>{const before=S.issue;refreshData();S.issue=W28.n;
- if(before&&S.issue==before+1&&S.page=='home'&&!S.maint&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  S.phase='roll';rolling=false;rh();rolling=true;clearTimeout(rollT);rollT=setTimeout(()=>{rolling=false;S.phase='count';S.landed=S.issue;tick();rh();rollT=setTimeout(()=>{S.landed=null},1600)},940)}
+W28.on('history',()=>{const before=S.issue,prev=(W28.recent.find(x=>x.issue==before)||W28.recent[0]).digits;refreshData();S.issue=W28.n;
+ if(before&&S.issue==before+1&&S.page=='home'&&!S.maint&&!noMotion()){
+  S.phase='roll';drawResult(prev);rh();clearTimeout(rollT);rollT=setTimeout(()=>{drawStop();S.phase='count';S.landed=S.issue;tick();rh();rollT=setTimeout(()=>{S.landed=null},1600)},DA.END*1000)}
  else{if(S.phase!='roll')S.phase='count';tick();live()}
  homeTop()});
 W28.on('fav',()=>live());

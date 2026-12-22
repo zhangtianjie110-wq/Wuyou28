@@ -222,11 +222,11 @@ html.dark .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,2
 .spin{width:16px;height:16px;border-radius:50%;border:2.2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:sp .7s linear infinite;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .aubanner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(229,54,44,.1);color:#e5362c;font:600 13px NotoSC;margin-bottom:14px}
-/* 开奖动画（照 App）：开奖中、四球滚回、新记录落下；维护、延迟 */
+/* 开奖动画：开奖中、弹跳落定（画面由 desktop.js 的 drawFrame 算）、新记录落下；维护、延迟 */
 .pdot{width:7px;height:7px;border-radius:50%;background:var(--blue);animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{opacity:.3}}
-.ball.roll{animation:roll .58s cubic-bezier(.22,.7,.3,1) both;animation-delay:var(--dl)}
-@keyframes roll{from{transform:translateX(calc(var(--dx) * -1)) rotate(calc(var(--rot) * -1rad))}}
+.balls{position:relative}.balls .ball{position:relative;transform-origin:50% 100%}.bd{display:block}
+.bsh{position:absolute;top:calc(100% - 2px);width:58px;height:10px;margin-left:-29px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,30,60,.3),transparent);opacity:0}
 .bar.flow b{width:36%!important;transition:none;animation:flow 1.4s linear infinite}
 @keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(280%)}}
 .land{animation:land .6s ease-out both,landbg 1.5s ease-out both;border-radius:12px}
