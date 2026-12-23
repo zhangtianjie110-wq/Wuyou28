@@ -65,11 +65,15 @@ def main():
             page.locator('[data-ftab="4"]').click()
             expect(page.locator('.fw-list')).to_have_count(1)
             page.locator('[data-side="0"] [data-fw="50"]').click()
-            expect(page.locator('#fnote')).to_contain_text('还没起作用')
+            # Choosing only the number of appearances already filters, with the usual share for 2.5 times the odds.
+            expect(page.locator('#fnote')).to_contain_text('按最近 50 次出现算：至少 92%')
+            page.locator('[data-side="0"] [data-fw=""]').click()
+            expect(page.locator('#fnote')).to_have_text('选了次数就马上筛选')
+            page.locator('[data-side="0"] [data-fw="50"]').click()
             page.locator('[data-ftab="3"]').click()
             expect(page.locator('.fw-list')).to_have_count(2)
             page.locator('[data-side="1"] [data-fw="30"]').click()
-            expect(page.locator('#fnote')).to_contain_text('最近 50 次出现里，至少 30%')
+            expect(page.locator('#fnote')).to_contain_text('按最近 50 次出现算：至少 30%')
             page.locator('[data-act=fapply]').click()
             expect(page.locator('[data-act=filter].on')).to_be_visible()
             assert page.evaluate('[S.filter.shareN, S.filter.shareP]') == [50, 30]

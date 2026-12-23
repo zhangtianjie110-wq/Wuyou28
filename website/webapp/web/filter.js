@@ -1,6 +1,6 @@
 /* 筛选弹窗 */
 'use strict';
-/* 筛选弹窗：标签 + 滚轮（App 同款）；「最近出现」只有一个滚轮，决定「出现占比」看最近几次 */
+/* 筛选弹窗：标签 + 滚轮（App 同款）；「最近出现」只有一个滚轮，决定「出现占比」看最近几次，选了就生效 */
 const stepsOf = (a, b, s) => {
   const o = [];
   for (let v = a; v <= b + 1e-9; v += s) o.push(Math.round(v * 100) / 100);
@@ -18,6 +18,8 @@ const WK = {
   p: { txt: v => (v == null ? '不限' : trim(v) + '%'), hint: '30～100' },
 };
 let FD = null;
+/* 只选了「最近出现」时自动带上的最低占比：间隔不超过 k 倍赔率的平均比例，大约留下一半条件（2.5 倍是 92%） */
+const usualShare = k => Math.min(99, Math.max(30, Math.round(100 * (1 - Math.exp(-k)))));
 function fSpec(side) {
   const lo = side == 0,
     f = FD,
@@ -63,6 +65,13 @@ function fSpec(side) {
       get: () => f.shareN,
       set: v => {
         f.shareN = v;
+        if (v != null && f.shareP == null) {
+          f.shareP = usualShare(f.shareK);
+          f._auto = true;
+        } else if (v == null && f._auto) {
+          f.shareP = null;
+          f._auto = false;
+        }
       },
     };
   return lo
@@ -81,7 +90,11 @@ function fSpec(side) {
         vals: [null, ...stepsOf(30, 100, 1)],
         get: () => f.shareP,
         set: v => {
+          // 不限 = 不筛占比，「最近出现」也跟着取消；再选回来时恢复原来的次数
+          if (v == null) [f._times, f.shareN] = [f.shareN ?? f._times, null];
+          else if (f.shareP == null && f._times != null) f.shareN = f._times;
           f.shareP = v;
+          f._auto = false;
         },
       };
 }
@@ -104,9 +117,11 @@ const tabHTML = i => TABN[i] + (fSet(FD, i) ? '<i></i>' : '');
 function noteHTML(L) {
   if (FD._tab == 2) return '尾数的赔率都是 100，这一项不会筛掉尾数<br>选了只对二串、三串起作用';
   const { shareK: k, shareP: p, shareN: n } = FD;
-  if (p == null) return n == null ? '在「出现占比」里选好最低占比才开始筛选' : `已选最近 ${n} 次出现，现在还没起作用<br>要在「出现占比」里选好最低占比才开始筛选`;
-  const few = n == null ? 0 : L.filter(c => c.times < n).length;
-  return `${n == null ? '全部' : `最近 ${n} 次`}出现里，至少 ${trim(p)}% 的间隔不超过赔率的 ${trim(k)} 倍${few ? `<br>其中 ${few} 个还没出现够 ${n} 次，按实际次数算` : ''}`;
+  const recent = FD._tab == 4;
+  if (p == null) return recent ? '选了次数就马上筛选' : '最低占比是「不限」，这一项不筛选';
+  const few = n == null ? 0 : L.filter(c => c.times < n).length,
+    more = [few ? `${few} 个还没出现够 ${n} 次，按实际次数算` : '', recent ? '倍数和占比在「出现占比」里改' : ''].filter(Boolean).join('；');
+  return `${n == null ? '按全部历史算' : `按最近 ${n} 次出现算`}：至少 ${trim(p)}% 的间隔不超过赔率的 ${trim(k)} 倍${more ? '<br>' + more : ''}`;
 }
 function drawCount() {
   const L = condList(FD),
@@ -127,6 +142,9 @@ function wheelHTML(side) {
 ACT.filter = () => {
   FD = JSON.parse(JSON.stringify(S.filter));
   FD._tab = S.filterTab || 0;
+  // 有次数、没有最低占比（以前存的，或者在 App 上改过）不起作用，当成没选
+  if (FD.shareP == null) FD.shareN = null;
+  FD._auto = FD.shareN != null && FD.shareP === usualShare(FD.shareK);
   drawFilter();
 };
 function drawFilter() {
@@ -213,7 +231,8 @@ function mark(el) {
 function settle(el) {
   if (!el.isConnected) return;
   const item = el._goal || mark(el);
-  el._goal = null;
+  // 动画还没走到就记着要去哪，不然会把路过的数字当成选中的
+  if (Math.abs(el.scrollTop - fwTop(el, item)) < 2) el._goal = null;
   fwSet(el, fwVal(item));
 }
 function fwSet(el, v) {
@@ -287,11 +306,10 @@ ACT.freset = () => {
 };
 ACT.fapply = () => {
   fwFlush();
-  const { _tab, ...f } = FD;
+  const { _tab, _auto, _times, ...f } = FD;
   S.filter = f;
   S.cpg = 1;
   closeSheet();
-  if (f.shareN != null && f.shareP == null) toast('还没选最低占比，「最近出现」暂时不起作用');
   W28.saveFilter(S.filter, S.condDir);
   render(true);
 };
