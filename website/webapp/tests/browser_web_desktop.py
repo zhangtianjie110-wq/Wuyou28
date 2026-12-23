@@ -65,11 +65,15 @@ def main():
             page.locator('[data-ftab="4"]').click()
             expect(page.locator('.fw-list')).to_have_count(1)
             page.locator('[data-side="0"] [data-fw="50"]').click()
-            expect(page.locator('#fnote')).to_contain_text('还没起作用')
+            # Choosing only the number of appearances already filters, with the usual share for 2.5 times the odds.
+            expect(page.locator('#fnote')).to_contain_text('按最近 50 次出现算：至少 92%')
+            page.locator('[data-side="0"] [data-fw=""]').click()
+            expect(page.locator('#fnote')).to_have_text('选了次数就马上筛选')
+            page.locator('[data-side="0"] [data-fw="50"]').click()
             page.locator('[data-ftab="3"]').click()
             expect(page.locator('.fw-list')).to_have_count(2)
             page.locator('[data-side="1"] [data-fw="30"]').click()
-            expect(page.locator('#fnote')).to_contain_text('最近 50 次出现里，至少 30%')
+            expect(page.locator('#fnote')).to_contain_text('按最近 50 次出现算：至少 30%')
             page.locator('[data-act=fapply]').click()
             expect(page.locator('[data-act=filter].on')).to_be_visible()
             assert page.evaluate('[S.filter.shareN, S.filter.shareP]') == [50, 30]
@@ -91,12 +95,38 @@ def main():
               a=k.firstElementChild.getBoundingClientRect(),b=k.lastElementChild.getBoundingClientRect();
               return (a.top-r.top)-(r.bottom+5-b.bottom)}""")
             assert abs(off) <= 2, off
+            # R110: a tail on the omission page opens its analysis, where tails can be picked.
+            page.locator('[data-miss=tail]').click()
+            cur = page.evaluate('TAILMISS[7].cur')
+            page.locator('[data-tail="107"]').click()
+            expect(page).to_have_url(base+'/#ana')
+            caps = page.locator('.anacaps .key')
+            expect(caps).to_have_text(['尾7'])
+            assert page.evaluate('[ANA.cur, ANA.odds]') == [cur, 10]
+            assert page.locator('[data-act=star]').count() == 0      # single tails are not favorites
+            caps.first.click()
+            page.locator('[data-settail="0:4"]').click()
+            expect(caps).to_have_text(['尾4'])
+            page.locator('[data-seg="0"]').click()
+            page.locator('[data-seg="3"]').click()
+            expect(caps).to_have_text(['尾5', '尾5'])
+            caps.nth(0).click()
+            page.locator('[data-settail="0:7"]').click()
+            caps.nth(1).click()
+            page.locator('[data-settail="1:3"]').click()
+            expect(caps).to_have_text(['尾7', '尾3'])
+            assert page.evaluate("[ANA.key, ANA.odds, ANA.cur===W28.condition('t73').cur]") == ['t73', 100, True]
+            expect(page.locator('[data-act=star]')).to_be_visible()
+            page.locator('[data-seg="1"]').click()
+            page.locator('[data-seg="3"]').click()
+            expect(caps).to_have_text(['尾5', '尾2'])
             # Membership is no longer shown anywhere; invitations are revoked with a second click.
             page.goto(base+'/#me')
             assert '会员' not in page.inner_text('body')
             store = app.state.store
             member = store.register('member01', PASSWORD, store.invite(1)['code'])
             page.locator('[data-act=geninv]').click()
+            expect(page.get_by_text('新生成')).to_be_visible()       # its row moves the list down
             revoke = page.locator('[data-inv]').first
             revoke.click()
             expect(revoke).to_have_text('确定作废？')

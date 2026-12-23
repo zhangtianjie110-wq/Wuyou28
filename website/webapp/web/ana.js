@@ -4,7 +4,7 @@
 function anaData(a = S.ana) {
   const D = W28.analysis(a.nums, a.tail),
     c = a.tail != null || a.nums.length < 2 || !W28.inCatalog(a.nums.join('-')) ? null : findCond(a.nums);
-  D.id = a.tail != null ? '尾' + pad(a.tail) : c ? c.id : null;
+  D.id = a.tail != null ? '尾' + W28.tailDigits(a.tail).join('') : c ? c.id : null;
   return D;
 }
 /* 出现时间：北京时间「月-日 时:分」，没取到时先显示省略号，取到后自动补上（/api/public/draw-times） */
@@ -42,10 +42,10 @@ function pageAna() {
   const n = a.count == 0 ? D.occ.length : Math.min(a.count, D.occ.length),
     show = D.occ.slice(-n);
   const numsCaps = D.tail
-    ? [Math.floor(a.tail / 10), a.tail % 10]
+    ? W28.tailDigits(a.tail)
         .map(
-          x =>
-            `<span class="key t1" style="width:58px;height:58px;font:800 22px NotoSC;border-radius:16px" data-act="toTail">尾${x}</span>`,
+          (x, i) =>
+            `<span class="key t1" style="width:58px;height:58px;font:800 22px NotoSC;border-radius:16px" data-tpad="${i}">尾${x}</span>`,
         )
         .join('')
     : a.nums
@@ -61,7 +61,7 @@ function pageAna() {
     ['最大间隔', D.max, '期', 0],
   ];
   const size = Math.min(...big.map(x => bigSize(x[1])));
-  const segs = ['一串', '二串', '三串'].concat(D.tail ? ['尾数'] : []);
+  const segs = ['一串', '二串', '三串', '尾数'];
   const segOn = D.tail ? 3 : a.nums.length - 1;
   const recAll = D.occ.slice().reverse().slice(0, a.recs),
     rN = Math.ceil(recAll.length / 60),
@@ -69,7 +69,7 @@ function pageAna() {
     rOff = (rP - 1) * 60,
     rec = recAll.slice(rOff, rOff + 60);
   return `<div class="wrap"><div class="toolbar glass bar1" style="display:grid;grid-template-columns:1fr auto 1fr"><span></span><div class="pills glass">${segs.map((x, i) => `<button data-seg="${i}" class="${i == segOn ? 'on' : ''}">${x}</button>`).join('')}</div>
-  <button class="btn glass" data-act="star" style="justify-self:end">${IC.star(fav)}${fav ? '已收藏' : '收藏'}</button></div>
+  ${a.tail >= 100 ? '<span></span>' : `<button class="btn glass" data-act="star" style="justify-self:end">${IC.star(fav)}${fav ? '已收藏' : '收藏'}</button>`}</div>
   <div class="anacaps" style="display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 26px">${numsCaps}</div>${
     ST('ana') ??
     `
@@ -108,7 +108,7 @@ function recSheet(i) {
     );
   }
   const t = tierP(o.p),
-    nums = S.ana.tail != null ? '尾' + Math.floor(S.ana.tail / 10) + ' 尾' + (S.ana.tail % 10) : S.ana.nums.map(pad).join(' ');
+    nums = S.ana.tail != null ? W28.tailDigits(S.ana.tail).map(x => '尾' + x).join(' ') : S.ana.nums.map(pad).join(' ');
   openSheet(`<div data-recsheet="${i}" style="display:flex;align-items:center;gap:16px;margin-bottom:18px"><div class="key l t${t}" style="width:84px;height:84px;font:800 22px Inter;border-radius:20px">${o.p}%</div><div><div style="font:800 22px NotoSC">${o.seq ? '第 ' + o.seq + ' 次' : '当前'}</div><div class="cap">${o.seq ? '出现记录' : '还没开出'}</div></div></div>
  <div style="border-radius:18px;background:var(--panel)">${[
    ['序号', o.seq || '当前'],
@@ -133,6 +133,25 @@ function padSheet(slot) {
    )
    .join('')}</div>`);
 }
+/* 换尾数：从遗漏页来只有一个；两个的时候，第 1 个是上一期，第 2 个是这一期 */
+function tailSheet(slot) {
+  const D = W28.tailDigits(S.ana.tail),
+    key = (v, text, on) =>
+      `<span class="key s cn ${on ? 't1' : ''}" style="height:52px;font:800 17px Inter,NotoSC" data-settail="${slot}:${v}">${text}</span>`;
+  openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">${D.length == 1 ? '选尾数' : `选第 ${slot + 1} 个尾数`}</span><span style="flex:1"></span><span class="cap">当前 尾${D[slot]}</span></div>
+ <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:14px 10px">${R(10)
+   .map(i => key(i, '尾' + i, D[slot] == i))
+   .join('')}</div>`);
+}
+CLICK.tail = v => analyse([], +v);
+CLICK.tpad = v => tailSheet(+v);
+CLICK.settail = v => {
+  const [slot, x] = v.split(':'),
+    D = W28.tailDigits(S.ana.tail);
+  D[slot] = +x;
+  closeSheet();
+  analyse([], D.length == 1 ? 100 + D[0] : D[0] * 10 + D[1]);
+};
 CLICK.ana = v => {
   closeSheet();
   analyse([+v]);
@@ -145,7 +164,12 @@ CLICK.cond = v => {
 };
 CLICK.seg = v => {
   const k = +v;
-  if (k == 3) return;
+  if (k == 3) {
+    // 从号码换成尾数：取最后两个号码的尾数，只有一个号码就两个都用它
+    const D = S.ana.nums.slice(-2).map(x => x % 10);
+    if (D.length) analyse([], D[0] * 10 + D.at(-1));
+    return;
+  }
   let nums = (S.ana.tail != null ? [5, 22] : S.ana.nums).slice(0, k + 1);
   while (nums.length < k + 1) {
     let x = (nums[nums.length - 1] + 7) % 28;
@@ -182,8 +206,4 @@ ACT.recs = () => cntSheet('recs');
 ACT.star = () => {
   toast(W28.toggleFav(ANA.key) ? '已收藏' : '已取消收藏');
   render(true);
-};
-ACT.toTail = () => {
-  S.condKind = 'tail';
-  go('cond');
 };
