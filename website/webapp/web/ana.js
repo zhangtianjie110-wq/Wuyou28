@@ -42,11 +42,11 @@ function pageAna() {
   const n = a.count == 0 ? D.occ.length : Math.min(a.count, D.occ.length),
     show = D.occ.slice(-n);
   const numsCaps = D.tail
-    ? [0, 1]
-        .map(i => {
-          const x = W28.tailDigits(a.tail)[i];
-          return `<span class="key ${x == null ? '' : 't1'}" style="width:58px;height:58px;font:800 22px NotoSC;border-radius:16px" data-tpad="${i}">${x == null ? '＋' : '尾' + x}</span>`;
-        })
+    ? W28.tailDigits(a.tail)
+        .map(
+          (x, i) =>
+            `<span class="key t1" style="width:58px;height:58px;font:800 22px NotoSC;border-radius:16px" data-tpad="${i}">尾${x}</span>`,
+        )
         .join('')
     : a.nums
         .map(
@@ -133,12 +133,12 @@ function padSheet(slot) {
    )
    .join('')}</div>`);
 }
-/* 选尾数：第 1 个是上一期，第 2 个是这一期；只选一个就只看这个尾数 */
+/* 换尾数：从遗漏页来只有一个；两个的时候，第 1 个是上一期，第 2 个是这一期 */
 function tailSheet(slot) {
   const D = W28.tailDigits(S.ana.tail),
     key = (v, text, on) =>
       `<span class="key s cn ${on ? 't1' : ''}" style="height:52px;font:800 17px Inter,NotoSC" data-settail="${slot}:${v}">${text}</span>`;
-  openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">选第 ${slot + 1} 个尾数</span><span style="flex:1"></span><span class="cap">${D[slot] == null ? '现在只看一个尾数' : '当前 尾' + D[slot] + (slot ? '，再点一次取消' : '')}</span></div>
+  openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">${D.length == 1 ? '选尾数' : `选第 ${slot + 1} 个尾数`}</span><span style="flex:1"></span><span class="cap">当前 尾${D[slot]}</span></div>
  <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:14px 10px">${R(10)
    .map(i => key(i, '尾' + i, D[slot] == i))
    .join('')}</div>`);
@@ -148,8 +148,7 @@ CLICK.tpad = v => tailSheet(+v);
 CLICK.settail = v => {
   const [slot, x] = v.split(':'),
     D = W28.tailDigits(S.ana.tail);
-  if (slot == 1 && D[1] == x) D.pop(); // 再点一次已选的第 2 个尾数就取消它
-  else D[slot] = +x;
+  D[slot] = +x;
   closeSheet();
   analyse([], D.length == 1 ? 100 + D[0] : D[0] * 10 + D[1]);
 };
@@ -166,9 +165,9 @@ CLICK.cond = v => {
 CLICK.seg = v => {
   const k = +v;
   if (k == 3) {
-    // 从号码换成尾数：取最后两个号码的尾数，只有一个号码就只看它的尾数
+    // 从号码换成尾数：取最后两个号码的尾数，只有一个号码就两个都用它
     const D = S.ana.nums.slice(-2).map(x => x % 10);
-    if (D.length) analyse([], D.length == 1 ? 100 + D[0] : D[0] * 10 + D[1]);
+    if (D.length) analyse([], D[0] * 10 + D.at(-1));
     return;
   }
   let nums = (S.ana.tail != null ? [5, 22] : S.ana.nums).slice(0, k + 1);
