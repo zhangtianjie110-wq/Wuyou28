@@ -87,11 +87,16 @@ const W28 = (() => {
     return result;
   }
 
-  /** 一个号码组合（或尾数 a→b）每次开出的期号，从旧到新 */
+  /** 尾数的写法：0～99 是上一期尾 a、这一期尾 b（条件页的「尾37」）；100～109 是只看一个尾数（遗漏页的「尾7」），只能分析，不能收藏 */
+  const tailDigits = t => t >= 100 ? [t - 100] : [Math.floor(t / 10), t % 10];
+
+  /** 一个号码组合（或尾数）每次开出的期号，从旧到新 */
   function hitsOf(nums, tail) {
     const out = [];
-    if (tail != null) {
-      const a = Math.floor(tail / 10), b = tail % 10;
+    if (tail >= 100) {
+      for (let i = 0; i < n; i++) if (sums[i] % 10 === tail - 100) out.push(i + 1);
+    } else if (tail != null) {
+      const [a, b] = tailDigits(tail);
       for (let i = 1; i < n; i++) if (sums[i - 1] % 10 === a && sums[i] % 10 === b) out.push(i + 1);
     } else if (nums.length === 1) {
       const a = nums[0];
@@ -112,7 +117,7 @@ const W28 = (() => {
     const key = tail != null ? 't' + tail : nums.join('-');
     if (cache.has(key)) return cache.get(key);
     const hits = hitsOf(nums, tail), cnt = hits.length;
-    const oddsValue = tail != null ? 100 : odds(nums);
+    const oddsValue = tail != null ? 10 ** tailDigits(tail).length : odds(nums);
     const current = n - (cnt ? hits[cnt - 1] : 0);
     let maximum = 0;
     const occ = [];
@@ -471,7 +476,7 @@ const W28 = (() => {
     on,
     get n() { return n }, get recent() { return recent },
     get user() { return user }, get fav() { return fav },
-    analysis, misses, tailMisses, passes, filterOn,
+    analysis, tailDigits, misses, tailMisses, passes, filterOn,
     conditions() { buildConditions(); return conds },
     tails() { buildConditions(); return tails },
     condition: conditionOf, inCatalog: key => IDS.has(key),

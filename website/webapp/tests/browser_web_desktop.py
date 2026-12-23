@@ -95,12 +95,36 @@ def main():
               a=k.firstElementChild.getBoundingClientRect(),b=k.lastElementChild.getBoundingClientRect();
               return (a.top-r.top)-(r.bottom+5-b.bottom)}""")
             assert abs(off) <= 2, off
+            # R110: a tail on the omission page opens its analysis, where tails can be picked.
+            page.locator('[data-miss=tail]').click()
+            cur = page.evaluate('TAILMISS[7].cur')
+            page.locator('[data-tail="107"]').click()
+            expect(page).to_have_url(base+'/#ana')
+            caps = page.locator('.anacaps .key')
+            expect(caps).to_have_text(['尾7', '＋'])
+            assert page.evaluate('[ANA.cur, ANA.odds]') == [cur, 10]
+            assert page.locator('[data-act=star]').count() == 0      # single tails are not favorites
+            caps.nth(1).click()
+            page.locator('[data-settail="1:3"]').click()
+            expect(caps).to_have_text(['尾7', '尾3'])
+            assert page.evaluate("[ANA.key, ANA.odds, ANA.cur===W28.condition('t73').cur]") == ['t73', 100, True]
+            expect(page.locator('[data-act=star]')).to_be_visible()
+            caps.nth(0).click()
+            page.locator('[data-settail="0:0"]').click()
+            expect(caps).to_have_text(['尾0', '尾3'])
+            caps.nth(1).click()
+            page.locator('[data-settail="1:"]').click()
+            expect(caps).to_have_text(['尾0', '＋'])
+            page.locator('[data-seg="1"]').click()
+            page.locator('[data-seg="3"]').click()
+            expect(caps).to_have_text(['尾5', '尾2'])
             # Membership is no longer shown anywhere; invitations are revoked with a second click.
             page.goto(base+'/#me')
             assert '会员' not in page.inner_text('body')
             store = app.state.store
             member = store.register('member01', PASSWORD, store.invite(1)['code'])
             page.locator('[data-act=geninv]').click()
+            expect(page.get_by_text('新生成')).to_be_visible()       # its row moves the list down
             revoke = page.locator('[data-inv]').first
             revoke.click()
             expect(revoke).to_have_text('确定作废？')
