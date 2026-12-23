@@ -138,17 +138,17 @@ function tailSheet(slot) {
   const D = W28.tailDigits(S.ana.tail),
     key = (v, text, on) =>
       `<span class="key s cn ${on ? 't1' : ''}" style="height:52px;font:800 17px Inter,NotoSC" data-settail="${slot}:${v}">${text}</span>`;
-  openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">选第 ${slot + 1} 个尾数</span><span style="flex:1"></span><span class="cap">${D[slot] == null ? '现在只看一个尾数' : '当前 尾' + D[slot]}</span></div>
+  openSheet(`<div style="display:flex;align-items:center;margin-bottom:16px"><span class="h2">选第 ${slot + 1} 个尾数</span><span style="flex:1"></span><span class="cap">${D[slot] == null ? '现在只看一个尾数' : '当前 尾' + D[slot] + (slot ? '，再点一次取消' : '')}</span></div>
  <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:14px 10px">${R(10)
    .map(i => key(i, '尾' + i, D[slot] == i))
-   .join('')}</div>${slot && D.length == 2 ? `<div class="grid" style="margin-top:18px">${key('', `不选，只看尾${D[0]}`)}</div>` : ''}`);
+   .join('')}</div>`);
 }
 CLICK.tail = v => analyse([], +v);
 CLICK.tpad = v => tailSheet(+v);
 CLICK.settail = v => {
   const [slot, x] = v.split(':'),
     D = W28.tailDigits(S.ana.tail);
-  if (x === '') D.pop();
+  if (slot == 1 && D[1] == x) D.pop(); // 再点一次已选的第 2 个尾数就取消它
   else D[slot] = +x;
   closeSheet();
   analyse([], D.length == 1 ? 100 + D[0] : D[0] * 10 + D[1]);

@@ -113,7 +113,7 @@ def main():
             page.locator('[data-settail="0:0"]').click()
             expect(caps).to_have_text(['尾0', '尾3'])
             caps.nth(1).click()
-            page.locator('[data-settail="1:"]').click()
+            page.locator('[data-settail="1:3"]').click()
             expect(caps).to_have_text(['尾0', '＋'])
             page.locator('[data-seg="1"]').click()
             page.locator('[data-seg="3"]').click()
