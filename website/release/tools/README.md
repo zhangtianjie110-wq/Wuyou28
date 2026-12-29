@@ -1,6 +1,6 @@
 # 打包和演练脚本
 
-- `build_r104.py`、`build_r105.py`、`build_r106.py`、`build_r107.py`、`build_r108.py`、`build_r109.py`：每版的打包脚本，新版照最近一个改。
+- `build_r104.py`、`build_r105.py`、`build_r106.py`、`build_r107.py`、`build_r108.py`、`build_r109.py`、`build_r110.py`：每版的打包脚本，新版照最近一个改。
 - `subset_fonts.py`：按网页实际用到的字裁剪中文字体（完整字体在 `release/fonts/`）。
 
 下面几个是 R101 用过的，路径按 Linux 沙箱写的：
@@ -16,14 +16,14 @@ R109 起，线上已经是本包的版本时再运行 `update.ps1`，会提示�
 
 ## 更新被打断
 
-`engine_release.py` 的 `interrupted` 只读检查上次没做完的更新，`interrupted-stop`、`-restore`、`-verify` 退回更新前的程序；`update.ps1` 开头和出错时都会用。演练在 `r109/tests/test_interrupted.py`（真实进程，要 PowerShell 7）：
+`engine_release.py` 的 `interrupted` 只读检查上次没做完的更新，`interrupted-stop`、`-restore`、`-verify` 退回更新前的程序；`update.ps1` 开头和出错时都会用。演练在最近一版的 `tests/test_interrupted.py`（真实进程，要 PowerShell 7）：
 
 ```bash
 # 在一个放了 payload、webapp/tests 和包里 tests/*.py 的临时目录里
-BASE_PACKAGE=<R108 包> NEW_PACKAGE=<新包> PWSH=<pwsh 路径> python -m pytest -q test_interrupted.py
+BASE_PACKAGE=<上一版的包> NEW_PACKAGE=<新包> PWSH=<pwsh 路径> python -m pytest -q test_interrupted.py
 ```
 
-从 R109 起，`engine_release.py`、`update.ps1`、`rollback.ps1` 和测试直接在 `release/r109/` 里改，打包脚本只填校验值；下一版从这里复制。
+从 R109 起，`engine_release.py`、`update.ps1`、`rollback.ps1` 和测试直接在当版的 `release/r1xx/` 里改，打包脚本只填校验值；下一版从最近一版复制。
 
 ## 清理旧文件
 

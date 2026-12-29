@@ -59,14 +59,16 @@ const W28 = (() => {
 
   /** 出现占比：最近 times 次出现里（null = 全部），间隔 ≤ k × 赔率 的比例；不够 times 次的按实际次数算。
    *  从新到旧一次扫完全部历史，算出所有条件的占比 */
-  const bucketOdds = b => b < 28 ? odds([b]) : b < 812 ? odds([Math.floor((b - 28) / 28), (b - 28) % 28])
-    : b >= TAIL ? 100 : odds([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
+  const bucketTenths = b => b < 28 ? oddsTenths([b]) : b < 812 ? oddsTenths([Math.floor((b - 28) / 28), (b - 28) % 28])
+    : b >= TAIL ? 1000 : oddsTenths([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
   const shareCache = new Map();
   function shares(k, times) {
     const key = rev + ':' + k + ':' + times, most = times == null ? Infinity : times;
     if (shareCache.has(key)) return shareCache.get(key);
     const limit = new Float64Array(NB), seen = new Int32Array(NB), used = new Int32Array(NB), hit = new Int32Array(NB);
-    for (let b = 0; b < NB; b++) limit[b] = k * bucketOdds(b);
+    // 用整数相乘再除：直接用小数乘，2.3 × 100 会变成 229.99999，刚好隔 230 期的那次就漏算了
+    const hundredths = Math.round(k * 100);
+    for (let b = 0; b < NB; b++) limit[b] = Math.floor(hundredths * bucketTenths(b) / 1000);
     const step = (b, issue) => {
       if (seen[b] && used[b] < most) { used[b]++; if (seen[b] - issue <= limit[b]) hit[b]++ }
       seen[b] = issue;
@@ -87,11 +89,16 @@ const W28 = (() => {
     return result;
   }
 
-  /** 一个号码组合（或尾数 a→b）每次开出的期号，从旧到新 */
+  /** 尾数的写法：0～99 是上一期尾 a、这一期尾 b（条件页的「尾37」）；100～109 是只看一个尾数（遗漏页的「尾7」），只能分析，不能收藏 */
+  const tailDigits = t => t >= 100 ? [t - 100] : [Math.floor(t / 10), t % 10];
+
+  /** 一个号码组合（或尾数）每次开出的期号，从旧到新 */
   function hitsOf(nums, tail) {
     const out = [];
-    if (tail != null) {
-      const a = Math.floor(tail / 10), b = tail % 10;
+    if (tail >= 100) {
+      for (let i = 0; i < n; i++) if (sums[i] % 10 === tail - 100) out.push(i + 1);
+    } else if (tail != null) {
+      const [a, b] = tailDigits(tail);
       for (let i = 1; i < n; i++) if (sums[i - 1] % 10 === a && sums[i] % 10 === b) out.push(i + 1);
     } else if (nums.length === 1) {
       const a = nums[0];
@@ -112,7 +119,7 @@ const W28 = (() => {
     const key = tail != null ? 't' + tail : nums.join('-');
     if (cache.has(key)) return cache.get(key);
     const hits = hitsOf(nums, tail), cnt = hits.length;
-    const oddsValue = tail != null ? 100 : odds(nums);
+    const oddsValue = tail != null ? 10 ** tailDigits(tail).length : odds(nums);
     const current = n - (cnt ? hits[cnt - 1] : 0);
     let maximum = 0;
     const occ = [];
@@ -140,11 +147,11 @@ const W28 = (() => {
   let condRev = -1, conds = null, tails = null, condByKey = null;
 
   function condItem(id, nums) {
-    return {id, nums, key: nums.join('-'), ...figures(bucket(nums), odds(nums))};
+    return {id, nums, key: nums.join('-'), ...figures(bucket(nums), oddsTenths(nums))};
   }
-  function figures(b, o) {
-    const cur = n - last[b];
-    return {b, odds: o, cur, m: cur / o, last: count[b] > 1 ? prev[b] / o : null, times: count[b]};
+  function figures(b, tenths) {
+    const cur = n - last[b], times = gap => gap * 10 / tenths;      // 整数相除，刚好 2.3 倍就是 2.3
+    return {b, odds: tenths / 10, cur, m: times(cur), last: count[b] > 1 ? times(prev[b]) : null, times: count[b]};
   }
   function buildConditions() {
     if (condRev === rev) return;
@@ -152,7 +159,7 @@ const W28 = (() => {
     for (let s = 0; s < 28; s++) conds[1].push(condItem(pad2(s), [s]));
     for (const c of CATALOG) conds[c.nums.length].push(condItem(c.id, c.nums));
     // 尾数：上一期尾 a、这一期尾 b，赔率 100，倍数 = 当前遗漏 ÷ 100（App：TailGrid）
-    tails = Array.from({length: 100}, (_, i) => ({id: pad2(i), tail: i, nums: [], key: 't' + i, ...figures(TAIL + i, 100)}));
+    tails = Array.from({length: 100}, (_, i) => ({id: pad2(i), tail: i, nums: [], key: 't' + i, ...figures(TAIL + i, 1000)}));
     condByKey = new Map();
     for (const k of [1, 2, 3]) for (const c of conds[k]) condByKey.set(c.key, c);
     for (const t of tails) condByKey.set(t.key, t);
@@ -471,7 +478,7 @@ const W28 = (() => {
     on,
     get n() { return n }, get recent() { return recent },
     get user() { return user }, get fav() { return fav },
-    analysis, misses, tailMisses, passes, filterOn,
+    analysis, tailDigits, misses, tailMisses, passes, filterOn,
     conditions() { buildConditions(); return conds },
     tails() { buildConditions(); return tails },
     condition: conditionOf, inCatalog: key => IDS.has(key),

@@ -49,7 +49,7 @@ function anaSaved() {
   try {
     const a = JSON.parse(lsGet('wy28ana', '')),
       ok = (x, m) => Number.isInteger(x) && x >= 0 && x <= m;
-    if (a.tail != null && ok(a.tail, 99)) return { nums: [], tail: a.tail };
+    if (a.tail != null && ok(a.tail, 109)) return { nums: [], tail: a.tail };
     if (Array.isArray(a.nums) && a.nums.length >= 1 && a.nums.length <= 3 && a.nums.every(x => ok(x, 27)))
       return { nums: a.nums, tail: null };
   } catch (e) {}

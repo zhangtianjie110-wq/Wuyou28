@@ -11,7 +11,7 @@ function pageMiss() {
  <div class="grid" style="grid-template-columns:repeat(${tail ? 5 : 7},1fr)">${list
    .map(x => {
      const t = tierP(x.p);
-     return `<div class="key ${tail ? 'cn still ' : ''}t${t}" style="height:96px" ${tail ? '' : `data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail ? '尾' + x.n : pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`;
+     return `<div class="key ${tail ? 'cn ' : ''}t${t}" style="height:96px" ${tail ? `data-tail="${100 + x.n}"` : `data-ana="${x.n}"`}><div class="k1" style="font-size:32px">${tail ? '尾' + x.n : pad(x.n)}</div><div class="k2" style="font-size:16px;margin-top:5px">${x.p}%</div></div>`;
    })
    .join('')}</div>`
  }</div>`;
