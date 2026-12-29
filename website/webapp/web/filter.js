@@ -115,7 +115,12 @@ const TABN = ['当前倍数', '上次倍数', '实际赔率', '出现占比', '�
 const tabHTML = i => TABN[i] + (fSet(FD, i) ? '<i></i>' : '');
 /* 滚轮下面的说明：现在选的是什么意思，有没有起作用，次数不够的有多少 */
 function noteHTML(L) {
-  if (FD._tab == 2) return '尾数的赔率都是 100，这一项不会筛掉尾数<br>选了只对二串、三串起作用';
+  if (FD._tab == 0) return '当前倍数 = 现在的遗漏 ÷ 赔率';
+  if (FD._tab == 1) return '上次倍数 = 最近一次开出前隔的期数 ÷ 赔率';
+  if (FD._tab == 2)
+    return S.condKind == 'tail'
+      ? '尾数的赔率都是 100，这一项不会筛掉尾数<br>选了只对二串、三串起作用'
+      : '只看赔率在这个范围里的条件';
   const { shareK: k, shareP: p, shareN: n } = FD;
   const recent = FD._tab == 4;
   if (p == null) return recent ? '选了次数就马上筛选' : '最低占比是「不限」，这一项不筛选';
@@ -123,11 +128,20 @@ function noteHTML(L) {
     more = [few ? `${few} 个还没出现够 ${n} 次，按实际次数算` : '', recent ? '倍数和占比在「出现占比」里改' : ''].filter(Boolean).join('；');
   return `${n == null ? '按全部历史算' : `按最近 ${n} 次出现算`}：至少 ${trim(p)}% 的间隔不超过赔率的 ${trim(k)} 倍${more ? '<br>' + more : ''}`;
 }
+let countT = 0;
 function drawCount() {
-  const L = condList(FD),
-    note = document.getElementById('fnote');
-  document.getElementById('fcount').textContent = `查看 ${L.length} 个条件`;
-  if (note) note.innerHTML = noteHTML(L);
+  clearTimeout(countT);
+  const button = document.getElementById('fcount');
+  if (!button) return;
+  const L = condList(FD);
+  button.textContent = `查看 ${L.length} 个条件`;
+  document.getElementById('fnote').innerHTML = noteHTML(L);
+}
+/* 占比要翻一遍全部历史，等滚轮停一下再算，不然会一顿一顿 */
+function countSoon() {
+  clearTimeout(countT);
+  if (FD._tab < 3) drawCount();
+  else countT = setTimeout(drawCount, 120);
 }
 function wheelHTML(side) {
   const s = fSpec(side);
@@ -147,14 +161,19 @@ ACT.filter = () => {
   FD._auto = FD.shareN != null && FD.shareP === usualShare(FD.shareK);
   drawFilter();
 };
+/* 换标签时只换弹窗里面的内容，弹窗不重新出现；说明那两行一直留着位置，高度不变 */
 function drawFilter() {
   const share = FD._tab >= 3,
-    note = share || (FD._tab == 2 && S.condKind == 'tail');
-  openSheet(`<div style="display:flex;align-items:center;margin-bottom:18px"><span class="h2">筛选条件</span></div>
+    html = `<div style="display:flex;align-items:center;margin-bottom:18px"><span class="h2">筛选条件</span></div>
  <div style="display:flex;gap:8px;padding:5px;border-radius:999px;background:var(--kbd)">${TABN.map((_, i) => `<button class="ftab ${i == FD._tab ? 'on' : ''}" data-ftab="${i}">${tabHTML(i)}</button>`).join('')}</div>
- <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}${FD._tab == 4 ? '' : `<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${share ? '' : '~'}</span>${wheelHTML(1)}`}</div>${note ? '<div class="cap" id="fnote" style="height:40px;margin-top:14px;font-size:12px;line-height:20px;text-align:center"></div>' : ''}
- <div style="display:flex;gap:12px;margin-top:${note ? 10 : 20}px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount"></button></div>`);
-  layer.querySelector('.sheet').style.width = '520px';
+ <div style="display:flex;gap:12px;margin-top:8px;align-items:center">${wheelHTML(0)}${FD._tab == 4 ? '' : `<span style="font:600 18px Inter;color:var(--faint);margin-top:24px">${share ? '' : '~'}</span>${wheelHTML(1)}`}</div><div class="cap" id="fnote" style="height:40px;margin-top:14px;font-size:12px;line-height:20px;text-align:center"></div>
+ <div style="display:flex;gap:12px;margin-top:10px"><button class="fbtn g" data-act="freset">重置</button><button class="fbtn p" data-act="fapply" id="fcount"></button></div>`;
+  const open = document.getElementById('fsheet');
+  if (open) open.innerHTML = html;
+  else {
+    openSheet(`<div id="fsheet">${html}</div>`);
+    layer.querySelector('.sheet').style.width = '520px';
+  }
   drawCount();
   layer.querySelectorAll('.fw-list').forEach(el => {
     const on = el.querySelector('.on');
@@ -174,14 +193,38 @@ function drawFilter() {
     el.addEventListener('wheel', e => fwWheel(el, e), { passive: false });
   });
 }
-/* 滚轮：鼠标滚一格走一个数；触控板连续滑动按距离走，最快每 80 毫秒一个数，不跟着惯性一路冲到底 */
+/* 滚轮：慢慢拨，一格走一个数；连着拨或在触控板上滑，每 70 像素走一个数（浏览器自己滚是 36 像素一个，太快） */
 const fwTop = (el, i) => i.offsetTop - el.clientHeight / 2 + i.offsetHeight / 2;
 const fwVal = i => (i.dataset.fw === '' ? null : +i.dataset.fw);
 function fwMove(el, i) {
   el._goal = i;
   el.querySelectorAll('.fw-i.on').forEach(x => x !== i && x.classList.remove('on'));
   i.classList.add('on');
-  el.scrollTo({ top: fwTop(el, i), behavior: 'smooth' });
+  if (!el._run) fwRun(el);
+}
+/* 滑到选中的数字：每一帧走剩下的三成，中途换目标也不停顿。浏览器自带的平滑滚动每换一次目标就重新起步，连着拨会跟不上 */
+function fwRun(el) {
+  let at = el.scrollTop,
+    was = performance.now();
+  el._run = true;
+  el.style.scrollSnapType = 'none';
+  const stop = () => {
+    el._run = false;
+    el.style.scrollSnapType = '';
+  };
+  const step = now => {
+    if (!el.isConnected || !el._goal) return stop();
+    const left = fwTop(el, el._goal) - at;
+    if (Math.abs(left) < 1 || noMotion()) {
+      el.scrollTop = at + left;
+      return stop();
+    }
+    at += left * (1 - 0.7 ** (Math.max(0, now - was) / 16.7));
+    was = now;
+    el.scrollTop = at;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 function fwWheel(el, e) {
   if (e.ctrlKey) return;
@@ -193,14 +236,14 @@ function fwWheel(el, e) {
     fresh = now - (el._wt || 0) > 150 || dir !== el._wd;
   el._wt = now;
   el._wd = dir;
-  el._wa = fresh ? 0 : (el._wa || 0) + Math.abs(d);
-  if (!fresh && (el._wa < 40 || now - el._ws < 80)) return;
-  el._wa = 0;
-  el._ws = now;
+  el._wa = fresh ? 70 : el._wa + Math.min(Math.abs(d), 120);
+  const count = Math.floor(el._wa / 70);
+  if (!count) return;
+  el._wa -= count * 70;
   const items = [...el.children],
-    cur = el._goal || mark(el),
-    next = items[items.indexOf(cur) + dir];
-  if (next) fwPick(el, next);
+    at = items.indexOf(el._goal || mark(el)),
+    next = items[Math.min(items.length - 1, Math.max(0, at + dir * count))];
+  if (next !== items[at]) fwPick(el, next);
 }
 function fwPick(el, item) {
   fwMove(el, item);
@@ -248,7 +291,7 @@ function fwSet(el, v) {
     if (!want) return drawFilter();
     if ((other._goal || other.querySelector('.on')) !== want) fwMove(other, want);
   }
-  drawCount();
+  countSoon();
   layer.querySelectorAll('.ftab').forEach(b => {
     b.innerHTML = tabHTML(+b.dataset.ftab);
   });
@@ -260,7 +303,7 @@ function typeIn(item) {
   const box = el.parentNode;
   const inp = document.createElement('input');
   inp.className = 'fw-input';
-  inp.value = s.get() == null ? '' : trim(s.get());
+  const was = (inp.value = s.get() == null ? '' : trim(s.get()));
   inp.placeholder = s.k == 'n' ? '全部' : '不限';
   box.appendChild(inp);
   inp.focus();
@@ -270,7 +313,7 @@ function typeIn(item) {
     inp._done = 1;
     const raw = inp.value.replace(/[%倍次期,， ]/g, '');
     inp.remove();
-    if (!ok) return;
+    if (!ok || inp.value === was) return;
     let v = null;
     if (raw !== '' && raw !== '不限' && raw !== '全部') {
       if (!/^\d+(\.\d{1,2})?$/.test(raw)) return toast('请输入' + WK[s.k].hint);
@@ -294,7 +337,12 @@ function typeIn(item) {
   });
   inp.addEventListener('blur', () => done(true));
 }
-CLICK.fw = (v, item) => (item.classList.contains('on') ? typeIn(item) : fwPick(item.parentNode, item));
+CLICK.fw = (v, item) => {
+  const el = item.parentNode;
+  if (!item.classList.contains('on')) return fwPick(el, item);
+  settle(el); // 刚滚过来就点：先选中它，再打开输入框，不然框里是滚动前的数字
+  typeIn(item);
+};
 CLICK.ftab = v => {
   fwFlush();
   FD._tab = S.filterTab = +v;

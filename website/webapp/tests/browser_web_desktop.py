@@ -57,6 +57,30 @@ def main():
             page.locator('[data-ck=tail]').click()
             page.locator('[data-act=filter]').click()
             expect(page.locator('.ftab')).to_have_text(['当前倍数', '上次倍数', '实际赔率', '出现占比', '最近出现'])
+            # R110: changing tabs swaps the contents only, the sheet neither fades in again nor changes size.
+            page.wait_for_timeout(300)
+            assert page.evaluate("""()=>{const box=()=>JSON.stringify(document.querySelector('.sheet').getBoundingClientRect()),
+              mask=document.querySelector('.mask'),was=box();
+              return [1,2,3,4,0].every(t=>{document.querySelector(`[data-ftab="${t}"]`).click();
+                return document.querySelector('.mask')===mask && box()===was})}""")
+            # The wheel: slow notches move one value each, quick ones somewhat more.
+            spin = """async([count,pause])=>{const el=document.querySelector('.fw-list[data-side="0"]'),
+              at=()=>[...el.children].indexOf(el.querySelector('.on')),was=at();
+              for(let i=0;i<count;i++){el.dispatchEvent(new WheelEvent('wheel',{deltaY:100,cancelable:true}));
+                if(pause)await new Promise(r=>setTimeout(r,pause))}
+              return at()-was}"""
+            assert page.evaluate(spin, [3, 250]) == 3
+            assert page.evaluate(spin, [6, 0]) == 8
+            expect(page.locator('[data-side="0"] .on')).to_have_text('5.5')
+            page.wait_for_timeout(600)
+            assert page.evaluate("Math.abs((el=>el.scrollTop-fwTop(el,el.querySelector('.on')))(document.querySelector('.fw-list')))") < 1
+            page.locator('[data-act=freset]').click()
+            # Clicking a number that was only just scrolled to the middle opens the box with that number, not the one before.
+            assert page.evaluate("""()=>{const el=document.querySelector('.fw-list[data-side="0"]'),item=el.querySelector('[data-fw="4"]');
+              el.scrollTop=fwTop(el,item); mark(el); item.click();
+              const box=document.querySelector('.fw-input').value; document.querySelector('.fw-input').blur();
+              return [box, FD.curLo, document.querySelector('.fw-input')]}""") == ['4', 4, None]
+            page.locator('[data-act=freset]').click()
             # Every tail pays 100: the odds never hide one, and the page says so.
             page.locator('[data-ftab="2"]').click()
             page.locator('[data-side="0"] [data-fw="300"]').click()
@@ -77,6 +101,11 @@ def main():
             page.locator('[data-act=fapply]').click()
             expect(page.locator('[data-act=filter].on')).to_be_visible()
             assert page.evaluate('[S.filter.shareN, S.filter.shareP]') == [50, 30]
+            # A gap of exactly k times the odds counts, also where 100 * k falls just short in floating point (all of these).
+            assert page.evaluate("""()=>[.29,.57,.58,2.3,4.1,4.6].every(k=>k*100<Math.round(k*100) && W28.tails().every(c=>{
+              const g=W28.analysis([],c.tail).occ.slice(0,-1).map(o=>o.gap); if(!g.length) return true;
+              const s=100*g.filter(x=>x<=Math.round(k*100)).length/g.length;
+              return W28.passes(c,{...F0(),shareK:k,shareP:s}) && !W28.passes(c,{...F0(),shareK:k,shareP:s+.001})}))""")
             # The share matches the gaps on the analysis page, for every tail and several N.
             assert page.evaluate("""()=>W28.tails().every(c=>[null,1,2,50].every(N=>{
               let g=W28.analysis([],c.tail).occ.slice(0,-1).map(o=>o.gap); if(N) g=g.slice(-N);

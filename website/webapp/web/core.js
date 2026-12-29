@@ -59,14 +59,16 @@ const W28 = (() => {
 
   /** 出现占比：最近 times 次出现里（null = 全部），间隔 ≤ k × 赔率 的比例；不够 times 次的按实际次数算。
    *  从新到旧一次扫完全部历史，算出所有条件的占比 */
-  const bucketOdds = b => b < 28 ? odds([b]) : b < 812 ? odds([Math.floor((b - 28) / 28), (b - 28) % 28])
-    : b >= TAIL ? 100 : odds([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
+  const bucketTenths = b => b < 28 ? oddsTenths([b]) : b < 812 ? oddsTenths([Math.floor((b - 28) / 28), (b - 28) % 28])
+    : b >= TAIL ? 1000 : oddsTenths([Math.floor((b - 812) / 784), Math.floor((b - 812) / 28) % 28, (b - 812) % 28]);
   const shareCache = new Map();
   function shares(k, times) {
     const key = rev + ':' + k + ':' + times, most = times == null ? Infinity : times;
     if (shareCache.has(key)) return shareCache.get(key);
     const limit = new Float64Array(NB), seen = new Int32Array(NB), used = new Int32Array(NB), hit = new Int32Array(NB);
-    for (let b = 0; b < NB; b++) limit[b] = k * bucketOdds(b);
+    // 用整数相乘再除：直接用小数乘，2.3 × 100 会变成 229.99999，刚好隔 230 期的那次就漏算了
+    const hundredths = Math.round(k * 100);
+    for (let b = 0; b < NB; b++) limit[b] = Math.floor(hundredths * bucketTenths(b) / 1000);
     const step = (b, issue) => {
       if (seen[b] && used[b] < most) { used[b]++; if (seen[b] - issue <= limit[b]) hit[b]++ }
       seen[b] = issue;
@@ -145,11 +147,11 @@ const W28 = (() => {
   let condRev = -1, conds = null, tails = null, condByKey = null;
 
   function condItem(id, nums) {
-    return {id, nums, key: nums.join('-'), ...figures(bucket(nums), odds(nums))};
+    return {id, nums, key: nums.join('-'), ...figures(bucket(nums), oddsTenths(nums))};
   }
-  function figures(b, o) {
-    const cur = n - last[b];
-    return {b, odds: o, cur, m: cur / o, last: count[b] > 1 ? prev[b] / o : null, times: count[b]};
+  function figures(b, tenths) {
+    const cur = n - last[b], times = gap => gap * 10 / tenths;      // 整数相除，刚好 2.3 倍就是 2.3
+    return {b, odds: tenths / 10, cur, m: times(cur), last: count[b] > 1 ? times(prev[b]) : null, times: count[b]};
   }
   function buildConditions() {
     if (condRev === rev) return;
@@ -157,7 +159,7 @@ const W28 = (() => {
     for (let s = 0; s < 28; s++) conds[1].push(condItem(pad2(s), [s]));
     for (const c of CATALOG) conds[c.nums.length].push(condItem(c.id, c.nums));
     // 尾数：上一期尾 a、这一期尾 b，赔率 100，倍数 = 当前遗漏 ÷ 100（App：TailGrid）
-    tails = Array.from({length: 100}, (_, i) => ({id: pad2(i), tail: i, nums: [], key: 't' + i, ...figures(TAIL + i, 100)}));
+    tails = Array.from({length: 100}, (_, i) => ({id: pad2(i), tail: i, nums: [], key: 't' + i, ...figures(TAIL + i, 1000)}));
     condByKey = new Map();
     for (const k of [1, 2, 3]) for (const c of conds[k]) condByKey.set(c.key, c);
     for (const t of tails) condByKey.set(t.key, t);

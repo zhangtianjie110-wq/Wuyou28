@@ -10,6 +10,8 @@ from pathlib import Path
 base, older_base, out = (Path(a).resolve() for a in sys.argv[1:4])
 repo = Path(__file__).resolve().parents[3]
 here = repo / 'website/release/r110'
+# The first R110 build was handed out but replaced before it was installed; accept it in case it is there after all.
+EARLIER_BUILDS = ['0d978475e94a15218eb5dc13a85121e23a8949e666c7521cc76733420552aea5']
 sha = lambda b: hashlib.sha256(b).hexdigest()
 dump = lambda v, **k: (json.dumps(v, indent=2, **k) + '\n').encode()
 if out.exists(): raise SystemExit('output exists: %s' % out)
@@ -51,9 +53,9 @@ assets.update({u: files['webapp/static/' + u.split('/')[-1]] for u in old['http_
 diff = lambda was: dict(changed=sorted(k for k in checked if k in was and was[k] != checked[k]),
     added=sorted(set(checked) - set(was)), removed=sorted(set(was) - set(checked)))
 assert sha(raw) not in (old['source_manifest'], older['source_manifest'])
-release = dict(id='wuyou28-web-r110-20261223', online_protocol=1, website_reference=old['website_reference'],
+release = dict(id='wuyou28-web-r110-20261229', online_protocol=1, website_reference=old['website_reference'],
     source_manifest=sha(raw), execution_contract=contract(checked), additions=checked, http_assets=assets,
-    supported_website_manifests=[old['source_manifest'], older['source_manifest']], supported_execution_contracts=[old['execution_contract']],
+    supported_website_manifests=[old['source_manifest'], older['source_manifest'], *EARLIER_BUILDS], supported_execution_contracts=[old['execution_contract']],
     from_r109=diff(old['additions']), from_r108=diff(older['additions']))
 (out / 'release.json').write_bytes(dump(release, ensure_ascii=False))
 
