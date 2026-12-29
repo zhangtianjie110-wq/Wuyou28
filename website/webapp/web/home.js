@@ -198,17 +198,23 @@ async function homeTop() {
 }
 const combo = s => `<span class="tg ${s >= 14 ? 'da' : 'xi'}">${s >= 14 ? '大' : '小'}${s % 2 ? '单' : '双'}</span>`;
 function homeBody() {
-  const cols = '1fr 1fr 1.6fr 1fr 1fr',
-    n = Math.max(1, Math.ceil(homeCount() / HPG));
-  if (H.pg > n) H.pg = n;
-  const rows = homeList().slice((H.pg - 1) * HPG, H.pg * HPG);
+  const cols = '1fr 1fr 1.6fr 1fr 1fr';
+  let n = Math.max(1, Math.ceil(homeCount() / HPG));
+  if (H.total != null && H.pg > n) H.pg = n;
+  /* 换日期、翻页要等的时候：先留着原来的列表（变淡），新的到了再换，页面高度不变 */
+  let rows = homeList().slice((H.pg - 1) * HPG, H.pg * HPG);
+  const wait = H.busy && H.view && (H.total == null || rows.length < Math.min(HPG, homeCount() - (H.pg - 1) * HPG));
+  if (wait) {
+    rows = H.view.rows;
+    if (H.total == null) n = H.view.n;
+  } else H.view = rows.length ? { rows, n } : null;
   const msg = t => `<div class="cap" style="text-align:center;padding:40px 0 30px">${t}</div>`;
   const body = rows.length
     ? rows
         .map((r, k) => {
           const x = r.digits,
             sm = r.sum,
-            land = !H.day && H.pg == 1 && k == 0 && S.landed == S.issue;
+            land = !wait && !H.day && H.pg == 1 && k == 0 && S.landed == S.issue;
           return `<div class="${land ? 'land' : ''}" style="display:grid;grid-template-columns:${cols};align-items:center;justify-items:center;text-align:center;height:66px;margin:0 34px;${k ? 'border-top:1px solid var(--line)' : ''}">
   <span class="num" style="font-size:15px">${r.issue}</span><span class="num" style="font-size:14px;color:var(--muted);font-weight:500">${r.time.slice(0, 5)}</span>
   <span style="display:flex;gap:8px;align-items:center">${x.map(v => `<span class="key s" style="width:44px;height:42px;font:700 19px Inter;color:var(--ink2);cursor:default">${v}</span>`).join('<span class="op" style="font-size:16px;width:12px">+</span>')}</span>
@@ -224,7 +230,7 @@ function homeBody() {
           : msg('加载中…');
   return `<section class="glass" id="hist" style="padding:0 0 10px;margin-top:28px"><div class="hhead"><span class="h2" style="font-size:20px">开奖历史</span><span style="flex:1"></span><div class="pills" style="background:var(--kbd)">${HDAYS.map((x, i) => `<button data-hday="${i}" class="${H.day == i ? 'on' : ''}">${x}</button>`).join('')}</div></div>
  <div style="display:grid;grid-template-columns:${cols};margin:8px 34px 4px;justify-items:center;text-align:center" class="th"><span>期号</span><span>时间</span><span>号码</span><span>和值</span><span>组合</span></div>
- ${body}</section>${n > 1 ? pager(n, H.pg, 'h') : ''}`;
+ ${wait ? `<div style="opacity:.45">${body}</div>` : body}</section>${n > 1 ? pager(n, H.pg, 'h') : ''}`;
 }
 function pageHome() {
   return `<div class="wrap">${ST('home') ?? `${drawCard()}${homeBody()}`}</div>`;

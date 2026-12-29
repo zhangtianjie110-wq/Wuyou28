@@ -41,6 +41,7 @@ function render(keepScroll) {
   if (S.page == 'ana') initChart();
   drawSetup();
   if (keepScroll && scrollY != y) scrollTo(0, y);
+  scrollBack();
 }
 /* 登录页重画时留住光标 */
 function renderLogin(app) {
@@ -60,6 +61,26 @@ const POS = {};
 let navAt = 0;
 history.scrollRestoration = 'manual';
 addEventListener('scroll', () => (POS[S.page] = scrollY), { passive: true });
+/* 刷新后滚回原来的位置：等内容够长了再滚；自己先动了，或者过了 10 秒，就不滚了 */
+let backTo = BACK.y;
+function scrollBack() {
+  if (!backTo || S.load != 'ok' || S.page != BACK.page) return;
+  if (document.documentElement.scrollHeight - innerHeight < backTo - 1) return;
+  scrollTo(0, backTo);
+  backTo = 0;
+}
+for (const name of ['wheel', 'pointerdown', 'keydown', 'hashchange'])
+  addEventListener(name, () => (backTo = 0), { passive: true, capture: true });
+setTimeout(() => (backTo = 0), 10000);
+addEventListener('pagehide', () => {
+  const { page, missKind, condKind, condFirst, msgKind, cpg, rpg, mpg } = S;
+  try {
+    sessionStorage.setItem(
+      'wy28back',
+      JSON.stringify({ page, missKind, condKind, condFirst, msgKind, cpg, rpg, mpg, day: H.day, hpg: H.pg, y: Math.round(scrollY) }),
+    );
+  } catch (e) {}
+});
 function setPage() {
   const p = location.hash.slice(1);
   S.page = Object.hasOwn(PAGES, p) && !(p == 'login' && S.user) ? p : 'home';
@@ -89,6 +110,7 @@ addEventListener('hashchange', () => {
   }
   const y = performance.now() - navAt < 500 ? 0 : POS[S.page] || 0;
   navAt = 0;
+  HOLD = null;
   closeSheet();
   pageEnter();
   render();
@@ -96,6 +118,8 @@ addEventListener('hashchange', () => {
 });
 function analyse(nums, tail = null) {
   Object.assign(S.ana, { nums, tail });
+  if (nums.length) Object.assign(S.ana, { keep: nums.slice(), keepTail: null });
+  else if (tail < 100) S.ana.keepTail = tail; // 单个尾数不记：从号码点「尾数」一直是两个
   S.rpg = 1;
   go('ana');
 }
@@ -190,6 +214,7 @@ W28.on('state', st => {
 W28.on('history', () => {
   const before = S.issue,
     prev = (W28.recent.find(x => x.issue == before) || W28.recent[0]).digits;
+  holdList();
   refreshData();
   S.issue = W28.n;
   if (before && S.issue == before + 1 && S.page == 'home' && !S.maint && !noMotion()) {
@@ -242,7 +267,11 @@ function signedIn(user) {
     S.condDir = r.sort;
     live();
   });
-  if (!H.date) homeLoad(true);
+  if (!H.date) {
+    H.day = BACK.day;
+    homeLoad(true);
+    H.pg = BACK.hpg;
+  }
 }
 /* ========== 网站更新了 ==========
    开着的页面每 10 分钟、以及切回来时看一次首页引用的文件有没有变，变了就提示刷新 */

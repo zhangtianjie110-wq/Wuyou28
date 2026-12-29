@@ -35,7 +35,7 @@ const bigSize = v => {
 function pageAna() {
   const D = (ANA = anaData()),
     a = S.ana;
-  lsSet('wy28ana', JSON.stringify({ nums: a.nums, tail: a.tail }));
+  lsSet('wy28ana', JSON.stringify({ nums: a.nums, tail: a.tail, keep: a.keep, keepTail: a.keepTail }));
   const p = Math.round((D.cur / D.odds) * 100),
     t = tierP(p),
     fav = S.fav.includes(D.key);
@@ -163,14 +163,15 @@ CLICK.cond = v => {
   else analyse(v.split('-').map(Number));
 };
 CLICK.seg = v => {
-  const k = +v;
+  const k = +v,
+    a = S.ana;
   if (k == 3) {
-    // 从号码换成尾数：取最后两个号码的尾数，只有一个号码就两个都用它
-    const D = S.ana.nums.slice(-2).map(x => x % 10);
-    if (D.length) analyse([], D[0] * 10 + D.at(-1));
-    return;
+    if (a.tail != null) return;
+    // 从号码换成尾数：看过的尾数还在就用它；没有就取最后两个号码的尾数，只有一个号码就两个都用它
+    const D = a.nums.slice(-2).map(x => x % 10);
+    return analyse([], a.keepTail ?? D[0] * 10 + D.at(-1));
   }
-  let nums = (S.ana.tail != null ? [5, 22] : S.ana.nums).slice(0, k + 1);
+  let nums = a.keep.slice(0, k + 1);
   while (nums.length < k + 1) {
     let x = (nums[nums.length - 1] + 7) % 28;
     while (nums.includes(x)) x = (x + 1) % 28;
@@ -180,14 +181,15 @@ CLICK.seg = v => {
     const c = COND[k + 1].find(c => c.nums[0] == nums[0]);
     if (c) nums = c.nums.slice();
   }
-  Object.assign(S.ana, { tail: null, nums });
+  Object.assign(a, { tail: null, nums, keep: nums.concat(a.keep.slice(k + 1)) });
   S.rpg = 1;
   render(true);
 };
 CLICK.pad = v => padSheet(+v);
 CLICK.setnum = v => {
   const [i, x] = v.split(':').map(Number);
-  S.ana.nums[i] = x;
+  S.ana.nums[i] = S.ana.keep[i] = x;
+  S.ana.keepTail = null; // 号码换了，再点「尾数」按新的号码取
   S.rpg = 1;
   closeSheet();
   render(true);

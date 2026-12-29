@@ -1,5 +1,7 @@
 """Desktop web acceptance: sign in and open every page of the site at '/'."""
+import base64
 import os
+import time
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -146,9 +148,54 @@ def main():
             expect(caps).to_have_text(['尾7', '尾3'])
             assert page.evaluate("[ANA.key, ANA.odds, ANA.cur===W28.condition('t73').cur]") == ['t73', 100, True]
             expect(page.locator('[data-act=star]')).to_be_visible()
+            # R111: changing between the tabs keeps the numbers and the tails that were being looked at.
             page.locator('[data-seg="1"]').click()
+            expect(caps).to_have_text(['05', '22'])
+            page.locator('[data-seg="0"]').click()
+            page.locator('[data-seg="1"]').click()
+            expect(caps).to_have_text(['05', '22'])
             page.locator('[data-seg="3"]').click()
-            expect(caps).to_have_text(['尾5', '尾2'])
+            expect(caps).to_have_text(['尾7', '尾3'])
+            page.locator('[data-seg="1"]').click()
+            page.evaluate("CLICK.setnum('1:23')")
+            page.locator('[data-seg="3"]').click()
+            expect(caps).to_have_text(['尾5', '尾3'])                # new numbers: the tails follow them
+            # R111: a reload keeps the tab, the first number and the page of the list.
+            page.goto(base+'/#cond')
+            page.locator('[data-ck="3"]').click()
+            page.evaluate("CLICK.pg('c:2')")
+            page.reload()
+            expect(page.locator('.pg.t1')).to_have_text('2', timeout=20000)
+            assert page.evaluate('[S.condKind, S.cpg]') == [3, 2]
+            # R111: a draw while the mouse is on the list changes the figures, not the places; leaving the list sorts it.
+            places = "[...document.querySelectorAll('.kc')].map(x=>x.dataset.cond)"
+            sorted_places = 'condList().slice(48*(S.cpg-1),48*S.cpg).map(c=>c.key)'
+            page.locator('[data-act=sort]').click()
+            page.locator('.kc').nth(20).hover()
+            was = page.evaluate(places)
+            for digits in ([4, 4, 5], [9, 9, 9], [0, 0, 1]):         # three more draws, one after the other
+                last, recent = page.evaluate('[W28.n, W28.recent]')
+                recent = [dict(issue=last+1, minutes=600, digits=digits), *recent[:99]]
+                page.route('**/api/public/draw-history*', lambda route: route.fulfill(json=dict(
+                    after=last, last=last+1, sums=base64.b64encode(bytes([sum(digits)])).decode(), recent=recent,
+                    seconds=200, maintenanceUntil=None)))
+                page.evaluate('W28.poll()')
+                assert page.evaluate('W28.n') == last+1
+                page.unroute('**/api/public/draw-history*')
+                assert page.evaluate(places) == was
+            assert page.evaluate(sorted_places) != was
+            page.mouse.move(5, 5)
+            assert page.evaluate(places) == page.evaluate(sorted_places)
+            page.locator('[data-act=sort]').click()
+            # R111: another day keeps the old rows until the new ones are here, so the page does not collapse.
+            page.goto(base+'/#home')
+            page.wait_for_timeout(500)
+            page.route('**/api/public/draws*', lambda route: (time.sleep(.4), route.continue_()))
+            assert page.evaluate('''()=>{const h=()=>document.getElementById('hist').offsetHeight,was=h();
+              document.querySelector('[data-hday="1"]').click(); return was===h()}''')
+            page.wait_for_timeout(1000)
+            assert page.evaluate('[H.day, H.busy]') == [1, False]
+            page.unroute('**/api/public/draws*')
             # Membership is no longer shown anywhere; invitations are revoked with a second click.
             page.goto(base+'/#me')
             assert '会员' not in page.inner_text('body')
