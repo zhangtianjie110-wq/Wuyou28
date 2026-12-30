@@ -44,23 +44,48 @@ const findCond = nums => W28.condition(nums.join('-'));
 const filtered = () => S.condKind != 'fav'; // 收藏不筛
 /* 二串、三串、尾数共用一份筛选；尾数的赔率都是 100，实际赔率这一项对它不起作用 */
 const kindFilter = f => (S.condKind == 'tail' ? { ...f, oddLo: 100, oddHi: null } : f);
-/* 分析页看的组合记在浏览器里，刷新后还是它 */
+/* 分析页看的组合记在浏览器里，刷新后还是它。
+   keep、keepTail：号码和尾数各自最后看的，切换「一串、二串、三串、尾数」时用，切回来还是原来的 */
 function anaSaved() {
   try {
     const a = JSON.parse(lsGet('wy28ana', '')),
-      ok = (x, m) => Number.isInteger(x) && x >= 0 && x <= m;
-    if (a.tail != null && ok(a.tail, 109)) return { nums: [], tail: a.tail };
-    if (Array.isArray(a.nums) && a.nums.length >= 1 && a.nums.length <= 3 && a.nums.every(x => ok(x, 27)))
-      return { nums: a.nums, tail: null };
+      ok = (x, m) => Number.isInteger(x) && x >= 0 && x <= m,
+      list = v => Array.isArray(v) && v.length >= 1 && v.length <= 3 && v.every(x => ok(x, 27)),
+      keepTail = ok(a.keepTail, 99) ? a.keepTail : null;
+    if (a.tail != null && ok(a.tail, 109)) return { nums: [], tail: a.tail, keep: list(a.keep) ? a.keep : [5, 22], keepTail };
+    if (list(a.nums)) return { nums: a.nums, tail: null, keep: list(a.keep) ? a.keep : a.nums.slice(), keepTail };
   } catch (e) {}
-  return { nums: [5, 22], tail: null };
+  return { nums: [5, 22], tail: null, keep: [5, 22], keepTail: null };
 }
+/* 刷新前停在哪（标签、首号、页码、滚到的位置）：离开页面时记下来（app.js），只在这个标签页里有用 */
+const BACK = (() => {
+  try {
+    const b = JSON.parse(sessionStorage.getItem('wy28back')) || {},
+      num = (x, lo, hi) => (Number.isInteger(x) && x >= lo && x <= hi ? x : undefined),
+      one = (x, L) => (L.includes(x) ? x : undefined);
+    return {
+      state: {
+        missKind: one(b.missKind, ['sum', 'tail']) ?? 'sum',
+        condKind: one(b.condKind, [2, 3, 'tail', 'fav']) ?? 2,
+        condFirst: num(b.condFirst, -1, 27) ?? -1,
+        msgKind: one(b.msgKind, ['fav', 'sys']),
+        cpg: num(b.cpg, 1, 999),
+        rpg: num(b.rpg, 1, 999),
+        mpg: num(b.mpg, 1, 999),
+      },
+      day: num(b.day, 0, 2) ?? 0,
+      hpg: num(b.hpg, 1, 99) ?? 1,
+      page: b.page,
+      y: num(b.y, 1, 1e6) ?? 0,
+    };
+  } catch (e) {
+    return { state: { missKind: 'sum', condKind: 2, condFirst: -1 }, day: 0, hpg: 1, page: '', y: 0 };
+  }
+})();
 /* ========== 状态 ========== */
 const S = {
   page: 'home',
-  missKind: 'sum',
-  condKind: 2,
-  condFirst: -1,
+  ...BACK.state,
   condDir: -1,
   filter: F0(),
   ana: { ...anaSaved(), count: +lsGet('wy28count', 100), recs: +lsGet('wy28recs', 50) },

@@ -32,6 +32,29 @@ function condList(f = S.filter) {
 const nm = c => (c.tail != null ? '尾' + c.id : c.id);
 const AR = d =>
   `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d < 0 ? '<path d="M12 5v14M6 13l6 6 6-6"/>' : '<path d="M12 19V5M6 11l6-6 6 6"/>'}</svg>`;
+/* 鼠标停在列表上时开奖：卡片留在原来的位置，只更新数字，鼠标移开再重新排，不会点错。
+   鼠标两分钟没动过，当成没人在看，照常重新排 */
+let HOLD = null,
+  mouseAt = -1e9;
+function holdList() {
+  if (S.page != 'cond' || performance.now() - mouseAt > 120000 || !document.querySelector('.kg:hover')) HOLD = null;
+  else HOLD ??= [...document.querySelectorAll('.kc')].map(x => x.dataset.cond);
+}
+function dropHold() {
+  if (!HOLD) return;
+  HOLD = null;
+  if (S.page == 'cond') render(true);
+}
+addEventListener(
+  'pointermove',
+  e => {
+    if (e.pointerType != 'mouse') return;
+    mouseAt = performance.now();
+    if (HOLD && !e.target.closest?.('.kg')) dropHold();
+  },
+  { passive: true },
+);
+document.documentElement.addEventListener('pointerleave', dropHold);
 function pageCond() {
   const L = condList(),
     k = S.condKind,
@@ -62,8 +85,8 @@ function pageCond() {
   };
   return `<div class="wrap">${top}${
     ST('cond') ??
-    (L.length
-      ? `<div class="kg" style="grid-template-columns:repeat(8,1fr);gap:16px 14px">${L.slice((p - 1) * per, p * per)
+    (L.length || HOLD
+      ? `<div class="kg" style="grid-template-columns:repeat(8,1fr);gap:16px 14px">${(HOLD ? HOLD.map(W28.condition) : L.slice((p - 1) * per, p * per))
           .map(K)
           .join('')}</div>${n > 1 ? pager(n, p, 'c') : ''}`
       : `<section class="glass" style="padding:60px;text-align:center"><div class="h2">${k == 'fav' ? '还没有收藏' : '没有符合的条件'}</div><div class="cap" style="margin-top:8px">${k == 'fav' ? '在分析页点「收藏」，这里就会出现' : k == 'tail' ? '放宽筛选试试' : '换个首号或者放宽筛选试试'}</div></section>`)
